@@ -178,6 +178,24 @@ def test_domingo_trabajado_no_genera_retardo(reglas: ReglasAsistencia, horario_7
     assert Incidencia.RETARDO not in r.incidencias
 
 
+def test_checar_en_otro_puesto_es_incidencia(reglas: ReglasAsistencia, horario_7: Horario) -> None:
+    from dataclasses import replace
+
+    checadas = dia_completo(LUNES)
+    checadas[0] = replace(checadas[0], fuera_de_puesto=True)
+    r = evaluar_dia(LUNES, checadas, horario_7, CDMX, reglas, ALTA, None, despues_de(LUNES))
+    assert r.incidencias == frozenset({Incidencia.FUERA_DE_PUESTO})
+
+
+def test_jornada_en_su_puesto_sin_incidencia_de_puesto(
+    reglas: ReglasAsistencia, horario_7: Horario
+) -> None:
+    r = evaluar_dia(
+        LUNES, dia_completo(LUNES), horario_7, CDMX, reglas, ALTA, None, despues_de(LUNES)
+    )
+    assert Incidencia.FUERA_DE_PUESTO not in r.incidencias
+
+
 def test_dias_laborales_configurables(reglas: ReglasAsistencia, horario_7: Horario) -> None:
     from dataclasses import replace
 

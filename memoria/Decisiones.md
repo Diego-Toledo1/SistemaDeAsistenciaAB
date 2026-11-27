@@ -39,3 +39,7 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
 - **D-025** Un solo botón por estado: TRABAJANDO → "Salir a comer" → "Regresar de comer" → "Salida". La comida se marca antes de poder marcar la salida. → [[P-001 Registro de entrada, comida y salida]]
 - **D-026** Solo turnos de día por ahora: un horario no puede cruzar la medianoche. → [[P-004 Faltas y retardos]]
 - **D-027** Los minutos se cuentan como se ven en el reloj (HH:MM, sin segundos): 07:15:59 es a tiempo; 12:00:50 → 13:00:10 son 60 min de comida. → [[P-004 Faltas y retardos]]
+- **D-028** Un empleado puede checar en el celular de otro puesto: se registra con el puesto donde checó y queda la incidencia "checó fuera de su puesto" para revisión. → [[P-015 Fase 2 celular del puesto]]
+- **D-029** Homónimos (provisional): se desempata con el puesto del celular; si siguen empatados, mensaje "Pide ayuda al administrador" y no se registra nada. → [[P-002 Identificación del empleado]], [[P-015 Fase 2 celular del puesto]]
+- **D-030** Sin conexión no se registra ninguna checada (la hora la pone el servidor); el celular muestra un mensaje grande para intentar otra vez. → [[P-001 Registro de entrada, comida y salida]], [[P-015 Fase 2 celular del puesto]]
+- **D-031** Mientras no exista el panel del administrador, los códigos de activación y la revocación de celulares se hacen desde el admin de Django, auditados en la bitácora. → [[P-015 Fase 2 celular del puesto]]

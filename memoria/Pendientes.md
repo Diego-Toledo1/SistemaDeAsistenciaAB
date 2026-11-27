@@ -16,7 +16,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] ¿Cuántos retardos equivalen a una falta? → [[P-004 Faltas y retardos]]
 - [ ] Días festivos: ¿se trabajan? → [[P-004 Faltas y retardos]]
 - [ ] Vacaciones, incapacidades y permisos: ¿los captura el administrador? → [[P-004 Faltas y retardos]]
-- [ ] Homónimos: qué hacer si dos empleados tienen el mismo nombre completo. → [[P-002 Identificación del empleado]]
+- [ ] Homónimos: qué hacer si dos empleados tienen el mismo nombre completo (provisional: D-029, desempate por puesto). → [[P-002 Identificación del empleado]]
 - [ ] PIN: sí o no. → [[P-002 Identificación del empleado]]
 - [ ] Catálogos: estados, empresas / servicios, puestos, empleados. → [[P-005 Dashboard del administrador]]
 - [ ] Definición exacta de "zona".
@@ -36,4 +36,6 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-11-27, `--ds` en `addopts`) pytest en Docker usaba `config.settings.dev` en vez de `config.settings.test` (la variable de entorno del compose tiene prioridad). → [[P-014 Fase 1 estructura y modelo de datos]] → [[P-014 Fase 1 estructura y modelo de datos]]
 - [x] Habilitar Docker para el usuario (2026-11-27; grupo ya aplicado).
 - [x] Primer commit (2026-11-27, `35ee155`).
-- [ ] Fase 2: servicio que registra checadas (usa el dominio y la configuración vigente), activación de celulares, PWA.
+- [ ] Fase 2: plan aprobado (2026-11-27) y parte 1 (dominio) hecha; faltan las partes 2 a 7. → [[P-015 Fase 2 celular del puesto]]
+- [x] Repositorio remoto privado en GitHub (2026-11-27, `Diego-Toledo1/SistemaDeAsistenciaAB`).
+- [ ] Segundo factor para los administradores en el admin de Django (la especificación lo pide). → [[P-015 Fase 2 celular del puesto]]

@@ -1,0 +1,76 @@
+---
+tipo: peticion
+id: P-015
+estado: en-desarrollo
+creada: 2026-11-27
+actualizada: 2026-11-27
+aprobado_jefe: false
+---
+
+# P-015: Fase 2, el celular del puesto de punta a punta
+
+## Versión vigente
+
+- **Activación del celular:** el administrador genera un código de un solo uso y vida corta para un puesto; el celular lo escribe una vez y recibe una credencial larga (cookie `HttpOnly` + `Secure`, en la base solo el hash). Se puede revocar.
+- **Servicio de checadas:** reconoce el nombre entre empleados activos, calcula el botón que toca, hora del servidor y fecha local del puesto, idempotencia (`id_solicitud`), bloqueo contra dos celulares a la vez, ubicación si hay permiso, límite de intentos de nombre por celular.
+- **Pantallas del empleado:** nombre → su nombre en grande con un solo botón → confirmación con hora, sonido y vibración → vuelve al inicio. Plantillas de Django y JS mínimo.
+- **PWA:** manifiesto, ícono y service worker mínimo (instalación, sin modo sin conexión).
+- **Otro puesto:** se permite checar en un celular de otro puesto; se registra con el puesto donde checó e incidencia "checó fuera de su puesto" (D-028).
+- **Homónimos:** desempate por el puesto del celular; si siguen empatados, "Pide ayuda al administrador" y no se registra nada (D-029).
+- **Sin internet:** no se registra; mensaje grande para intentar otra vez (D-030).
+- **Códigos de activación:** pantalla mínima en el admin de Django, auditada en la bitácora (D-031).
+- Fuera de alcance: panel del administrador (salvo códigos y revocación), reportes y exportación, despliegue en Vultr, HTTPS real.
+- Claude muestra el plan detallado y espera la aprobación antes de crear archivos.
+
+## Plan detallado (aprobado 2026-11-27)
+
+Avance: ✅ hecho · ⬜ falta.
+
+**1. Dominio** (`src/asistencia/dominio/`, sin BD, pruebas en los bordes)
+- ✅ `identificacion.py`: `resolver_empleado(candidatos, puesto_celular)` → encontrado / no encontrado / homónimo (D-029). Reutiliza `normalizar_nombre`.
+- ✅ `evaluacion.py`: incidencia `FUERA_DE_PUESTO` (D-028); `Checada` del dominio lleva `fuera_de_puesto`.
+
+**2. Celulares** (`dispositivos/`)
+- ⬜ `servicios.py`: `generar_codigo` (8 caracteres sin 0/O ni 1/I, 15 min, un solo uso, `secrets`, solo hash), `activar` (token de 256 bits), `revocar`.
+- ⬜ Validación del celular: cookie `asistencia_celular` (`HttpOnly`, `Secure`, `SameSite=Strict`); se busca el hash; revocado = rechazado. Sin celular válido solo se ve la pantalla de activación; las rutas JSON responden 401 sin detalles.
+- ⬜ Admin de Django: "Generar código" por puesto (el código se muestra una sola vez, sin guardarlo en mensajes ni sesión) y acción "Revocar celular". Todo a la bitácora (sin el código).
+
+**3. Checadas** (`registros/servicios.py`)
+- ⬜ `registrar_checada(dispositivo, ficha, tipo_esperado, id_solicitud, ubicación)` en una transacción; `SELECT … FOR UPDATE` sobre el empleado; `validar_checada`; hora del servidor; fecha local del puesto del celular.
+- ⬜ Idempotencia: el mismo `id_solicitud` devuelve la misma checada.
+- ⬜ El celular manda el tipo que mostró; si ya toca otro → "La pantalla estaba desactualizada".
+- ⬜ La checada guarda `fuera_de_puesto` (campo nuevo, migración) al momento de checar.
+- ⬜ Límite de intentos: 10 nombres no encontrados por celular cada 10 min (en settings), en una tabla nueva (`IntentoFallido`) para que funcione con varios procesos; también para los códigos de activación (por IP). No se guarda el texto escrito.
+
+**4. Pantallas del empleado** (plantillas de Django + JS mínimo, sin dependencias nuevas; app `asistencia.celular`)
+- ⬜ Pantalla 1: nombre a mano (sin autocompletar) + "Continuar".
+- ⬜ Pantalla 2: nombre en grande + un solo botón de color + "No soy yo". Si no toca nada: "Tu jornada de hoy ya terminó". Vuelve sola al inicio a los 30 s.
+- ⬜ Pantalla 3: "ENTRADA REGISTRADA 07:02", sonido (Web Audio) y vibración; vuelve sola a los 5 s.
+- ⬜ Errores grandes: nombre no encontrado (regresa con el nombre para corregirlo), homónimo, sin conexión (D-030), demasiados intentos.
+- ⬜ Ubicación solo al checar; sin permiso se registra igual.
+- ⬜ Diseño técnico: una página + `fetch` a `/celular/api/identificar/` y `/celular/api/checar/`. Entre pantalla 1 y 2 viaja una "ficha" firmada (celular + empleado, vence en 2 min), para que la ruta de checar no sirva para adivinar nombres. CSRF por cabecera (token en una etiqueta meta).
+
+**5. PWA**
+- ⬜ `manifest.webmanifest`, íconos y service worker mínimo bajo `/celular/` (no guarda checadas; solo una página de "Sin conexión" si se abre sin internet).
+
+**6. Seguridad y pruebas**
+- ⬜ CSRF, `Cache-Control: no-store`, CSP estricta en las pantallas del celular, `Permissions-Policy` (solo geolocalización).
+- ⬜ Pruebas de integración: activación (vencido, usado, incorrecto, revocado), checadas (secuencia, idempotencia, homónimos, otro puesto, límite, hora del servidor), acceso sin activar.
+- ⬜ Pruebas de vistas con el cliente de Django; ruff, mypy, `pip-audit`, `check --deploy`.
+
+**7. Al terminar**
+- ⬜ `README.md`, `ESPECIFICACION.md` y memoria.
+
+**Riesgos conocidos**
+- Sin HTTPS no funcionan la cookie `Secure` ni el service worker en el celular; en desarrollo se usa `localhost`. La prueba real en un celular espera al dominio y certificado (P-010).
+- El límite de intentos frena a quien prueba nombres, pero no reemplaza un PIN (pendiente).
+- El admin de Django no tiene segundo factor todavía (la especificación lo pide para administradores).
+- En producción hará falta servir los archivos estáticos (íconos, JS, CSS); va con el despliegue.
+
+Relacionadas: [[P-001 Registro de entrada, comida y salida]], [[P-002 Identificación del empleado]], [[P-010 Infraestructura y acceso privado]], [[P-014 Fase 1 estructura y modelo de datos]]
+
+## Historial
+
+- **2026-11-27** Petición original: "definamos la fase 2". Claude propuso el alcance (activación, servicio de checadas, pantallas del empleado, PWA) y el usuario eligió las cuatro opciones recomendadas: otro puesto se permite y se marca, homónimos por puesto, sin internet no se registra, códigos desde el admin de Django.
+- **2026-11-27** El usuario aprobó el plan detallado (dominio, celulares, checadas, pantallas, PWA, pruebas). Empieza la implementación.
+- **2026-11-27** Se guardó el plan detallado en esta nota. Hecho: parte 1 (dominio). Se pausó la implementación a petición del usuario para cerrar la sesión.

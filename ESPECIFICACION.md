@@ -1,6 +1,6 @@
 # Registro de asistencia para personal de A&B Servicios de Seguridad Privada y Limpieza
 
-Documento vivo de especificación. Estado: **borrador v0.4 (2026-11-27)**. Historial de cambios: `memoria/Decisiones.md`.
+Documento vivo de especificación. Estado: **borrador v0.5 (2026-11-27)**. Historial de cambios: `memoria/Decisiones.md`.
 Marcas: ✅ decidido · ⏳ pendiente · 💡 propuesta por confirmar.
 
 > **Importante:** el proyecto está en cambio constante. **Nada es oficial hasta que lo apruebe el jefe de la empresa.** "Decidido" (✅) significa acordado para avanzar, no aprobado. El diseño debe permitir cambiar reglas sin rehacer el sistema.
@@ -25,7 +25,9 @@ Marcas: ✅ decidido · ⏳ pendiente · 💡 propuesta por confirmar.
   - No importan mayúsculas, acentos, espacios de más ni el orden de las palabras ("perez lopez juan" = "Juan Pérez López").
   - Si no coincide con nadie: mensaje grande "No encontramos ese nombre, revísalo" y **no se registra nada**.
   - Si coincide: pantalla con **su nombre en grande** y el botón que le toca.
-  - ⏳ Homónimos (dos empleados con el mismo nombre completo): 💡 desempatar con el puesto al que está vinculado el celular.
+  - ✅ Homónimos (dos empleados con el mismo nombre completo), provisional (D-029): se desempata con el puesto del celular; si siguen empatados, mensaje "Pide ayuda al administrador" y no se registra nada.
+- ✅ Un empleado puede checar en el celular de **otro puesto** (D-028): se registra con el puesto donde checó y queda la incidencia "checó fuera de su puesto".
+- ✅ **Sin conexión no se registra** (D-030): mensaje grande "Sin conexión, no se registró, intenta otra vez".
 - ✅ La búsqueda con sugerencias (filtro mientras escribes) es **solo para el panel administrativo**.
 - La app se instala como ícono en la pantalla de inicio (PWA) y abre directo.
 - La hora de cada registro la pone **el servidor**, nunca el celular.
@@ -142,7 +144,7 @@ Aplica a la exportación manual y al reporte automático:
   - Si se pierde un celular, se revoca su llave desde wg-easy.
   - Alternativa de pago: Tailscale o NetBird (más funciones de administración, costo por dispositivo).
 - 💡 El **Dell PowerEdge** de la oficina (32 GB RAM, 2 TB) se reutiliza como **destino de respaldos**: cada noche descarga por la VPN una copia de la base de datos y de los reportes.
-- Además, en el propio sistema: cada celular se **activa** una vez con un código del administrador; los administradores entran con usuario, contraseña y segundo factor.
+- Además, en el propio sistema: cada celular se **activa** una vez con un código del administrador (por ahora desde el admin de Django, D-031); los administradores entran con usuario, contraseña y segundo factor.
 - 💡 UPS (no-break) y respaldos automáticos diarios **fuera del servidor**.
 - 💡 Stack: Django 5.2 LTS + PostgreSQL 17 + PWA. Fase 1 implementada: modelos, reglas configurables y lógica de dominio (ver `README.md`).
 
@@ -151,7 +153,7 @@ Aplica a la exportación manual y al reporte automático:
 1. Retardos→falta, días festivos, vacaciones / incapacidades / permisos.
 2. Catálogos: estados, empresas / servicios, puestos, empleados.
 3. Definición de "zona".
-4. PIN (sí / no) y homónimos.
+4. PIN (sí / no). Homónimos: solución provisional en D-029, falta la decisión de la empresa.
 5. Plantilla del reporte, logos y formato de la ubicación.
 6. Almacenamiento de reportes (local / nube) y qué pasa al vencer el plazo.
 7. Zona horaria de cada puesto (va en los catálogos).

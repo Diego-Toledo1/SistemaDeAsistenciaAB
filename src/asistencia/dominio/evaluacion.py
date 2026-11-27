@@ -52,6 +52,8 @@ class Horario:
 class Checada:
     tipo: TipoChecada
     instante: datetime
+    # Se checó en un celular de otro puesto (D-028).
+    fuera_de_puesto: bool = False
 
 
 class Incidencia(StrEnum):
@@ -62,6 +64,7 @@ class Incidencia(StrEnum):
     COMIDA_SIN_REGRESO = "COMIDA_SIN_REGRESO"
     COMIDA_CORTA = "COMIDA_CORTA"
     COMIDA_LARGA = "COMIDA_LARGA"
+    FUERA_DE_PUESTO = "FUERA_DE_PUESTO"
 
 
 class SituacionDia(StrEnum):
@@ -176,6 +179,10 @@ def evaluar_dia(
 
     if cerrado and TipoChecada.SALIDA not in por_tipo:
         incidencias.add(Incidencia.SALIDA_FALTANTE)
+
+    # D-028: se permite checar en otro puesto, pero queda para revisión.
+    if any(c.fuera_de_puesto for c in ordenadas):
+        incidencias.add(Incidencia.FUERA_DE_PUESTO)
 
     return ResultadoDia(
         fecha, situacion, laboral, resultado_entrada, minutos_comida, frozenset(incidencias)
