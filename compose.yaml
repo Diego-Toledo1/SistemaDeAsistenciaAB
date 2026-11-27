@@ -1,0 +1,64 @@
+# Solo para desarrollo local. PostgreSQL no publica puertos: solo la red
+# interna de Docker. Django escucha únicamente en 127.0.0.1.
+name: asistencia-ab
+
+x-django-env: &django-env
+  DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.dev}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Falta DJANGO_SECRET_KEY en .env}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_NAME: ${DB_NAME:-asistencia}
+  DB_ROL_APP: ${DB_APP_USER:-asistencia_app}
+  PYTHONPATH: /app/src
+
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      DB_NAME: ${DB_NAME:-asistencia}
+      DB_OWNER_USER: ${DB_OWNER_USER:-asistencia_owner}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?Falta DB_OWNER_PASSWORD en .env}
+      DB_APP_USER: ${DB_APP_USER:-asistencia_app}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Falta DB_APP_PASSWORD en .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d $${DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Migraciones y pruebas: corren con el rol dueño.
+  manage:
+    build: { context: ., target: dev }
+    profiles: ["herramientas"]
+    environment:
+      <<: *django-env
+      DB_USER: ${DB_OWNER_USER:-asistencia_owner}
+      DB_PASSWORD: ${DB_OWNER_PASSWORD}
+    volumes:
+      - .:/app
+    entrypoint: ["python"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  # La aplicación: corre con el rol de mínimo privilegio.
+  web:
+    build: { context: ., target: dev }
+    environment:
+      <<: *django-env
+      DB_USER: ${DB_APP_USER:-asistencia_app}
+      DB_PASSWORD: ${DB_APP_PASSWORD}
+    volumes:
+      - .:/app
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  pgdata:

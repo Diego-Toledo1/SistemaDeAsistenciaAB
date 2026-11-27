@@ -1,0 +1,41 @@
+---
+tipo: decisiones
+actualizado: 2026-11-27
+---
+
+# Decisiones
+
+Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión cambia otra, la anterior no se borra: se marca ~~tachada~~ y se enlaza la que la reemplaza. Todas están **sujetas a aprobación del jefe**.
+
+## 2026-11-26
+
+- **D-001** Nombre del sistema: "Registro de asistencia para personal de A&B Servicios de Seguridad Privada y Limpieza".
+- **D-002** El empleado solo registra entrada, salida y hora de comida. → [[P-001 Registro de entrada, comida y salida]]
+- **D-003** Exportación en Excel y PDF cifrados con AES-256. → [[P-006 Exportación cifrada Excel y PDF]]
+- **D-004** Verificación obligatoria antes de exportar (mínimo 1 min, recorrer el documento y confirmar). → [[P-007 Verificación obligatoria antes de exportar]]
+- **D-005** Conservación: desde el primer registro hasta 1 año después de la baja. → [[P-009 Conservación de documentos]]
+- ~~**D-006** Servidor en el Dell de la oficina.~~ Reemplazada por D-016.
+
+## 2026-11-27
+
+- **D-007** El celular es del puesto y se comparte entre varios empleados. → [[P-002 Identificación del empleado]]
+- ~~**D-008** El empleado escribe su nombre y elige de una lista de sugerencias.~~ Reemplazada por D-009.
+- **D-009** El empleado escribe su **nombre completo a mano, sin sugerencias**. Motivo: con una lista podría tocar el nombre de otra persona. El filtro con sugerencias solo va en el panel administrativo. → [[P-002 Identificación del empleado]]
+- **D-010** PIN: queda pendiente de evaluar. Sin foto.
+- **D-011** Jornada de 8 h en total, con la hora de comida **dentro** de las 8 h. → [[P-003 Hora de comida obligatoria]]
+- **D-012** Tolerancia de 15 min; descanso solo los domingos; se registran faltas y retardos. → [[P-004 Faltas y retardos]]
+- **D-013** 4 administradores.
+- **D-014** Un reporte por zona, por empresa y por estado. Contraseña una por mes, generada por el sistema; el administrador la guarda fuera del sistema. → [[P-006 Exportación cifrada Excel y PDF]]
+- ~~**D-015** Publicar con Cloudflare Tunnel.~~ Descartada: deja el sistema visible en internet. Reemplazada por D-016.
+- **D-016** Sistema en **VPS de Vultr** con acceso solo por **VPN WireGuard**; el Dell queda para acceso desde la oficina y respaldos. → [[P-010 Infraestructura y acceso privado]]
+- **D-017** La memoria del proyecto se lleva en Obsidian (esta carpeta) con la skill `memoria-obsidian`. → [[P-011 Memoria del proyecto en Obsidian]]
+- **D-018** El servidor WireGuard corre **en el VPS**, no en el Dell. El Dell se conecta como un dispositivo más (respaldos y acceso desde la oficina). → [[P-010 Infraestructura y acceso privado]]
+- **D-019** Todo el código sigue la skill `buenas-practicas` (estándares de ingeniería y seguridad basados en OWASP ASVS y NIST SSDF); las reglas que no se pueden saltar también van en `CLAUDE.md`. → [[P-013 Skill de buenas prácticas]]
+- **D-020** Regla de comida: **opción B**. El empleado puede regresar antes de 60 min; si comió menos de 60 min o no marcó comida, queda como incidencia en el reporte. → [[P-003 Hora de comida obligatoria]]
+- **D-021** Comer **más de 60 min** también es incidencia (complementa D-020). → [[P-003 Hora de comida obligatoria]]
+- **D-022** La hora de comida **no tiene tolerancia** (59 o 61 min ya son incidencia); queda configurable con valor 0. → [[P-003 Hora de comida obligatoria]]
+- **D-023** En git entra `memoria/`; `.obsidian/` queda fuera (configuración personal de Obsidian). → [[P-014 Fase 1 estructura y modelo de datos]]
+- **D-024** Empresa y Servicio son **dos niveles** del catálogo. Provisional: cambiará cuando la empresa entregue empleados, zonas y catálogos. → [[P-014 Fase 1 estructura y modelo de datos]]
+- **D-025** Un solo botón por estado: TRABAJANDO → "Salir a comer" → "Regresar de comer" → "Salida". La comida se marca antes de poder marcar la salida. → [[P-001 Registro de entrada, comida y salida]]
+- **D-026** Solo turnos de día por ahora: un horario no puede cruzar la medianoche. → [[P-004 Faltas y retardos]]
+- **D-027** Los minutos se cuentan como se ven en el reloj (HH:MM, sin segundos): 07:15:59 es a tiempo; 12:00:50 → 13:00:10 son 60 min de comida. → [[P-004 Faltas y retardos]]

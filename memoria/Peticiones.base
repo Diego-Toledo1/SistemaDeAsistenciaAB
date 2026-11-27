@@ -1,0 +1,11 @@
+filters:
+  and:
+    - file.inFolder("memoria/Peticiones")
+views:
+  - type: table
+    name: Peticiones
+    order:
+      - file.name
+      - estado
+      - actualizada
+      - aprobado_jefe

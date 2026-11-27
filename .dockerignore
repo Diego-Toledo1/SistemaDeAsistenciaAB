@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+!.env.example
+.venv
+.obsidian
+memoria
+.claude
+**/__pycache__
+.mypy_cache
+.ruff_cache
+.pytest_cache

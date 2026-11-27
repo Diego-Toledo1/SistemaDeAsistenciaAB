@@ -1,0 +1,123 @@
+"""Checadas y correcciones: evidencia laboral (LFT arts. 804 y 805).
+
+Ambas tablas son de solo inserción. La hora la pone el servidor. Una
+corrección nunca toca la checada original: se guarda aparte, con autor,
+fecha y motivo.
+"""
+
+from __future__ import annotations
+
+import uuid
+
+from django.conf import settings
+from django.db import models
+from django.utils import timezone
+
+from asistencia.catalogos.models import Puesto
+from asistencia.comun.inmutable import SoloInsercion
+from asistencia.dispositivos.models import Dispositivo
+from asistencia.dominio.jornada import TipoChecada
+from asistencia.personal.models import Empleado
+
+TIPOS_CHECADA = [(t.value, t.value.replace("_", " ").capitalize()) for t in TipoChecada]
+VALORES_CHECADA = [t.value for t in TipoChecada]
+
+
+class Checada(SoloInsercion):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="checadas")
+    dispositivo = models.ForeignKey(Dispositivo, on_delete=models.PROTECT, related_name="checadas")
+    # Copia del puesto al momento de checar: si el empleado cambia de puesto,
+    # el registro conserva dónde checó.
+    puesto = models.ForeignKey(Puesto, on_delete=models.PROTECT, related_name="checadas")
+    tipo = models.CharField(max_length=20, choices=TIPOS_CHECADA)
+    registrada_en = models.DateTimeField(default=timezone.now, editable=False)
+    # Fecha local del puesto al checar; permite la restricción de unicidad.
+    fecha_local = models.DateField(editable=False)
+    latitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    precision_m = models.PositiveIntegerField(null=True, blank=True)
+    # Lo que reporta el celular; solo informativo, nunca se usa para calcular.
+    hora_dispositivo = models.DateTimeField(null=True, blank=True)
+    # Idempotencia ante doble toque o reintento de red.
+    id_solicitud = models.UUIDField(unique=True)
+
+    class Meta:
+        ordering = ["registrada_en"]
+        indexes = [models.Index(fields=["empleado", "fecha_local"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["empleado", "fecha_local", "tipo"], name="checada_una_por_tipo_y_dia"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(tipo__in=VALORES_CHECADA), name="checada_tipo_valido"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(latitud__isnull=True, longitud__isnull=True)
+                | models.Q(
+                    latitud__gte=-90, latitud__lte=90, longitud__gte=-180, longitud__lte=180
+                ),
+                name="checada_ubicacion_valida",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.tipo} {self.registrada_en:%Y-%m-%d %H:%M}"
+
+
+class AccionCorreccion(models.TextChoices):
+    AJUSTAR_HORA = "AJUSTAR_HORA", "Ajustar hora"
+    AGREGAR = "AGREGAR", "Agregar checada faltante"
+    ANULAR = "ANULAR", "Anular checada"
+
+
+class Correccion(SoloInsercion):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    accion = models.CharField(max_length=20, choices=AccionCorreccion.choices)
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="correcciones")
+    checada = models.ForeignKey(
+        Checada, on_delete=models.PROTECT, null=True, blank=True, related_name="correcciones"
+    )
+    tipo = models.CharField(max_length=20, choices=TIPOS_CHECADA, null=True, blank=True)  # noqa: DJ001 (NULL = no aplica, lo exige la restricción)
+    instante_corregido = models.DateTimeField(null=True, blank=True)
+    motivo = models.TextField()
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    creada_en = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        ordering = ["creada_en"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(motivo__regex=r"\S{3,}"), name="correccion_motivo_obligatorio"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(accion__in=AccionCorreccion.values),
+                name="correccion_accion_valida",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        accion=AccionCorreccion.AJUSTAR_HORA,
+                        checada__isnull=False,
+                        instante_corregido__isnull=False,
+                        tipo__isnull=True,
+                    )
+                    | models.Q(
+                        accion=AccionCorreccion.AGREGAR,
+                        checada__isnull=True,
+                        instante_corregido__isnull=False,
+                        tipo__in=VALORES_CHECADA,
+                    )
+                    | models.Q(
+                        accion=AccionCorreccion.ANULAR,
+                        checada__isnull=False,
+                        instante_corregido__isnull=True,
+                        tipo__isnull=True,
+                    )
+                ),
+                name="correccion_campos_segun_accion",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.accion} por {self.autor_id} el {self.creada_en:%Y-%m-%d}"

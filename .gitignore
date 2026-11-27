@@ -1,0 +1,30 @@
+# Secretos y entorno local
+.env
+.env.*
+!.env.example
+
+# Obsidian: configuración personal (D-023)
+.obsidian/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Django
+/staticfiles/
+/media/
+
+# Editor / sistema
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Configuración local de Claude Code
+.claude/settings.local.json

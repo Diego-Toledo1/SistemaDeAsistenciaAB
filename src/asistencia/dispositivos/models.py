@@ -1,0 +1,81 @@
+"""Celulares del puesto. El celular activado es la credencial del empleado.
+
+Solo se guarda el hash (SHA-256) del token y del código de activación, nunca
+el valor. El flujo de activación llega en una fase posterior.
+"""
+
+from __future__ import annotations
+
+import uuid
+
+from django.conf import settings
+from django.db import models
+
+from asistencia.catalogos.models import Puesto
+
+
+class Dispositivo(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    puesto = models.ForeignKey(Puesto, on_delete=models.PROTECT, related_name="dispositivos")
+    nombre = models.CharField(max_length=100)
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    activado_en = models.DateTimeField()
+    revocado_en = models.DateTimeField(null=True, blank=True)
+    ultima_actividad = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(token_hash__regex=r"^[0-9a-f]{64}$"),  # noqa: S106 (es un hash, no un secreto)
+                name="dispositivo_token_hash_sha256",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(revocado_en__isnull=True)
+                | models.Q(revocado_en__gte=models.F("activado_en")),
+                name="dispositivo_revocado_despues_de_activado",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.nombre} ({self.puesto})"
+
+    @property
+    def revocado(self) -> bool:
+        return self.revocado_en is not None
+
+
+class CodigoActivacion(models.Model):
+    """Código de un solo uso y vida corta que genera un administrador."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    puesto = models.ForeignKey(Puesto, on_delete=models.PROTECT, related_name="codigos")
+    codigo_hash = models.CharField(max_length=64, unique=True, editable=False)
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    creado_en = models.DateTimeField(auto_now_add=True)
+    expira_en = models.DateTimeField()
+    usado_en = models.DateTimeField(null=True, blank=True)
+    dispositivo = models.OneToOneField(
+        Dispositivo, on_delete=models.PROTECT, null=True, blank=True, related_name="codigo"
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(codigo_hash__regex=r"^[0-9a-f]{64}$"),
+                name="codigo_hash_sha256",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(expira_en__gt=models.F("creado_en")),
+                name="codigo_expira_despues_de_creado",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(usado_en__isnull=True, dispositivo__isnull=True)
+                | models.Q(usado_en__isnull=False, dispositivo__isnull=False),
+                name="codigo_usado_con_dispositivo",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Código para {self.puesto} (expira {self.expira_en:%Y-%m-%d %H:%M})"
