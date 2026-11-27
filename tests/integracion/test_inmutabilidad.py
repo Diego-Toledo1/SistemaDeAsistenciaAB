@@ -46,6 +46,11 @@ def test_django_no_permite_modificar_checada(checada: Checada) -> None:
     ],
 )
 def test_trigger_bloquea_sql_directo(checada: Checada, sql: str) -> None:
+    # Django crea las FK como DEFERRABLE INITIALLY DEFERRED: el fixture deja
+    # revisiones pendientes y PostgreSQL rechazaría el TRUNCATE por eso, antes
+    # de llegar a nuestro trigger. Se resuelven primero para probar el trigger.
+    with connection.cursor() as cursor:
+        cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
     with (
         pytest.raises(DatabaseError, match="solo inserción"),
         transaction.atomic(),
