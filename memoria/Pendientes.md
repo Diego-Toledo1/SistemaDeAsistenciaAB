@@ -33,7 +33,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Contratar el VPS en Vultr (usuario / empresa).
 - [x] Inicializar el repositorio git del proyecto (2026-11-27, sin commits todavía).
 - [x] Fase 1: pruebas de integración con Docker (2026-11-27, 98/98 tras corregir la prueba del TRUNCATE).
-- [ ] pytest en Docker usa `config.settings.dev` en vez de `config.settings.test` (la variable de entorno del compose tiene prioridad). → [[P-014 Fase 1 estructura y modelo de datos]] → [[P-014 Fase 1 estructura y modelo de datos]]
+- [x] (2026-11-27, `--ds` en `addopts`) pytest en Docker usaba `config.settings.dev` en vez de `config.settings.test` (la variable de entorno del compose tiene prioridad). → [[P-014 Fase 1 estructura y modelo de datos]] → [[P-014 Fase 1 estructura y modelo de datos]]
 - [x] Habilitar Docker para el usuario (2026-11-27; grupo ya aplicado).
 - [x] Primer commit (2026-11-27, `35ee155`).
 - [ ] Fase 2: servicio que registra checadas (usa el dominio y la configuración vigente), activación de celulares, PWA.
