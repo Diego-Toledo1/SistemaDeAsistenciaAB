@@ -32,7 +32,7 @@ Código de la Fase 1 escrito; linter, tipos, `check` y `pip-audit` limpios. **La
 ## Qué faltó
 
 - Correr `docker compose run --rm manage -m pytest` (integración: triggers, restricciones, permisos del rol de la app).
-- Primer commit (esperando autorización del usuario).
+- Primer commit: hecho (`35ee155`). Docker habilitado; falta reabrir sesión para usarlo.
 
 ## Próxima sesión
 

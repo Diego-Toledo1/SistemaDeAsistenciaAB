@@ -33,6 +33,6 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Contratar el VPS en Vultr (usuario / empresa).
 - [x] Inicializar el repositorio git del proyecto (2026-11-27, sin commits todavía).
 - [ ] Fase 1: falta correr las pruebas de integración con Docker. → [[P-014 Fase 1 estructura y modelo de datos]]
-- [ ] Habilitar Docker para el usuario (servicio apagado; sin acceso al socket).
-- [ ] Primer commit (con autorización).
+- [x] Habilitar Docker para el usuario (2026-11-27; falta reabrir sesión para que aplique el grupo).
+- [x] Primer commit (2026-11-27, `35ee155`).
 - [ ] Fase 2: servicio que registra checadas (usa el dominio y la configuración vigente), activación de celulares, PWA.
