@@ -32,6 +32,11 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-11-30, D-041) Contraseña inicial de los administradores. → [[P-016 Alta y contraseña de administradores]]
 - [x] (2026-11-30, D-040) Espera tras códigos incorrectos del segundo factor: tope diario. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Si un administrador anula una checada por error, ¿el empleado puede volver a marcarla ese día? Hoy la base admite una sola checada de cada tipo por día. Se decide con la pantalla de correcciones. → [[P-001 Registro de entrada, comida y salida]]
+- [x] (2026-11-30, D-043) Bloqueo por nombres no encontrados: hoy deja a todo el puesto sin checar 10 min. → [[P-015 Fase 2 celular del puesto]]
+- [x] (2026-11-30, D-044) Tiempo mínimo entre checadas del mismo empleado: hoy no hay; una respuesta perdida puede llevar a una salida a comer falsa. → [[P-001 Registro de entrada, comida y salida]]
+- [x] (2026-11-30, D-045) Homónimo de visita: en el celular de otro puesto donde hay otra persona con su mismo nombre, se registra a nombre de ella (cruce de D-028 y D-029). → [[P-002 Identificación del empleado]]
+- [x] (2026-11-30, D-046) Guardar la zona horaria en cada checada: la zona del puesto es editable y la evaluación del día espera una sola zona. → [[P-004 Faltas y retardos]]
+- [ ] Reportes: `evaluar_dia` recibe una sola zona y falla si el empleado checó en un puesto de otra zona; usar la zona guardada en cada checada (D-046). También falla si el reloj se atrasó entre dos checadas (orden invertido): el reporte debe marcar ese día como anomalía, no detenerse. → [[P-004 Faltas y retardos]]
 - [ ] Aprobación del jefe de todo lo anterior.
 
 ## Tareas técnicas

@@ -13,7 +13,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
-from asistencia.catalogos.models import Puesto
+from asistencia.catalogos.models import ZONAS_HORARIAS_MX, Puesto
 from asistencia.comun.inmutable import SoloInsercion
 from asistencia.dispositivos.models import Dispositivo
 from asistencia.dominio.jornada import TipoChecada
@@ -30,6 +30,11 @@ class Checada(SoloInsercion):
     # Copia del puesto al momento de checar: si el empleado cambia de puesto,
     # el registro conserva dónde checó.
     puesto = models.ForeignKey(Puesto, on_delete=models.PROTECT, related_name="checadas")
+    # D-028. Se decide al checar: si el empleado cambia de puesto, no se recalcula.
+    # Sin valor por omisión: quien registra debe decirlo.
+    fuera_de_puesto = models.BooleanField()
+    # Zona del puesto al checar (D-046): la del catálogo puede corregirse después.
+    zona_horaria = models.CharField(max_length=40, choices=ZONAS_HORARIAS_MX)
     tipo = models.CharField(max_length=20, choices=TIPOS_CHECADA)
     registrada_en = models.DateTimeField(default=timezone.now, editable=False)
     # Fecha local del puesto al checar; permite la restricción de unicidad.
@@ -51,6 +56,10 @@ class Checada(SoloInsercion):
             ),
             models.CheckConstraint(
                 condition=models.Q(tipo__in=VALORES_CHECADA), name="checada_tipo_valido"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(zona_horaria__in=[z for z, _ in ZONAS_HORARIAS_MX]),
+                name="checada_zona_horaria_permitida",
             ),
             models.CheckConstraint(
                 condition=models.Q(latitud__isnull=True, longitud__isnull=True)

@@ -82,3 +82,8 @@ def test_homonimos_de_otros_puestos_no_se_registran() -> None:
     candidatos = [Candidato(1, PUESTO_A), Candidato(2, PUESTO_B)]
     r = resolver_empleado(candidatos, "puesto-c")
     assert r == Identificacion(ResultadoIdentificacion.HOMONIMO)
+
+
+def test_enie_en_dos_caracteres_es_la_misma() -> None:
+    """Regresión: algunos teclados mandan la ñ como n + tilde combinante."""
+    assert normalizar_nombre("Mun\u0303oz") == normalizar_nombre("Muñoz") == "muñoz"

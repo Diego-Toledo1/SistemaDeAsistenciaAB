@@ -22,6 +22,7 @@ def reglas() -> ReglasAsistencia:
         regla_comida=ReglaComida.REGISTRO_E_INCIDENCIA,
         duracion_comida_min=60,
         tolerancia_comida_min=0,
+        minutos_entre_checadas=5,
     )
 
 

@@ -60,6 +60,8 @@ def admin(db: None) -> User:
 def checada(empleado: Empleado, dispositivo: Dispositivo, puesto: Puesto) -> Checada:
     return Checada.objects.create(
         empleado=empleado,
+        fuera_de_puesto=False,
+        zona_horaria="America/Cancun",
         dispositivo=dispositivo,
         puesto=puesto,
         tipo="ENTRADA",

@@ -36,11 +36,11 @@ Avance: casilla marcada, hecho; casilla vacía, pendiente.
 - [x] Admin de Django: "Generar código" por puesto (el código se muestra una sola vez, sin guardarlo en mensajes ni sesión) y acción "Revocar celular". Todo a la bitácora (sin el código).
 
 **3. Checadas** (`registros/servicios.py`)
-- [ ] `registrar_checada(dispositivo, ficha, tipo_esperado, id_solicitud, ubicación)` en una transacción; `SELECT … FOR UPDATE` sobre el empleado; `validar_checada`; hora del servidor; fecha local del puesto del celular.
-- [ ] Idempotencia: el mismo `id_solicitud` devuelve la misma checada.
-- [ ] El celular manda el tipo que mostró; si ya toca otro → "La pantalla estaba desactualizada".
-- [ ] La checada guarda `fuera_de_puesto` (campo nuevo, migración) al momento de checar.
-- [ ] Límite de intentos: 10 nombres no encontrados por celular cada 10 min (en settings), en una tabla nueva (`IntentoFallido`) para que funcione con varios procesos; también para los códigos de activación (por IP). No se guarda el texto escrito.
+- [x] `registrar_checada(dispositivo, ficha, tipo_esperado, id_solicitud, ubicación)` en una transacción; `SELECT … FOR UPDATE` sobre el empleado; `validar_checada`; hora del servidor; fecha local del puesto del celular.
+- [x] Idempotencia: el mismo `id_solicitud` devuelve la misma checada.
+- [x] El celular manda el tipo que mostró; si ya toca otro → "La pantalla estaba desactualizada".
+- [x] La checada guarda `fuera_de_puesto` (campo nuevo, migración) al momento de checar.
+- [x] Límite de intentos: 20 nombres no encontrados por celular en 10 min lo bloquean 2 min (D-043, configurable), en la tabla `LimiteIntentos` (`seguridad.limites`), que funciona con varios procesos; también para los códigos de activación (por IP). No se guarda el texto escrito.
 
 **4. Pantallas del empleado** (plantillas de Django + JS mínimo, sin dependencias nuevas; app `asistencia.celular`)
 - [ ] Pantalla 1: nombre a mano (sin autocompletar) + "Continuar".
@@ -78,3 +78,4 @@ Relacionadas: [[P-001 Registro de entrada, comida y salida]], [[P-002 Identifica
 - **2026-11-30** Notas del revisor para lo que sigue. Parte 3: releer y bloquear el dispositivo dentro de la transacción de la checada; detrás del proxy `REMOTE_ADDR` es la IP del proxy, así que un límite por IP sería global. Parte 4: deshabilitar el botón al activar (el doble toque puede gastar el código) y tratar 401 y 403 igual en el JS.
 - **2026-11-30** El usuario pidió resolver los riesgos antes del commit y respondió D-032 a D-039. Implementado en `asistencia.seguridad` (límites y segundo factor), `comun/ip.py` y una prueba de concurrencia real. El revisor encontró una carrera que podía dejar una cuenta sin segundo factor; corregida con prueba.
 - **2026-11-30** Cambio: antes la espera propia de `django-otp`, ahora D-033 más tope diario (D-040; motivo: la espera contradecía D-033 y rechazaba códigos correctos). El usuario consideró primero conservarla y después eligió el tope diario.
+- **2026-11-30** Implementada la parte 3 (`registros/servicios.py`, campo `fuera_de_puesto`), revisada por un revisor independiente (sin impedimentos; hallazgos técnicos corregidos); el usuario decidió D-043 a D-046, ya aplicadas. Verificación final sin impedimentos; confirmada en git y subida a GitHub el 2026-11-30. Cambio técnico respecto del plan: el límite de nombres usa `seguridad.limites` en lugar de la tabla `IntentoFallido`. La idempotencia se comprueba antes del vencimiento de la ficha, para que un reintento tardío confirme lo registrado.

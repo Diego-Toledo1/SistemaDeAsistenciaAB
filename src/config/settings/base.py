@@ -155,6 +155,7 @@ def _limite(nombre: str, intentos: int, ventana_min: int, bloqueo_min: int) -> d
 
 LIMITES_INTENTOS = {
     "activacion": _limite("ACTIVACION", 10, 10, 10),  # por IP (D-032)
+    "nombre": _limite("NOMBRE", 20, 10, 2),  # nombres no encontrados, por celular (D-043)
     "admin_password": _limite("ADMIN_PASSWORD", 5, 15, 15),  # por cuenta (D-033)
     "admin_2fa": _limite("ADMIN_2FA", 5, 15, 15),  # por cuenta (D-033)
     "admin_2fa_dia": _limite("ADMIN_2FA_DIA", 20, 1440, 1440),  # tope diario (D-040)
@@ -167,6 +168,10 @@ LIMITES_INTENTOS = {
 CELULAR_CODIGO_MINUTOS = int(env("CELULAR_CODIGO_MINUTOS", "15"))
 if CELULAR_CODIGO_MINUTOS < 1:
     raise ImproperlyConfigured("CELULAR_CODIGO_MINUTOS debe ser 1 o más.")
+# Cuánto vale el paso entre "Continuar" y oprimir el botón.
+CELULAR_FICHA_SEGUNDOS = int(env("CELULAR_FICHA_SEGUNDOS", "120"))
+if CELULAR_FICHA_SEGUNDOS < 1:
+    raise ImproperlyConfigured("CELULAR_FICHA_SEGUNDOS debe ser 1 o más.")
 # 400 días es el máximo que respetan los navegadores; se renueva con el uso.
 CELULAR_COOKIE_DIAS = 400
 

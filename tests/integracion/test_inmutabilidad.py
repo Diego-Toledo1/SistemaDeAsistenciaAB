@@ -116,6 +116,8 @@ def test_una_checada_por_tipo_y_dia(checada: Checada) -> None:
     with pytest.raises(IntegrityError), transaction.atomic():
         Checada.objects.create(
             empleado=checada.empleado,
+            fuera_de_puesto=False,
+            zona_horaria="America/Cancun",
             dispositivo=checada.dispositivo,
             puesto=checada.puesto,
             tipo="ENTRADA",
@@ -128,6 +130,8 @@ def test_id_solicitud_repetido_se_rechaza(checada: Checada) -> None:
     with pytest.raises(IntegrityError), transaction.atomic():
         Checada.objects.create(
             empleado=checada.empleado,
+            fuera_de_puesto=False,
+            zona_horaria="America/Cancun",
             dispositivo=checada.dispositivo,
             puesto=checada.puesto,
             tipo="SALIDA_COMIDA",
@@ -140,6 +144,8 @@ def test_tipo_de_checada_invalido(checada: Checada) -> None:
     with pytest.raises(IntegrityError), transaction.atomic():
         Checada.objects.create(
             empleado=checada.empleado,
+            fuera_de_puesto=False,
+            zona_horaria="America/Cancun",
             dispositivo=checada.dispositivo,
             puesto=checada.puesto,
             tipo="CUALQUIERA",
@@ -181,5 +187,6 @@ def test_configuracion_incoherente_no_se_guarda() -> None:
             regla_comida="B",
             duracion_comida_min=60,
             tolerancia_comida_min=0,
+            minutos_entre_checadas=5,
             motivo="x",
         )

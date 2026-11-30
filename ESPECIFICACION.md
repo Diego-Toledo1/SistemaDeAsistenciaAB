@@ -27,6 +27,9 @@ Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
   - Si coincide: pantalla con **su nombre en grande** y el botón que le toca.
   - [Decidido] Homónimos (dos empleados con el mismo nombre completo), provisional (D-029): se desempata con el puesto del celular; si siguen empatados, mensaje "Pide ayuda al administrador" y no se registra nada.
 - [Decidido] Un empleado puede checar en el celular de **otro puesto** (D-028): se registra con el puesto donde checó y queda la incidencia "checó fuera de su puesto".
+- [Decidido] Si el nombre lo tienen dos o más empleados activos, la pantalla muestra también su puesto y servicio (D-045).
+- [Decidido] Límite de nombres no encontrados por celular: 20 en 10 min lo bloquean 2 min (D-043, configurable). No se guarda lo escrito.
+- [Decidido] Entre "Continuar" y el botón hay 2 min (configurable); después se vuelve a escribir el nombre.
 - [Decidido] **Sin conexión no se registra** (D-030): mensaje grande "Sin conexión, no se registró, intenta otra vez".
 - [Decidido] La búsqueda con sugerencias (filtro mientras escribes) es **solo para el panel administrativo**.
 - La app se instala como ícono en la pantalla de inicio (PWA) y abre directo.
@@ -45,13 +48,14 @@ El empleado ve **un solo botón grande** que cambia según lo que toca:
 ```
 
 - [Decidido] Desde TRABAJANDO solo aparece "Salir a comer"; la **salida se marca después de regresar de comer** (D-025). El servidor rechaza cualquier checada que no sea la que toca.
+- [Decidido] Entre dos checadas de la misma persona deben pasar **5 minutos** (D-044, configurable); mientras tanto se muestra su última checada en lugar del botón.
 - [Decidido] Solo **turnos de día**: un horario no puede cruzar la medianoche (D-026).
 
 Después de cada registro: confirmación grande con hora, sonido y vibración. Luego la pantalla vuelve a la búsqueda de nombre para el siguiente empleado.
 
 ### 3.1 Hora de comida (1 h obligatoria)
 
-- [Decidido] **Regla B, registro + incidencia:** el empleado marca "Salir a comer" y "Regresar de comer", y puede regresar cuando quiera. Queda como **incidencia** en el reporte si comió **menos de 60 min**, **más de 60 min** o si **no marcó comida** en el día.
+- [Decidido] **Regla B, registro + incidencia:** el empleado marca "Salir a comer" y "Regresar de comer", y puede regresar cuando quiera, después del tiempo mínimo entre checadas (D-044). Queda como **incidencia** en el reporte si comió **menos de 60 min**, **más de 60 min** o si **no marcó comida** en el día.
 - Las incidencias de comida aparecen en la lista de anomalías de la verificación antes de exportar (7.1).
 - [Decidido] **Sin tolerancia** en la comida: 59 o 61 min ya son incidencia. Configurable, con valor 0.
 - La regla es configurable; A (bloqueo hasta los 60 min) y C (descuento automático de 1 h) quedan como alternativas.
@@ -124,7 +128,7 @@ Aplica a la exportación manual y al reporte automático:
 ## 9. Integridad
 
 - Registros de checada **solo de inserción** (no se editan ni se borran).
-- Cada registro lleva hora del servidor, celular/puesto y ubicación (si hay permiso).
+- Cada registro lleva hora del servidor, celular/puesto, zona horaria del puesto en ese momento (D-046), si fue fuera de su puesto y ubicación (si hay permiso).
 - Bitácora de auditoría de todas las acciones de los administradores.
 
 ## 10. Infraestructura

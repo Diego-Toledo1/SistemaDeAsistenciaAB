@@ -21,7 +21,8 @@ def normalizar_nombre(nombre: str) -> str:
     Se quitan acentos y diéresis (la ñ se conserva como letra propia), se
     descartan signos y las palabras se ordenan alfabéticamente.
     """
-    texto = nombre[:LONGITUD_MAXIMA].casefold()
+    # NFC primero: la ñ puede llegar como "n" más una tilde aparte.
+    texto = unicodedata.normalize("NFC", nombre[:LONGITUD_MAXIMA]).casefold()
     texto = texto.replace("ñ", "\x00")  # proteger la ñ
     texto = unicodedata.normalize("NFKD", texto)
     texto = "".join(c for c in texto if not unicodedata.combining(c))

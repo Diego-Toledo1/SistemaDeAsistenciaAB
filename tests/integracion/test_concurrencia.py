@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import secrets
 import time
+import uuid
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
+from datetime import date, timedelta
 from functools import partial
 from threading import Barrier
 from typing import Any
@@ -18,7 +19,7 @@ from unittest.mock import patch
 
 import pytest
 from django.contrib.auth.models import User
-from django.db import connection
+from django.db import connection, transaction
 from django.utils import timezone
 from pytest_django import DjangoDbBlocker
 
@@ -26,6 +27,10 @@ from asistencia.auditoria.models import Bitacora
 from asistencia.catalogos.models import Empresa, Estado, Puesto, Servicio
 from asistencia.dispositivos import servicios
 from asistencia.dispositivos.models import Dispositivo
+from asistencia.dominio.jornada import TipoChecada
+from asistencia.personal.models import Empleado
+from asistencia.registros import servicios as checadas
+from asistencia.registros.models import Checada
 from asistencia.seguridad import cuentas
 from asistencia.seguridad import segundo_factor as sf
 from asistencia.seguridad.limites import Intento, intentar
@@ -149,3 +154,87 @@ def test_temporal_usada_a_la_vez_sirve_una_vez(usuario: User) -> None:
         resultados = _a_la_vez([lambda: cuentas.canjear_temporal(usuario, None)] * HILOS)
     assert resultados.count(None) == 1
     assert sum(isinstance(r, cuentas.TemporalInvalida) for r in resultados) == HILOS - 1
+
+
+def _celular(puesto: Puesto, usuario: User) -> Dispositivo:
+    return servicios.activar(servicios.generar_codigo(puesto, usuario).codigo).dispositivo
+
+
+@pytest.fixture
+def empleado_real(puesto_real: Puesto) -> Empleado:
+    return Empleado.objects.create(
+        nombre_completo="Persona Ficticia",
+        tipo="GUARDIA",
+        puesto=puesto_real,
+        fecha_alta=date(2026, 1, 1),
+    )
+
+
+def _checada(celular: Dispositivo, solicitud: uuid.UUID) -> Callable[[], Any]:
+    ficha = checadas.identificar(celular, "persona ficticia").ficha
+    return partial(checadas.registrar_checada, celular, ficha, TipoChecada.ENTRADA, solicitud)
+
+
+def test_varios_celulares_checan_al_mismo_empleado(
+    puesto_real: Puesto, usuario: User, empleado_real: Empleado
+) -> None:
+    tareas = [_checada(_celular(puesto_real, usuario), uuid.uuid4()) for _ in range(HILOS)]
+    with patch.object(Checada.objects, "create", _lento(Checada.objects.create)):
+        resultados = _a_la_vez(tareas)
+    assert Checada.objects.count() == 1
+    rechazos = [r for r in resultados if isinstance(r, checadas.PantallaDesactualizada)]
+    assert len(rechazos) == HILOS - 1, resultados
+
+
+def test_doble_toque_con_la_misma_solicitud(
+    puesto_real: Puesto, usuario: User, empleado_real: Empleado
+) -> None:
+    tarea = _checada(_celular(puesto_real, usuario), uuid.uuid4())
+    resultados = _a_la_vez([tarea] * HILOS)
+    repetidas = [r.repetida for r in resultados if isinstance(r, checadas.ChecadaRegistrada)]
+    assert sorted(repetidas) == [False] + [True] * (HILOS - 1), resultados
+    assert Checada.objects.count() == 1
+
+
+def test_misma_solicitud_para_dos_empleados_a_la_vez(
+    puesto_real: Puesto, usuario: User, empleado_real: Empleado
+) -> None:
+    Empleado.objects.create(
+        nombre_completo="Otra Persona",
+        tipo="GUARDIA",
+        puesto=puesto_real,
+        fecha_alta=date(2026, 1, 1),
+    )
+    solicitud = uuid.uuid4()
+    a, b = _celular(puesto_real, usuario), _celular(puesto_real, usuario)
+    ficha = checadas.identificar(b, "otra persona").ficha
+    tareas: list[Callable[[], Any]] = [
+        _checada(a, solicitud),
+        partial(checadas.registrar_checada, b, ficha, TipoChecada.ENTRADA, solicitud),
+    ]
+    with patch.object(Checada.objects, "create", _lento(Checada.objects.create)):
+        resultados = _a_la_vez(tareas)
+    assert sum(isinstance(r, checadas.ChecadaRegistrada) for r in resultados) == 1
+    assert sum(isinstance(r, checadas.SolicitudInvalida) for r in resultados) == 1, resultados
+
+
+def test_revocar_y_checar_a_la_vez(
+    puesto_real: Puesto, usuario: User, empleado_real: Empleado
+) -> None:
+    """Si la revocación va primero, la checada que esperaba ya no entra."""
+    celular = _celular(puesto_real, usuario)
+    checar = _checada(celular, uuid.uuid4())
+
+    def revocar() -> None:
+        with transaction.atomic():
+            servicios.revocar(celular, usuario)
+            time.sleep(0.4)  # la revocación sigue sin confirmarse
+
+    def checar_despues() -> Any:
+        time.sleep(0.1)
+        return checar()
+
+    tareas: list[Callable[[], Any]] = [revocar, checar_despues]
+    resultados = _a_la_vez(tareas)
+    assert isinstance(resultados[1], checadas.CelularNoValido), resultados
+    assert not Checada.objects.exists()

@@ -17,6 +17,8 @@ donde: Claude Code (terminal)
 
 - **Cuentas de administrador (P-016):** alta y restablecimiento desde el servidor, contraseña temporal de un solo acceso y cambio obligatorio.
 
+- **Parte 3 (checadas):** identificación con límite, ficha firmada, registro con idempotencia y bloqueos, `fuera_de_puesto` y ubicación opcional. 374/374 pruebas.
+
 ## Revisión independiente
 
 Un agente revisor, en solo lectura y a petición del usuario, examinó el código por bloques.
@@ -38,6 +40,12 @@ Un agente revisor, en solo lectura y a petición del usuario, examinó el códig
 | P-016: restablecer podía afectar a otra cuenta con distinta capitalización | Baja | Corregido, con prueba |
 | P-016, segunda revisión: reescritura del hash durante un restablecimiento, y otros cuatro | Baja | Corregidos; con prueba los de código |
 | P-016, repaso propio: alta de app o respaldos en curso durante un restablecimiento | Baja | Corregido, con prueba |
+| Parte 3: datos anómalos del celular producían errores no previstos | Baja | Corregido, con prueba |
+| Parte 3: nombre vacío gastaba el límite; orden dependiente del reloj; errores de base disfrazados; datos personales en `repr` | Baja | Corregidos, con prueba |
+| Fase 1: la ñ en dos caracteres no coincidía | Baja | Corregido, con prueba |
+| Parte 3: bloqueo de todo el puesto, sin tiempo mínimo, homónimo de visita, zona no guardada | Operación | Resuelto con D-043 a D-046 |
+| Parte 3, repaso final: reloj atrasado trababa al empleado; puestos con igual nombre; lista de zonas viva en la migración; reglas inválidas detenían las checadas | Media-baja y baja | Corregidos, con prueba los de comportamiento |
+| Parte 3, repaso final: una prueba nueva sin importación y mutaciones hechas con la suite rota | Proceso | Corregido; mutaciones repetidas con la suite en verde |
 | Doble envío al activar | Media-baja | Pendiente, parte 4 |
 
 ## Verificación
@@ -47,7 +55,7 @@ Un agente revisor, en solo lectura y a petición del usuario, examinó el códig
 
 ## Decisiones
 
-- D-032 a D-042.
+- D-032 a D-046.
 
 ## Peticiones tocadas
 
@@ -63,12 +71,12 @@ Un agente revisor, en solo lectura y a petición del usuario, examinó el códig
 
 ## Dónde se quedó
 
-Parte 2 terminada, confirmada en git y subida a GitHub. Las últimas correcciones, posteriores al repaso final, se verificaron con pruebas y mutaciones, sin otra revisión independiente.
+Partes 2 y 3 y P-016 terminadas, confirmadas en git y subidas a GitHub. Las últimas correcciones, posteriores al repaso final, se verificaron con pruebas y mutaciones, sin otra revisión independiente.
 
 ## Qué faltó
 
-- Partes 3 a 7 de P-015.
+- Partes 4 a 7 de P-015.
 
 ## Próxima sesión
 
-Seguir con la parte 3 (checadas).
+Diseño de las pantallas (parte 4) para aprobación del usuario.

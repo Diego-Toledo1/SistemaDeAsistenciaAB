@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -76,8 +77,6 @@ def test_tolerancia_de_entrada(
 
 
 def test_tolerancia_es_configurable(reglas: ReglasAsistencia, horario_7: Horario) -> None:
-    from dataclasses import replace
-
     sin_tolerancia = replace(reglas, tolerancia_entrada_min=0)
     assert evaluar_entrada(en(LUNES, 7, 0), horario_7, CDMX, sin_tolerancia).retardo is False
     assert evaluar_entrada(en(LUNES, 7, 1), horario_7, CDMX, sin_tolerancia).retardo is True
@@ -116,8 +115,6 @@ def test_comida_se_mide_como_el_reloj(reglas: ReglasAsistencia) -> None:
 
 
 def test_tolerancia_de_comida_configurable(reglas: ReglasAsistencia) -> None:
-    from dataclasses import replace
-
     con_5 = replace(reglas, tolerancia_comida_min=5)
     salida = en(LUNES, 12, 0)
     for minutos, esperado in [
@@ -179,8 +176,6 @@ def test_domingo_trabajado_no_genera_retardo(reglas: ReglasAsistencia, horario_7
 
 
 def test_checar_en_otro_puesto_es_incidencia(reglas: ReglasAsistencia, horario_7: Horario) -> None:
-    from dataclasses import replace
-
     checadas = dia_completo(LUNES)
     checadas[0] = replace(checadas[0], fuera_de_puesto=True)
     r = evaluar_dia(LUNES, checadas, horario_7, CDMX, reglas, ALTA, None, despues_de(LUNES))
@@ -197,16 +192,12 @@ def test_jornada_en_su_puesto_sin_incidencia_de_puesto(
 
 
 def test_dias_laborales_configurables(reglas: ReglasAsistencia, horario_7: Horario) -> None:
-    from dataclasses import replace
-
     todos = replace(reglas, dias_laborales=frozenset(range(7)))
     r = evaluar_dia(DOMINGO, [], horario_7, CDMX, todos, ALTA, None, despues_de(DOMINGO))
     assert r.incidencias == {Incidencia.FALTA}
 
 
 def test_festivo_configurado_no_es_falta(reglas: ReglasAsistencia, horario_7: Horario) -> None:
-    from dataclasses import replace
-
     con_festivo = replace(reglas, festivos=frozenset({LUNES}))
     r = evaluar_dia(LUNES, [], horario_7, CDMX, con_festivo, ALTA, None, despues_de(LUNES))
     assert r.situacion == SituacionDia.DESCANSO
@@ -394,7 +385,16 @@ def test_horario_no_puede_cruzar_medianoche() -> None:
     ],
 )
 def test_reglas_invalidas(reglas: ReglasAsistencia, cambio: dict[str, object]) -> None:
-    from dataclasses import replace
-
     with pytest.raises(ReglasInvalidas):
         replace(reglas, **cambio)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(("minutos", "valido"), [(-1, False), (0, True), (60, True), (61, False)])
+def test_rango_del_tiempo_entre_checadas(
+    reglas: ReglasAsistencia, minutos: int, valido: bool
+) -> None:
+    if valido:
+        assert replace(reglas, minutos_entre_checadas=minutos)
+    else:
+        with pytest.raises(ReglasInvalidas):
+            replace(reglas, minutos_entre_checadas=minutos)

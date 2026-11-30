@@ -17,6 +17,7 @@ from django.utils import timezone
 from asistencia.comun.inmutable import SoloInsercion
 from asistencia.dominio.reglas import (
     MAX_DURACION_COMIDA_MIN,
+    MAX_ENTRE_CHECADAS_MIN,
     MAX_TOLERANCIA_MIN,
     ReglaComida,
     ReglasAsistencia,
@@ -37,6 +38,7 @@ class ConfiguracionReglas(SoloInsercion):
     regla_comida = models.CharField(max_length=2, choices=REGLAS_COMIDA)
     duracion_comida_min = models.PositiveSmallIntegerField()
     tolerancia_comida_min = models.PositiveSmallIntegerField()
+    minutos_entre_checadas = models.PositiveSmallIntegerField()
     festivos = ArrayField(models.DateField(), default=list, blank=True)
     motivo = models.TextField()
     # Nulo solo en la versión inicial sembrada por la migración.
@@ -64,6 +66,10 @@ class ConfiguracionReglas(SoloInsercion):
                 name="config_tolerancia_comida_rango",
             ),
             models.CheckConstraint(
+                condition=models.Q(minutos_entre_checadas__lte=MAX_ENTRE_CHECADAS_MIN),
+                name="config_entre_checadas_rango",
+            ),
+            models.CheckConstraint(
                 condition=models.Q(regla_comida__in=[r.value for r in ReglaComida]),
                 name="config_regla_comida_valida",
             ),
@@ -80,6 +86,7 @@ class ConfiguracionReglas(SoloInsercion):
             regla_comida=ReglaComida(self.regla_comida),
             duracion_comida_min=self.duracion_comida_min,
             tolerancia_comida_min=self.tolerancia_comida_min,
+            minutos_entre_checadas=self.minutos_entre_checadas,
             festivos=frozenset(self.festivos),
         )
 
