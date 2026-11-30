@@ -71,6 +71,6 @@ Tolerancia, días laborales, festivos, regla de comida y forma de identificació
 
 - Todo servicio (app, PostgreSQL, Coolify, wg-easy, SSH) escucha **solo dentro de la VPN**; en el firewall del VPS el único puerto abierto a internet es el de WireGuard (UDP).
 - PostgreSQL nunca expuesto, ni siquiera dentro de la VPN: solo en la red interna de Docker.
-- HTTPS con certificado válido aunque se acceda por VPN (la PWA lo exige). 💡 Un dominio propio con certificado obtenido por desafío DNS evita instalar una CA propia en cada celular.
+- HTTPS con certificado válido aunque se acceda por VPN (la PWA lo exige). Propuesta: un dominio propio con certificado obtenido por desafío DNS evita instalar una CA propia en cada celular.
 - Cambios en el VPS, Coolify, WireGuard o DNS solo con autorización explícita del usuario.
 - Las llaves de WireGuard y las variables de entorno de producción nunca entran al repositorio.

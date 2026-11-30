@@ -6,12 +6,25 @@ os.environ.setdefault("DJANGO_SECRET_KEY", "solo-para-pruebas-no-es-secreto")
 # Valores para que las pruebas del dominio corran sin base de datos. Las de
 # integración se corren dentro de Docker, donde estas variables ya existen.
 for _var, _valor in {
+    "DJANGO_ADMIN_RUTA": "administracion/",
     "DB_HOST": "localhost",
     "DB_NAME": "asistencia",
     "DB_USER": "asistencia_owner",
     "DB_PASSWORD": "sin-base-local",
 }.items():
     os.environ.setdefault(_var, _valor)
+
+# Las pruebas afirman estos números: no deben depender del .env de cada quien.
+os.environ |= {
+    "CELULAR_CODIGO_MINUTOS": "15",
+    "LIMITE_ACTIVACION": "10,10,10",
+    "LIMITE_ADMIN_PASSWORD": "5,15,15",
+    "LIMITE_ADMIN_2FA": "5,15,15",
+    "LIMITE_ADMIN_2FA_DIA": "20,1440,1440",
+    "LIMITE_ADMIN_2FA_ALTA": "5,15,15",
+    "LIMITE_ADMIN_RESPALDO": "5,15,15",
+    "DJANGO_PROXIES_CONFIABLES": "",
+}
 
 from config.settings.base import *  # noqa: E402, F403
 

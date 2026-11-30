@@ -1,0 +1,1 @@
+{% if pendiente %}<form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<input type="submit" value="Salir"></form>{% endif %}

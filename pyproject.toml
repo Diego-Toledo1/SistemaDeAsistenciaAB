@@ -7,6 +7,7 @@ dependencies = [
     "django>=5.2,<5.3",
     "psycopg[binary]>=3.2,<4",
     "argon2-cffi>=23.1",
+    "django-otp>=1.6,<2",
 ]
 
 [dependency-groups]
@@ -46,6 +47,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "DJ", "DTZ", "SIM", "RUF"]
 "src/**/migrations/*" = ["RUF012", "E501"]
 # Meta.ordering/constraints de Django son atributos de clase por diseño.
 "src/**/models.py" = ["RUF012"]
+"src/**/admin.py" = ["RUF012"]
 
 [tool.mypy]
 python_version = "3.13"
@@ -57,6 +59,10 @@ exclude = ["migrations/"]
 [[tool.mypy.overrides]]
 module = ["tests.*"]
 disallow_untyped_decorators = false
+
+[[tool.mypy.overrides]]
+module = ["django_otp.*"]
+ignore_missing_imports = true
 
 [tool.django-stubs]
 django_settings_module = "config.settings.test"

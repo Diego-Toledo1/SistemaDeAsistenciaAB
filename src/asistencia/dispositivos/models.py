@@ -1,7 +1,7 @@
 """Celulares del puesto. El celular activado es la credencial del empleado.
 
-Solo se guarda el hash (SHA-256) del token y del código de activación, nunca
-el valor. El flujo de activación llega en una fase posterior.
+Solo se guarda el hash del token (SHA-256) y del código de activación
+(HMAC-SHA-256), nunca el valor. El flujo está en ``servicios.py``.
 """
 
 from __future__ import annotations

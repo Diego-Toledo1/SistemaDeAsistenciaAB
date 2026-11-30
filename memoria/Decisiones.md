@@ -43,3 +43,17 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
 - **D-029** Homónimos (provisional): se desempata con el puesto del celular; si siguen empatados, mensaje "Pide ayuda al administrador" y no se registra nada. → [[P-002 Identificación del empleado]], [[P-015 Fase 2 celular del puesto]]
 - **D-030** Sin conexión no se registra ninguna checada (la hora la pone el servidor); el celular muestra un mensaje grande para intentar otra vez. → [[P-001 Registro de entrada, comida y salida]], [[P-015 Fase 2 celular del puesto]]
 - **D-031** Mientras no exista el panel del administrador, los códigos de activación y la revocación de celulares se hacen desde el admin de Django, auditados en la bitácora. → [[P-015 Fase 2 celular del puesto]]
+
+## 2026-11-30
+
+- **D-032** Límite al activar un celular: 10 códigos malos en 10 min desde la misma IP bloquean 10 min (configurable). → [[P-015 Fase 2 celular del puesto]]
+- **D-033** Entrada del administrador: 5 fallos bloquean esa cuenta 15 min y se libera sola (configurable); queda en la bitácora. → [[P-015 Fase 2 celular del puesto]]
+- **D-034** Segundo factor obligatorio para todo administrador, con app de códigos de 6 dígitos (`django-otp`), antes del commit de la parte 2. → [[P-015 Fase 2 celular del puesto]]
+- **D-035** Si el administrador pierde el celular del segundo factor, entra con un código de respaldo de un solo uso. → [[P-015 Fase 2 celular del puesto]]
+- **D-036** Los celulares de un puesto inactivo dejan de entrar de inmediato; si el puesto se reactiva, vuelven sin código nuevo. → [[P-015 Fase 2 celular del puesto]]
+- **D-037** Revocar celulares pide confirmación mostrando la lista. → [[P-015 Fase 2 celular del puesto]]
+- **D-038** Un código de activación nuevo no anula los anteriores sin usar del mismo puesto. → [[P-015 Fase 2 celular del puesto]]
+- **D-039** Cambiar la app del segundo factor o generar respaldos pide otra vez un código vigente, aunque la sesión esté abierta. → [[P-015 Fase 2 celular del puesto]]
+- **D-040** Códigos incorrectos de la app del segundo factor: rige D-033 (5 fallos, 15 min) más un tope de 20 fallos en 24 h por cuenta; al alcanzarlo la app no se acepta durante 24 h y se entra con un código de respaldo, que se cuenta aparte. Un acceso correcto no reinicia el tope. Sustituye la espera propia de `django-otp`. Todo configurable. → [[P-015 Fase 2 celular del puesto]]
+- **D-041** Cuentas de administrador: contraseña temporal distinta por persona, generada por el sistema, de un solo uso y con vencimiento de 24 h; cambio obligatorio al primer acceso; mínimo de 10 caracteres, configurable. Por ahora las cuentas se crean solo desde el servidor. Se implementa en el commit siguiente al de la parte 2. → [[P-016 Alta y contraseña de administradores]]
+- **D-042** La documentación, el código, la interfaz y los mensajes de commit no llevan emojis; el registro se redacta como reporte técnico. Los estados se escriben con texto: [Decidido], [Pendiente], [Propuesta]. → [[P-013 Skill de buenas prácticas]]

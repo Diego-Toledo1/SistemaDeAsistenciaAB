@@ -1,7 +1,7 @@
 ---
 tipo: estado
-actualizado: 2026-11-27
-ultima_sesion: "[[2026-11-27 S03 - Pruebas de integración y alcance de Fase 2]]"
+actualizado: 2026-11-30
+ultima_sesion: "[[2026-11-30 S04 - Fase 2 parte 2 celulares]]"
 fase: Fase 2 (celular del puesto), en desarrollo
 ---
 
@@ -9,17 +9,16 @@ fase: Fase 2 (celular del puesto), en desarrollo
 
 ## Dónde nos quedamos
 
-- Fase 1 terminada: 98/98 pruebas (dominio + integración en Docker). pytest usa `config.settings.test` también en Docker. → [[P-014 Fase 1 estructura y modelo de datos]]
-- Repositorio remoto **privado** en GitHub: `Diego-Toledo1/SistemaDeAsistenciaAB`; `main` sigue a `origin/main`.
-- Fase 2 definida (D-028 a D-031) y plan detallado aprobado, guardado en [[P-015 Fase 2 celular del puesto]].
-- Hecha la parte 1 del plan (dominio: homónimos e incidencia fuera de puesto), con pruebas.
+- Fase 1 terminada. Fase 2: partes 1 (dominio) y 2 (celulares) implementadas; la parte 2 se amplió con límites de intentos, segundo factor del admin, IP tras el proxy y pruebas de concurrencia (D-032 a D-040). → [[P-015 Fase 2 celular del puesto]]
+- Verificación: 241/241 pruebas en Docker; ruff y mypy sin errores; imagen de producción construida.
+- Parte 2 confirmada en git y subida a GitHub el 2026-11-30.
 - Especificación en v0.5. Nada aprobado por el jefe.
 
 ## Próximo paso
 
-1. Parte 2 del plan de P-015: servicios de celulares (generar código, activar, revocar) y validación del celular por cookie.
-2. Después: checadas (parte 3), pantallas (parte 4), PWA (parte 5), pruebas y documentación.
+1. Implementar [[P-016 Alta y contraseña de administradores]].
+2. Parte 3 del plan de P-015: checadas. Leer antes las notas del revisor en su historial; reutilizar `seguridad/limites.py`.
 
 ## Esperando respuesta del usuario
 
-- Ver [[Pendientes]] (reglas de negocio y catálogos de la empresa, aprobación del jefe).
+- Reglas de negocio y catálogos de la empresa, aprobación del jefe. → [[Pendientes]]

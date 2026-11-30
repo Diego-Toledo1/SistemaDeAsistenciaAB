@@ -6,6 +6,7 @@ entorno; nunca se escriben aquí. Los valores por defecto son los seguros
 from __future__ import annotations
 
 import os
+from ipaddress import ip_network
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -33,9 +34,15 @@ DEBUG = env_bool("DJANGO_DEBUG", False)
 ALLOWED_HOSTS = env_lista("DJANGO_ALLOWED_HOSTS")
 
 INSTALLED_APPS = [
+    # Antes del admin: sustituye su plantilla base_site.html.
+    "asistencia.seguridad.apps.SeguridadConfig",
+    # No autodescubre: solo aparece lo que registra config/urls.py.
+    "config.admin.AdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
     "django.contrib.postgres",
     "asistencia.catalogos",
     "asistencia.personal",
@@ -43,6 +50,9 @@ INSTALLED_APPS = [
     "asistencia.registros",
     "asistencia.configuracion",
     "asistencia.auditoria",
+    "asistencia.celular",
+    "django_otp",
+    "django_otp.plugins.otp_totp",
 ]
 
 MIDDLEWARE = [
@@ -51,7 +61,10 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "asistencia.celular.acceso.CelularMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -62,7 +75,13 @@ TEMPLATES: list[dict[str, object]] = [
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": [],
         "APP_DIRS": True,
-        "OPTIONS": {"context_processors": ["django.template.context_processors.request"]},
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ]
+        },
     }
 ]
 
@@ -106,6 +125,49 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Redes de los proxies (Coolify) cuyo X-Forwarded-For se cree. Vacío: ninguno.
+PROXIES_CONFIABLES = [ip_network(r) for r in env_lista("DJANGO_PROXIES_CONFIABLES")]
+
+OTP_TOTP_ISSUER = "Asistencia A&B"
+# La espera propia de django-otp se sustituye por LIMITES_INTENTOS (D-040): no se
+# reinicia a los 15 minutos (D-033) y rechaza códigos correctos sin avisar.
+OTP_TOTP_THROTTLE_FACTOR = 0
+# Cuánto dura una sesión con contraseña pero sin segundo factor.
+ADMIN_2FA_PENDIENTE_MINUTOS = 10
+
+
+def _limite(nombre: str, intentos: int, ventana_min: int, bloqueo_min: int) -> dict[str, int]:
+    """Configurable con LIMITE_<NOMBRE>=intentos,ventana_min,bloqueo_min."""
+    texto = env(f"LIMITE_{nombre}", f"{intentos},{ventana_min},{bloqueo_min}")
+    valores = [int(v) for v in texto.split(",")]
+    if len(valores) != 3 or min(valores) < 1:
+        raise ImproperlyConfigured(f"LIMITE_{nombre} debe ser tres números mayores que cero.")
+    return dict(zip(("intentos", "ventana_min", "bloqueo_min"), valores, strict=True))
+
+
+LIMITES_INTENTOS = {
+    "activacion": _limite("ACTIVACION", 10, 10, 10),  # por IP (D-032)
+    "admin_password": _limite("ADMIN_PASSWORD", 5, 15, 15),  # por cuenta (D-033)
+    "admin_2fa": _limite("ADMIN_2FA", 5, 15, 15),  # por cuenta (D-033)
+    "admin_2fa_dia": _limite("ADMIN_2FA_DIA", 20, 1440, 1440),  # tope diario (D-040)
+    "admin_2fa_alta": _limite("ADMIN_2FA_ALTA", 5, 15, 15),  # al configurar una app
+    "admin_respaldo": _limite("ADMIN_RESPALDO", 5, 15, 15),  # códigos de respaldo
+}
+
+# --- Celulares del puesto ---------------------------------------------------
+CELULAR_CODIGO_MINUTOS = int(env("CELULAR_CODIGO_MINUTOS", "15"))
+if CELULAR_CODIGO_MINUTOS < 1:
+    raise ImproperlyConfigured("CELULAR_CODIGO_MINUTOS debe ser 1 o más.")
+# 400 días es el máximo que respetan los navegadores; se renueva con el uso.
+CELULAR_COOKIE_DIAS = 400
+
+# Ruta del admin de Django. Sin valor por defecto: en producción no debe ser obvia.
+ADMIN_RUTA = env("DJANGO_ADMIN_RUTA").strip("/") + "/"
+if ADMIN_RUTA == "/":
+    raise ImproperlyConfigured("DJANGO_ADMIN_RUTA no puede quedar vacía.")
+
+DEFAULT_EXCEPTION_REPORTER_FILTER = "config.reportes.FiltroReportes"
 
 # --- Seguridad (valores de producción) -------------------------------------
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

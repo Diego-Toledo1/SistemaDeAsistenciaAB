@@ -1,0 +1,12 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+{% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+<ol>
+  <li>En tu app de códigos (por ejemplo, Google Authenticator) elige agregar una cuenta con clave manual.</li>
+  <li>Escribe esta clave: <strong style="font-family: monospace; font-size: 1.2rem">{{ clave }}</strong>
+    (si estás en el mismo celular, <a href="{{ enlace }}">ábrela directo en la app</a>).</li>
+  <li>Escribe aquí el código de 6 dígitos que muestra la app.</li>
+</ol>
+<form method="post">{% csrf_token %}{{ form.as_p }}{% if form_actual %}{{ form_actual.as_p }}{% endif %}<input type="submit" value="Confirmar" class="default"></form>
+{% include "admin/segundo_factor/salir.html" %}
+{% endblock %}

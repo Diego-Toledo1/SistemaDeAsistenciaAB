@@ -1,5 +1,10 @@
-"""Sin rutas en la Fase 1: la PWA y el panel llegan en fases posteriores."""
+from django.conf import settings
+from django.contrib import admin
+from django.urls import URLPattern, URLResolver, include, path
 
-from django.urls import URLPattern, URLResolver
+import asistencia.dispositivos.admin  # noqa: F401 (registra celulares y códigos)
 
-urlpatterns: list[URLPattern | URLResolver] = []
+urlpatterns: list[URLPattern | URLResolver] = [
+    path("celular/", include("asistencia.celular.urls")),
+    path(settings.ADMIN_RUTA, admin.site.urls),
+]

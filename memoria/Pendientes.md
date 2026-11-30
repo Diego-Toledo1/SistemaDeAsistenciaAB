@@ -1,6 +1,6 @@
 ---
 tipo: pendientes
-actualizado: 2026-11-27
+actualizado: 2026-11-30
 ---
 
 # Pendientes
@@ -26,6 +26,11 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Dominio propio para el certificado HTTPS (la PWA exige HTTPS aun dentro de la VPN). → [[P-010 Infraestructura y acceso privado]]
 - [ ] ¿El día de la baja cuenta como día laboral del empleado? (supuesto actual: sí). → [[P-004 Faltas y retardos]]
 - [ ] ¿Se permite marcar la salida sin haber comido? (hoy no, D-025). → [[P-001 Registro de entrada, comida y salida]]
+- [x] (2026-11-30, D-036) Puesto inactivo: sus celulares dejan de entrar. → [[P-015 Fase 2 celular del puesto]]
+- [x] (2026-11-30, D-037) Revocar pide confirmación. → [[P-015 Fase 2 celular del puesto]]
+- [x] (2026-11-30, D-038) Un código nuevo no anula los anteriores. → [[P-015 Fase 2 celular del puesto]]
+- [x] (2026-11-30, D-041) Contraseña inicial de los administradores. → [[P-016 Alta y contraseña de administradores]]
+- [x] (2026-11-30, D-040) Espera tras códigos incorrectos del segundo factor: tope diario. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Aprobación del jefe de todo lo anterior.
 
 ## Tareas técnicas
@@ -36,6 +41,13 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-11-27, `--ds` en `addopts`) pytest en Docker usaba `config.settings.dev` en vez de `config.settings.test` (la variable de entorno del compose tiene prioridad). → [[P-014 Fase 1 estructura y modelo de datos]] → [[P-014 Fase 1 estructura y modelo de datos]]
 - [x] Habilitar Docker para el usuario (2026-11-27; grupo ya aplicado).
 - [x] Primer commit (2026-11-27, `35ee155`).
-- [ ] Fase 2: plan aprobado (2026-11-27) y parte 1 (dominio) hecha; faltan las partes 2 a 7. → [[P-015 Fase 2 celular del puesto]]
+- [ ] Fase 2: plan aprobado (2026-11-27) ; partes 1 (dominio) y 2 (celulares y acceso de administradores, 2026-11-30) hechas; faltan las partes 3 a 7. → [[P-015 Fase 2 celular del puesto]]
 - [x] Repositorio remoto privado en GitHub (2026-11-27, `Diego-Toledo1/SistemaDeAsistenciaAB`).
-- [ ] Segundo factor para los administradores en el admin de Django (la especificación lo pide). → [[P-015 Fase 2 celular del puesto]]
+- [x] (2026-11-30) Commit de la parte 2 y subida a GitHub.
+- [ ] Deshabilitar el botón al enviar un formulario (activación y segundo factor): el doble envío gasta códigos o intentos. Parte 4.
+- [ ] Implementar P-016 en el commit siguiente. → [[P-016 Alta y contraseña de administradores]]
+- [ ] Cifrar en la base la clave de la app del segundo factor (hoy en claro; limitación conocida).
+- [x] (2026-11-30, D-033) Límite de intentos en el inicio de sesión del admin de Django.
+- [ ] Al desplegar: poner `DJANGO_PROXIES_CONFIABLES` y comprobar la IP real (la VPN también puede ocultarla).
+- [ ] Limpieza periódica de `LimiteIntentos` y de apps del segundo factor sin confirmar.
+- [x] (2026-11-30, D-034) Segundo factor para los administradores en el admin de Django (la especificación lo pide). → [[P-015 Fase 2 celular del puesto]]

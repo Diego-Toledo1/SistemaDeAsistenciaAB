@@ -1,0 +1,7 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+{% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+<p>Escribe el código de 6 dígitos de tu app o un código de respaldo.</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}<input type="submit" value="Entrar" class="default"></form>
+{% include "admin/segundo_factor/salir.html" %}
+{% endblock %}
