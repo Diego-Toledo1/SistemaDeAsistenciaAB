@@ -10,3 +10,8 @@ memoria
 .mypy_cache
 .ruff_cache
 .pytest_cache
+node_modules
+package.json
+package-lock.json
+diseno
+.ui-check

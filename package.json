@@ -1,0 +1,6 @@
+{
+  "name": "asistencia-ab-desarrollo",
+  "private": true,
+  "description": "Solo desarrollo: verificación de pantallas en navegador. No se usa en producción.",
+  "devDependencies": { "playwright": "1.65.1" }
+}

@@ -48,6 +48,16 @@ docker compose run --rm manage -m pytest
 docker compose up web
 ```
 
+## Verificar pantallas en navegador (solo desarrollo)
+
+Playwright no forma parte de la aplicación ni de la imagen de producción.
+
+```bash
+npm ci --ignore-scripts
+npx playwright install chromium-headless-shell
+node .claude/skills/senior-frontend/scripts/check_ui.mjs "http://127.0.0.1:8000/celular/" --out .ui-check
+```
+
 ## Reglas de diseño
 
 - Las reglas de negocio (tolerancia, días laborales, comida, festivos) viven en la tabla `ConfiguracionReglas`, versionada por `vigente_desde`. Nada está fijo en el código.

@@ -28,3 +28,7 @@ htmlcov/
 
 # Configuración local de Claude Code
 .claude/settings.local.json
+
+# Herramientas de desarrollo (Playwright)
+node_modules/
+.ui-check/

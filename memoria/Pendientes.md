@@ -37,6 +37,10 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-11-30, D-045) Homónimo de visita: en el celular de otro puesto donde hay otra persona con su mismo nombre, se registra a nombre de ella (cruce de D-028 y D-029). → [[P-002 Identificación del empleado]]
 - [x] (2026-11-30, D-046) Guardar la zona horaria en cada checada: la zona del puesto es editable y la evaluación del día espera una sola zona. → [[P-004 Faltas y retardos]]
 - [ ] Reportes: `evaluar_dia` recibe una sola zona y falla si el empleado checó en un puesto de otra zona; usar la zona guardada en cada checada (D-046). También falla si el reloj se atrasó entre dos checadas (orden invertido): el reporte debe marcar ese día como anomalía, no detenerse. → [[P-004 Faltas y retardos]]
+- [x] (2026-11-30, D-048 y D-049) Diseño de las pantallas del empleado aprobado con cambios. → [[P-015 Fase 2 celular del puesto]]
+- [x] (2026-11-30, D-053) Playwright instalado solo para desarrollo.
+- [x] (2026-11-30) Commit de las skills, el manual y el diseño.
+- [ ] Panel del administrador: presentar al usuario el contenido completo antes de construirlo (D-050). → [[P-005 Dashboard del administrador]]
 - [ ] Aprobación del jefe de todo lo anterior.
 
 ## Tareas técnicas

@@ -1,6 +1,6 @@
 ---
 tipo: indice
-actualizado: 2026-11-27
+actualizado: 2026-11-30
 tags: [memoria]
 ---
 
@@ -14,6 +14,7 @@ Esta carpeta es la **memoria compartida** del proyecto entre tú y Claude. Aquí
 - [[Pendientes]]: preguntas abiertas y tareas
 - [[Contexto]]: qué es el proyecto, reglas generales, infraestructura
 - [[Decisiones]]: registro cronológico de decisiones y cambios
+- [[Manual de skills del dashboard]]: cómo se trabaja el dashboard
 - [[ESPECIFICACION]]: especificación funcional vigente (raíz del proyecto)
 
 ## Peticiones

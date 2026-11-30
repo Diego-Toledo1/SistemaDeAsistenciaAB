@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Pantallas del empleado</title>
+<style>
+/* Prototipo de diseño (P-015, parte 4). No se conecta al sistema.
+   Idea: el botón ES la pantalla. Negro y rojo (D-049): rojo cuando la persona
+   empieza a trabajar (entrada, regreso), negro cuando deja de hacerlo (comida,
+   salida); así cada paso se ve distinto del anterior. El amarillo queda solo
+   para los avisos, para que un error nunca se confunda con un registro. */
+:root {
+  --tinta: #141112; --cielo: #f3f0f0; --papel: #ffffff; --apagado: #4f4849;
+  --rojo: #b1101b; --negro: #141112;
+  --entrada: var(--rojo); --comer: var(--negro); --regreso: var(--rojo); --salida: var(--negro);
+  --aviso: #ffc400; --chaleco: #ffc400;
+  --letra: "Atkinson Hyperlegible", Roboto, "Noto Sans", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #ddd7d7; color: var(--tinta); font: 18px/1.4 var(--letra); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px; box-shadow: 0 0 0 10px var(--chaleco); }
+
+.mesa { display: grid; grid-template-columns: minmax(0, 412px) minmax(0, 380px); gap: 40px; justify-content: center; align-items: start; padding: 28px 16px; }
+.celular { height: min(820px, calc(100vh - 56px)); min-height: 620px; background: var(--cielo); border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; border: 10px solid var(--tinta); position: relative; }
+.titulo { background: var(--negro); color: #fff; padding: 14px 20px 12px; text-align: center; }
+.titulo strong { display: block; font-size: 23px; line-height: 1.15; }
+.titulo span { display: block; font-size: 16px; line-height: 1.25; margin-top: 3px; }
+.barra { background: var(--rojo); color: #fff; border-bottom: 3px solid var(--negro); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 20px; font-size: 18px; }
+.barra span { min-width: 0; overflow-wrap: anywhere; }
+.reloj { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vista { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.vista:focus { outline: none; box-shadow: none; }
+.cuerpo { padding: 24px 20px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; min-height: 0; }
+.vista h1 { margin: 0; font-size: 32px; line-height: 1.15; text-wrap: balance; outline: none; box-shadow: none; overflow-wrap: anywhere; }
+.vista p { margin: 0; font-size: 24px; }
+label { font-size: 32px; font-weight: 700; line-height: 1.15; }
+.campo { width: 100%; min-height: 76px; font-size: 28px; padding: 12px 16px; border: 3px solid var(--tinta); border-radius: 10px; background: var(--papel); }
+.aviso { background: var(--aviso); border: 3px solid var(--tinta); border-radius: 10px; padding: 14px 16px; }
+.aviso strong { display: block; font-size: 25px; line-height: 1.2; }
+.accion { flex: 1 0 190px; width: 100%; border: 0; padding: 20px; color: #fff; font-size: 44px; line-height: 1.1; font-weight: 700; text-align: center; cursor: pointer; background: var(--tinta); touch-action: manipulation; }
+.accion:active { filter: brightness(.8); }
+.accion:disabled { background: var(--apagado); cursor: wait; }
+.accion:focus-visible { outline-offset: -12px; outline-color: #fff; box-shadow: inset 0 0 0 8px var(--chaleco); }
+.accion.nombre { flex: 0 0 120px; font-size: 36px; margin-top: auto; }
+.ENTRADA { background: var(--entrada); } .SALIDA_COMIDA { background: var(--comer); }
+.REGRESO_COMIDA { background: var(--regreso); } .SALIDA { background: var(--salida); }
+.secundario { align-self: flex-start; min-height: 64px; padding: 10px 24px; border: 3px solid var(--tinta); border-radius: 10px; background: var(--papel); font-size: 24px; font-weight: 700; cursor: pointer; }
+.puesto { background: var(--papel); border-left: 0; padding: 10px 14px; border-radius: 10px; border: 3px solid var(--tinta); }
+.hecho { flex: 1; color: #fff; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 24px 20px; text-align: center; overflow: hidden; }
+.hecho h1 { font-size: 38px; }
+.hecho .hora { font-size: 104px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hecho .hora small { display: block; font-size: 44px; line-height: 1.1; }
+.alerta { background: var(--aviso); flex: 1; }
+.hecho p { font-size: 26px; overflow-wrap: anywhere; }
+.cuenta { font-size: 18px !important; color: var(--apagado); }
+.hecho .cuenta { color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .hecho .hora { animation: sello .32s cubic-bezier(.2,.9,.3,1); }
+  @keyframes sello { from { transform: scale(1.35); } to { transform: none; } }
+}
+
+.guia { display: flex; flex-direction: column; gap: 22px; max-width: 60ch; min-width: 0; }
+.guia h2 { margin: 0; font-size: 26px; line-height: 1.2; }
+.guia h3 { margin: 0 0 8px; font-size: 18px; }
+.guia p { margin: 0; }
+.guia ul { margin: 0; padding-left: 20px; }
+.lista { display: flex; flex-wrap: wrap; gap: 8px; }
+.lista button { border: 1.5px solid var(--tinta); background: var(--papel); border-radius: 6px; padding: 8px 12px; min-height: 44px; font-size: 16px; cursor: pointer; }
+.lista button[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+.opcion { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 17px; font-weight: 400; line-height: 1.3; }
+.opcion input { width: 24px; height: 24px; flex: none; }
+@media (max-width: 820px) {
+  .mesa { grid-template-columns: minmax(0, 1fr); padding: 0 0 32px; gap: 28px; }
+  .celular { border: 0; border-radius: 0; height: 100vh; height: 100dvh; min-height: 320px; }
+  .guia { padding: 0 16px; max-width: none; }
+}
+/* Celular pequeño: "No soy yo" siempre a la vista. */
+@media (max-width: 380px), (max-width: 820px) and (max-height: 660px) {
+  .titulo { padding: 8px 12px; } .titulo strong { font-size: 19px; } .titulo span { font-size: 14px; }
+  .barra { padding: 4px 16px; font-size: 16px; } .reloj { font-size: 20px; }
+  .cuerpo { padding: 12px 16px; gap: 10px; }
+  .vista h1, .vista label { font-size: 26px; } .vista p { font-size: 20px; }
+  .puesto { padding: 6px 12px; } .secundario { min-height: 52px; padding: 6px 20px; font-size: 22px; }
+  .cuenta { font-size: 16px !important; }
+  .accion { flex-basis: 150px; font-size: 36px; }
+  .accion.nombre { flex-basis: 96px; font-size: 32px; }
+  .hecho .hora { font-size: 84px; }
+}
+/* Teclado abierto: el campo y "Continuar" siempre a la vista. */
+@media (max-width: 820px) and (max-height: 480px) {
+  .titulo { padding: 4px 12px; } .titulo strong { font-size: 15px; } .titulo span { font-size: 12px; margin: 0; }
+  .barra { padding: 1px 20px; font-size: 15px; } .reloj { font-size: 17px; }
+  .cuerpo { padding: 8px 16px; gap: 6px; }
+  .vista label { font-size: 21px; } .vista h1 { font-size: 21px; }
+  .campo { min-height: 54px; padding: 6px 14px; margin-top: 6px; flex: none; }
+  .accion.nombre { flex-basis: 60px; font-size: 28px; padding: 6px; }
+  .aviso { padding: 4px 12px; order: -1; }
+  .aviso strong { font-size: 19px; }
+  .aviso p { display: none; }
+}
+@media (max-width: 820px) and (max-height: 320px) {
+  .barra { display: none; } .titulo span { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="mesa">
+  <main class="celular" aria-label="Celular del puesto">
+    <div class="titulo"><strong>Registro de asistencia y salida</strong><span>Servicios de Seguridad Privada y Limpieza</span></div>
+    <div class="barra"><span id="lugar">Caseta Norte</span><span class="reloj" id="reloj"></span></div>
+    <div class="vista" id="vista"></div>
+  </main>
+
+  <aside class="guia" aria-label="Guía para revisar el diseño">
+    <div>
+      <h2>Diseño de las pantallas del empleado</h2>
+      <p>Prototipo para aprobar. Todos los nombres son inventados y nada se registra.</p>
+    </div>
+    <div>
+      <h3>Pruébalo como empleado</h3>
+      <p>Escribe un nombre o elige uno. Al oprimir el botón, el reloj avanza a la siguiente checada del día.</p>
+      <div class="lista" id="nombres" style="margin-top:10px"></div>
+    </div>
+    <div>
+      <h3>Ver una pantalla</h3>
+      <div class="lista" id="pantallas"></div>
+    </div>
+    <div>
+      <h3>Para revisar</h3>
+      <label class="opcion"><input type="checkbox" id="quieto"> Detener el regreso automático para revisar con calma</label>
+    </div>
+    <div>
+      <h3>Qué cuida este diseño</h3>
+      <ul>
+        <li>Un solo botón, de la mitad de la pantalla, con la acción escrita.</li>
+        <li>Rojo al empezar a trabajar (entrada y regreso); negro al dejar de hacerlo (comida y salida). La acción siempre va escrita.</li>
+        <li>El amarillo es solo para avisos: un error nunca se confunde con un registro.</li>
+        <li>"No soy yo" queda lejos del botón grande.</li>
+        <li>Letra de 22 puntos o más en los mensajes importantes.</li>
+        <li>Los errores dicen qué pasó y qué hacer; el nombre escrito se conserva.</li>
+        <li>Sin internet, dice con claridad que no se registró. Si la señal se corta a la mitad, no lo afirma: pide comprobarlo.</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<script>
+"use strict";
+const ACCIONES = {
+  ENTRADA: ["Registrar entrada", "Entrada registrada"],
+  SALIDA_COMIDA: ["Salir a comer", "Salida a comer registrada"],
+  REGRESO_COMIDA: ["Regresar de comer", "Regreso de comer registrado"],
+  SALIDA: ["Registrar salida", "Salida registrada"],
+};
+const ORDEN = Object.keys(ACCIONES);
+const HORAS = ["07:02", "12:00", "13:00", "15:04"];
+const PERSONAS = [
+  { nombre: "Rosa Martínez Luna" },
+  { nombre: "José Guadalupe Hernández de la Cruz" },
+  { nombre: "Juan Pérez López", puesto: "Caseta Norte, vigilancia" },
+];
+const hechas = new Map();
+let hora = HORAS[0], actual = PERSONAS[0], escrito = "", temporizador = 0, audio = null, cerrando = 0;
+const $ = (id) => document.getElementById(id);
+const vista = $("vista");
+
+function el(tag, props = {}, ...hijos) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (k in n && k !== "list") n[k] = v;
+    else n.setAttribute(k, v);
+  }
+  n.append(...hijos.filter((h) => h !== null));
+  return n;
+}
+const normal = (t) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z]+/).filter(Boolean).sort().join(" ");
+function mostrarHora(h) {
+  const [a, b] = h.split(":").map(Number);
+  return (a % 12 || 12) + ":" + String(b).padStart(2, "0") + (a < 12 ? " a.m." : " p.m.");
+}
+const siguiente = (p) => ORDEN[hechas.get(p.nombre) || 0];
+
+function pintar(...nodos) {
+  clearInterval(temporizador); clearTimeout(cerrando);
+  $("reloj").textContent = mostrarHora(hora);
+  vista.replaceChildren(...nodos);
+  const foco = vista.querySelector("[data-foco]");
+  if (foco) { if (foco.tagName === "H1") foco.tabIndex = -1; foco.focus({ preventScroll: true }); }
+}
+function regreso(segundos, texto) {
+  const p = el("p", { class: "cuenta" });
+  let s = segundos;
+  const escribir = () => { p.textContent = $("quieto").checked ? "Regreso automático detenido" : texto + " en " + s + " segundos"; };
+  escribir();
+  cerrando = setTimeout(() => {
+    clearInterval(temporizador);
+    temporizador = setInterval(() => {
+      if ($("quieto").checked) { escribir(); return; }
+      s -= 1; escribir();
+      if (s <= 0) { escrito = ""; ver("nombre"); }
+    }, 1000);
+  });
+  return p;
+}
+function sonar() {
+  if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+  try {
+    audio = audio || new AudioContext();
+    [660, 880].forEach((f, i) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = f; o.connect(g).connect(audio.destination);
+      const t = audio.currentTime + i * 0.16;
+      g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      o.start(t); o.stop(t + 0.16);
+    });
+  } catch { /* sin sonido */ }
+}
+
+function pedirNombre(titulo = "", detalle = "") {
+  const campo = el("input", {
+    class: "campo", id: "campo", name: "nombre", type: "text", autocomplete: "off", spellcheck: false,
+    autocapitalize: "words", maxLength: 200, value: escrito, oninput: (e) => { escrito = e.target.value; },
+  });
+  if (titulo) campo.setAttribute("aria-describedby", "aviso");
+  campo.setAttribute("data-foco", "");
+  pintar(el("form", { class: "vista", noValidate: true, onsubmit: (e) => { e.preventDefault(); identificar(); } },
+    el("div", { class: "cuerpo" },
+      el("h1", {}, el("label", { htmlFor: "campo" }, "Escribe tu nombre completo")), campo,
+      titulo ? el("div", { class: "aviso", id: "aviso", role: "alert" }, el("strong", {}, titulo), el("p", {}, detalle)) : null),
+    el("button", { class: "accion nombre", type: "submit" }, "Continuar")));
+}
+function identificar() {
+  if (!normal(escrito)) return pedirNombre("Falta tu nombre", "Escríbelo completo y oprime Continuar.");
+  const p = PERSONAS.find((x) => normal(x.nombre) === normal(escrito));
+  if (!p) return ver("noencontrado");
+  actual = p;
+  ver(siguiente(p) ? "boton" : "terminada");
+}
+function boton(tipo, enviando = false) {
+  const cab = el("div", { class: "cuerpo" }, el("h1", { "data-foco": "" }, actual.nombre));
+  if (actual.puesto) cab.append(el("p", { class: "puesto" }, actual.puesto));
+  if (!enviando) cab.append(el("button", { class: "secundario", id: "no-soy-yo", type: "button", onclick: () => { escrito = ""; ver("nombre"); } }, "No soy yo"));
+  const b = el("button", { class: "accion " + tipo, type: "button", disabled: enviando, onclick: () => registrar(tipo) },
+    enviando ? "Registrando…" : ACCIONES[tipo][0]);
+  if (enviando) b.setAttribute("aria-busy", "true");
+  pintar(cab, b);
+  if (!enviando) cab.append(regreso(30, "Se cierra"));
+}
+function registrar(tipo) {
+  boton(tipo, true);
+  cerrando = setTimeout(() => {
+    const n = (hechas.get(actual.nombre) || 0) + 1;
+    hechas.set(actual.nombre, n);
+    sonar(); confirmar(tipo, hora);
+    hora = HORAS[Math.min(n, HORAS.length - 1)];
+  }, 600);
+}
+function confirmar(tipo, h) {
+  const [reloj, franja] = mostrarHora(h).split(" ");
+  const caja = el("div", { class: "hecho " + tipo, role: "status" },
+    el("h1", { "data-foco": "" }, ACCIONES[tipo][1]),
+    el("div", { class: "hora" }, reloj + " ", el("small", {}, franja)),
+    el("p", {}, actual.nombre));
+  pintar(caja);
+  caja.append(regreso(5, "Regresa al inicio"));
+}
+function mensaje(titulo, lineas, etiqueta, accion, aviso = false) {
+  const b = el("button", { class: "accion nombre", type: "button", onclick: accion }, etiqueta);
+  pintar(el("div", { class: "cuerpo" + (aviso ? " alerta" : ""), role: "alert" }, el("h1", { "data-foco": "" }, titulo), ...lineas.map((l) => el("p", {}, l))), b);
+}
+const inicio = () => { escrito = ""; ver("nombre"); };
+const VISTAS = {
+  nombre: ["Escribir el nombre", () => pedirNombre()],
+  ENTRADA: ["Botón: entrada", () => boton("ENTRADA")],
+  SALIDA_COMIDA: ["Botón: salir a comer", () => boton("SALIDA_COMIDA")],
+  REGRESO_COMIDA: ["Botón: regresar", () => boton("REGRESO_COMIDA")],
+  SALIDA: ["Botón: salida", () => boton("SALIDA")],
+  homonimo2: ["Nombre repetido, con puesto", () => { actual = PERSONAS[2]; boton("ENTRADA"); }],
+  enviando: ["Registrando", () => boton("ENTRADA", true)],
+  confirmada: ["Confirmación", () => confirmar("ENTRADA", "07:02")],
+  reciente: ["Ya registraste", () => mensaje("Ya registraste tu entrada a las " + mostrarHora("07:02"), [actual.nombre, "No necesitas hacer nada más por ahora."], "Entendido", inicio)],
+  terminada: ["Jornada terminada", () => mensaje("Tu jornada de hoy ya terminó", [actual.nombre, "Si crees que hay un error, avisa al administrador."], "Entendido", inicio)],
+  noencontrado: ["Nombre no encontrado", () => { if (!escrito) escrito = "Rosa Martines"; pedirNombre("No encontramos ese nombre", "Revísalo y corrige lo que falte. No se registró nada."); }],
+  homonimo: ["Nombre repetido, sin resolver", () => mensaje("Pide ayuda al administrador", ["Hay más de una persona con tu nombre en este puesto.", "No se registró nada."], "Volver", inicio, true)],
+  sinred: ["Sin conexión", () => mensaje("Sin conexión: no se registró", ["Acércate a donde haya señal y oprime el botón."], "Intentar otra vez", () => boton(siguiente(actual) || "ENTRADA"), true)],
+  sinrespuesta: ["Se cortó al registrar", () => mensaje("No pudimos confirmar tu registro", [actual.nombre, "Se cortó la señal. Oprime el botón para comprobarlo; no se registrará dos veces."], "Comprobar", () => registrar(siguiente(actual) || "SALIDA"), true)],
+  intentos: ["Demasiados intentos", () => mensaje("Espera 2 minutos", ["Se escribieron muchos nombres que no existen.", "No se registró nada."], "Volver", inicio, true)],
+  vencida: ["Pasó mucho tiempo", () => mensaje("Escribe tu nombre otra vez", ["Pasó mucho tiempo sin oprimir el botón.", "No se registró nada."], "Volver", inicio)],
+  cambio: ["Pantalla desactualizada", () => mensaje("Revisa tu registro", ["Este registro cambió desde otro celular.", "Escribe tu nombre para ver qué sigue."], "Volver", inicio)],
+  baja: ["Empleado no activo", () => mensaje("Pide ayuda al administrador", ["Tu nombre no está activo.", "No se registró nada."], "Volver", inicio, true)],
+  revocado: ["Celular sin permiso", () => mensaje("Este celular no está activado", ["Avisa al administrador. No se puede registrar aquí."], "Revisar otra vez", inicio, true)],
+  sistema: ["Error del sistema", () => mensaje("No se pudo registrar", ["Es una falla del sistema, no tuya.", "Intenta otra vez. Si sigue, avisa al administrador."], "Intentar otra vez", inicio, true)],
+};
+let ultima = "nombre";
+function ver(clave) {
+  ultima = clave;
+  if (clave === "boton") boton(siguiente(actual)); else VISTAS[clave][1]();
+  const visible = clave === "boton" ? siguiente(actual) : clave;
+  for (const b of $("pantallas").children) b.setAttribute("aria-pressed", String(b.dataset.clave === visible));
+}
+for (const p of PERSONAS) $("nombres").append(el("button", { type: "button", onclick: () => { escrito = p.nombre; actual = p; ver("nombre"); } }, p.nombre));
+$("nombres").append(el("button", { type: "button", onclick: () => { hechas.clear(); hora = HORAS[0]; inicio(); } }, "Empezar el día de nuevo"));
+for (const [k, [t]] of Object.entries(VISTAS)) {
+  const b = el("button", { type: "button", onclick: () => ver(k) }, t);
+  b.dataset.clave = k; $("pantallas").append(b);
+}
+// Para capturas: pantallas-empleado.html#ENTRADA
+const pedida = location.hash.slice(1);
+if (pedida === "guardia-largo") { actual = PERSONAS[1]; ver("ENTRADA"); } else ver(VISTAS[pedida] ? pedida : "nombre");
+</script>
+</body>
+</html>

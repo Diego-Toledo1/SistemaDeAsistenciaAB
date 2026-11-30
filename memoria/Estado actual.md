@@ -18,8 +18,15 @@ fase: Fase 2 (celular del puesto), en desarrollo
 
 ## Próximo paso
 
-1. Parte 4 de P-015: mostrar al usuario el diseño de las pantallas del empleado y esperar su aprobación antes de programar. Leer las notas del revisor en el historial de P-015.
+1. Parte 4 de P-015: programar las pantallas del empleado según el diseño aprobado (`diseno/pantallas-empleado.html`, D-048 y D-049).
+2. Después de la Fase 2, panel del administrador: presentar antes su contenido completo (D-050) e incluir el registro manual (D-051).
+- Leer las notas del revisor en el historial de P-015.
 
 ## Esperando respuesta del usuario
 
 - Reglas de negocio y catálogos de la empresa, aprobación del jefe. → [[Pendientes]]
+
+## Regla de trabajo
+
+- El dashboard se trabaja con las cinco skills del [[Manual de skills del dashboard]] (D-047).
+- Sin datos reales de personal mientras la aplicación esté en desarrollo (D-052).

@@ -30,7 +30,8 @@ Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 - [Decidido] Si el nombre lo tienen dos o más empleados activos, la pantalla muestra también su puesto y servicio (D-045).
 - [Decidido] Límite de nombres no encontrados por celular: 20 en 10 min lo bloquean 2 min (D-043, configurable). No se guarda lo escrito.
 - [Decidido] Entre "Continuar" y el botón hay 2 min (configurable); después se vuelve a escribir el nombre.
-- [Decidido] **Sin conexión no se registra** (D-030): mensaje grande "Sin conexión, no se registró, intenta otra vez".
+- [Decidido] **Sin conexión no se registra** (D-030): mensaje grande "Sin conexión, no se registró, intenta otra vez". Si la señal se corta después de enviar, dice "No pudimos confirmar tu registro" y permite comprobarlo sin duplicar (D-048).
+- [Decidido] Apariencia (D-049): negro y rojo, título "Registro de asistencia y salida - Servicios de Seguridad Privada y Limpieza", hora con a.m. y p.m.
 - [Decidido] La búsqueda con sugerencias (filtro mientras escribes) es **solo para el panel administrativo**.
 - La app se instala como ícono en la pantalla de inicio (PWA) y abre directo.
 - La hora de cada registro la pone **el servidor**, nunca el celular.
@@ -96,6 +97,8 @@ Empresa → Servicio → Puesto → Empleado
 - Lista de **todos** los guardias y del personal de limpieza.
 - Filtros: nombre, zona, día, mes (y estado / empresa / puesto).
 - Indicadores del día: presentes, en comida, retardos, faltas, salidas faltantes.
+- [Decidido] Diseño fluido y limpio, colores principales rojo y negro (D-050).
+- [Decidido] **Registro manual (D-051):** el administrador puede registrar desde el panel la hora de un guardia; aparece en los reportes con su zona.
 - Correcciones: **nunca se borra el registro original**; la corrección se guarda aparte con autor, fecha y motivo.
 
 ## 7. Reportes

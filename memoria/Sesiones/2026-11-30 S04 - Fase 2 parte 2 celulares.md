@@ -19,6 +19,9 @@ donde: Claude Code (terminal)
 
 - **Parte 3 (checadas):** identificación con límite, ficha firmada, registro con idempotencia y bloqueos, `fuera_de_puesto` y ubicación opcional. 374/374 pruebas.
 
+- **Skills:** instaladas cinco para el dashboard, revisadas antes de copiarlas (D-047).
+- **Parte 4:** diseño navegable de las pantallas, aprobado con cambios (negro y rojo, a.m. y p.m.); sin programar.
+
 ## Revisión independiente
 
 Un agente revisor, en solo lectura y a petición del usuario, examinó el código por bloques.
@@ -55,7 +58,7 @@ Un agente revisor, en solo lectura y a petición del usuario, examinó el códig
 
 ## Decisiones
 
-- D-032 a D-046.
+- D-032 a D-053.
 
 ## Peticiones tocadas
 
@@ -79,4 +82,4 @@ Partes 2 y 3 y P-016 terminadas, confirmadas en git y subidas a GitHub. Las últ
 
 ## Próxima sesión
 
-Diseño de las pantallas (parte 4) para aprobación del usuario.
+Programar las pantallas del empleado (parte 4).
