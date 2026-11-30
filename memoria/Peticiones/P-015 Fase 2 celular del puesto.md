@@ -64,7 +64,7 @@ Avance: casilla marcada, hecho; casilla vacía, pendiente.
 **Riesgos conocidos**
 - Sin HTTPS no funcionan la cookie `Secure` ni el service worker en el celular; en desarrollo se usa `localhost`. La prueba real en un celular espera al dominio y certificado (P-010).
 - El límite de intentos frena a quien prueba nombres, pero no reemplaza un PIN (pendiente).
-- El admin de Django no tiene segundo factor todavía (la especificación lo pide para administradores).
+- El segundo factor del admin ya existe (D-034); su clave se guarda sin cifrar en la base.
 - En producción hará falta servir los archivos estáticos (íconos, JS, CSS); va con el despliegue.
 
 Relacionadas: [[P-001 Registro de entrada, comida y salida]], [[P-002 Identificación del empleado]], [[P-010 Infraestructura y acceso privado]], [[P-014 Fase 1 estructura y modelo de datos]]

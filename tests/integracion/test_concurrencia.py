@@ -26,8 +26,10 @@ from asistencia.auditoria.models import Bitacora
 from asistencia.catalogos.models import Empresa, Estado, Puesto, Servicio
 from asistencia.dispositivos import servicios
 from asistencia.dispositivos.models import Dispositivo
+from asistencia.seguridad import cuentas
 from asistencia.seguridad import segundo_factor as sf
 from asistencia.seguridad.limites import Intento, intentar
+from asistencia.seguridad.models import ContrasenaTemporal
 
 pytestmark = pytest.mark.integracion
 
@@ -137,3 +139,13 @@ def test_respaldo_usado_a_la_vez_sirve_una_vez(usuario: User) -> None:
         resultados = _a_la_vez([lambda: sf.usar_respaldo(usuario, codigo, None)] * HILOS)
     assert resultados.count(True) == 1
     assert resultados.count(False) == HILOS - 1
+
+
+def test_temporal_usada_a_la_vez_sirve_una_vez(usuario: User) -> None:
+    ContrasenaTemporal.objects.create(
+        usuario=usuario, hash_emitido=usuario.password, vence_en=timezone.now() + timedelta(hours=1)
+    )
+    with patch("asistencia.seguridad.cuentas.timezone.now", _lento(timezone.now)):
+        resultados = _a_la_vez([lambda: cuentas.canjear_temporal(usuario, None)] * HILOS)
+    assert resultados.count(None) == 1
+    assert sum(isinstance(r, cuentas.TemporalInvalida) for r in resultados) == HILOS - 1

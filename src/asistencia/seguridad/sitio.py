@@ -6,14 +6,18 @@ Con solo la contraseña la sesión no tiene permiso en ninguna página del admin
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
-from functools import wraps
+from functools import partial, wraps
 from typing import Any
 
 import django_otp
 from django.conf import settings
 from django.contrib import admin, messages
+from django.contrib.admin.forms import AdminPasswordChangeForm
+from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.models import User
+from django.contrib.auth.views import PasswordChangeView
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
@@ -27,8 +31,17 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from asistencia.auditoria.models import Bitacora
 from asistencia.comun.ip import ip_cliente
+from asistencia.seguridad import cuentas, limites
 from asistencia.seguridad import segundo_factor as sf
-from asistencia.seguridad.forms import CodigoActualForm, CodigoForm, EntradaAdminForm
+from asistencia.seguridad.forms import (
+    CodigoActualForm,
+    CodigoForm,
+    ContrasenaPropiaForm,
+    EntradaAdminForm,
+)
+from asistencia.seguridad.limites import Intento
+
+logger = logging.getLogger(__name__)
 
 _APP_PENDIENTE = "app_pendiente"
 
@@ -55,7 +68,9 @@ def _acortar_si_pendiente(request: HttpRequest) -> None:
 _Vista = Callable[[Any, HttpRequest, User], HttpResponse]
 
 
-def _con_contrasena(vista: _Vista) -> Callable[[Any, HttpRequest], HttpResponse]:
+def _con_contrasena(
+    vista: _Vista, *, con_temporal: bool = False
+) -> Callable[[Any, HttpRequest], HttpResponse]:
     """Exige sesión de administrador (contraseña ya comprobada)."""
 
     @wraps(vista)
@@ -65,12 +80,14 @@ def _con_contrasena(vista: _Vista) -> Callable[[Any, HttpRequest], HttpResponse]
             return redirect("admin:login")
         if not verificado(request):
             _acortar_si_pendiente(request)
+        if not con_temporal and cuentas.temporal_pendiente(usuario):
+            return redirect("admin:contrasena_propia")
         return vista(sitio, request, usuario)
 
     decorada: Callable[[Any, HttpRequest], HttpResponse] = envoltura
     for decorador in (
         require_http_methods(["GET", "POST"]),
-        sensitive_post_parameters("codigo", "codigo_actual"),
+        sensitive_post_parameters("codigo", "codigo_actual", "new_password1", "new_password2"),
         csrf_protect,
         never_cache,
     ):
@@ -84,7 +101,12 @@ class SitioAdmin(admin.AdminSite):
     login_form = EntradaAdminForm
 
     def has_permission(self, request: HttpRequest) -> bool:
-        return super().has_permission(request) and verificado(request)
+        return (
+            super().has_permission(request)
+            and verificado(request)
+            and isinstance(request.user, User)
+            and not cuentas.temporal_pendiente(request.user)
+        )
 
     def login(
         self, request: HttpRequest, extra_context: dict[str, Any] | None = None
@@ -106,6 +128,7 @@ class SitioAdmin(admin.AdminSite):
         propias: list[URLResolver | URLPattern] = [
             # Antes que la de Django, que exige el segundo factor para salir.
             path("logout/", self.salir, name="logout"),
+            path("contrasena/", self.contrasena, name="contrasena_propia"),
             path("segundo-factor/", self.verificar, name="segundo_factor"),
             path("segundo-factor/configurar/", self.configurar, name="segundo_factor_configurar"),
             path("segundo-factor/respaldo/", self.respaldo, name="segundo_factor_respaldo"),
@@ -141,6 +164,77 @@ class SitioAdmin(admin.AdminSite):
         request.session.cycle_key()
         django_otp.login(request, app)
         Bitacora.objects.create(actor=usuario, accion="ACCESO_ADMIN", ip=ip)
+
+    def _cuenta_cambio(self, request: HttpRequest) -> HttpResponse:
+        logout(request)
+        messages.error(request, "La contraseña de la cuenta cambió. Vuelve a entrar.")
+        return redirect("admin:login")
+
+    @method_decorator(sensitive_variables())
+    def _guardar_contrasena(
+        self, request: HttpRequest, usuario: User, clave: str, *, desde_temporal: bool
+    ) -> HttpResponse | None:
+        """``None`` si se guardó; si no, la respuesta que cierra esta sesión."""
+        try:
+            actual = cuentas.guardar_contrasena(
+                usuario, clave, ip_cliente(request), desde_temporal=desde_temporal
+            )
+        except cuentas.ContrasenaCambiada:
+            return self._cuenta_cambio(request)
+        update_session_auth_hash(request, actual)
+        return None
+
+    @method_decorator(sensitive_variables())
+    @partial(_con_contrasena, con_temporal=True)
+    def contrasena(self, request: HttpRequest, usuario: User) -> HttpResponse:
+        """Contraseña propia obligatoria después de entrar con la temporal (D-041)."""
+        if not cuentas.temporal_pendiente(usuario):
+            return redirect("admin:segundo_factor")
+        form = ContrasenaPropiaForm(usuario, request.POST if request.method == "POST" else None)
+        if not form.is_valid():
+            return self._pagina(request, "contrasena", title="Tu contraseña", form=form)
+        clave = form.cleaned_data["new_password1"]
+        rechazo = self._guardar_contrasena(request, usuario, clave, desde_temporal=True)
+        return rechazo or redirect("admin:segundo_factor")
+
+    def password_change(
+        self, request: HttpRequest, extra_context: dict[str, Any] | None = None
+    ) -> Any:
+        """Como el de Django, pero auditado."""
+        sitio = self
+        usuario = request.user
+        if request.method == "POST" and isinstance(usuario, User):
+            intento = limites.intentar("admin_cambio", str(usuario.pk))
+            if intento is Intento.BLOQUEADO:
+                messages.error(request, limites.mensaje_bloqueo("admin_cambio"))
+                return redirect("admin:password_change")
+
+        class Vista(PasswordChangeView):
+            @method_decorator(sensitive_variables())
+            def form_valid(self, form: Any) -> HttpResponse:
+                clave = form.cleaned_data["new_password1"]
+                limites.limpiar("admin_cambio", str(form.user.pk))
+                rechazo = sitio._guardar_contrasena(
+                    self.request, form.user, clave, desde_temporal=False
+                )
+                return rechazo or redirect("admin:password_change_done")
+
+            def form_invalid(self, form: Any) -> HttpResponse:
+                clave = str(form.user.pk)
+                if "old_password" not in form.errors:
+                    limites.devolver("admin_cambio", clave)
+                else:
+                    ip = ip_cliente(self.request)
+                    logger.warning(
+                        "Contraseña actual rechazada al cambiarla (cuenta=%s, ip=%s)", clave, ip
+                    )
+                return super().form_invalid(form)
+
+        vista: Callable[[HttpRequest], Any] = Vista.as_view(
+            form_class=AdminPasswordChangeForm,
+            extra_context={**self.each_context(request), **(extra_context or {})},
+        )
+        return vista(request)
 
     @method_decorator(sensitive_variables())
     @_con_contrasena
@@ -205,6 +299,8 @@ class SitioAdmin(admin.AdminSite):
             return self._pagina(request, "configurar", c.estado_http, **datos, error=c.error)
         try:
             codigos = sf.confirmar_app(usuario, app, app_de_sesion=_app_de_sesion(request), ip=ip)
+        except cuentas.ContrasenaCambiada:
+            return self._cuenta_cambio(request)
         except sf.YaConfigurado:
             messages.error(request, "La app no se cambió: otra sesión la configuró antes.")
             return redirect("admin:segundo_factor")
@@ -232,4 +328,8 @@ class SitioAdmin(admin.AdminSite):
         c = sf.comprobar(usuario, app, form.cleaned_data["codigo_actual"], ip)
         if not c.correcto:
             return self._pagina(request, "respaldo", c.estado_http, **datos, error=c.error)
-        return self._pagina(request, "respaldo", codigos=sf.generar_respaldos(usuario, ip))
+        try:
+            codigos = sf.generar_respaldos(usuario, ip)
+        except cuentas.ContrasenaCambiada:
+            return self._cuenta_cambio(request)
+        return self._pagina(request, "respaldo", codigos=codigos)

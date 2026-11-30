@@ -1,0 +1,6 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>Entraste con una contraseña temporal, que ya no sirve. Escribe tu propia contraseña para continuar.</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}<input type="submit" value="Guardar" class="default"></form>
+{% include "admin/segundo_factor/salir.html" %}
+{% endblock %}

@@ -20,6 +20,7 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 from asistencia.auditoria.models import Bitacora
 from asistencia.dispositivos.servicios import ALFABETO_CODIGO
 from asistencia.seguridad import limites
+from asistencia.seguridad.cuentas import bloquear_cuenta
 from asistencia.seguridad.limites import Intento
 from asistencia.seguridad.models import CodigoRespaldo
 
@@ -168,7 +169,7 @@ def respaldos_restantes(usuario: User) -> int:
 @transaction.atomic
 def generar_respaldos(usuario: User, ip: str | None) -> list[str]:
     """Códigos nuevos (los anteriores dejan de servir). Solo se muestran una vez."""
-    User.objects.select_for_update(no_key=True).get(pk=usuario.pk)
+    bloquear_cuenta(usuario)  # falla si se restableció la contraseña
     codigos = [
         "".join(secrets.choice(ALFABETO_CODIGO) for _ in range(LARGO_RESPALDO))
         for _ in range(CANTIDAD_RESPALDO)
@@ -192,7 +193,7 @@ def confirmar_app(
     se ha verificado). Se compara bajo el bloqueo: si otra sesión ya cambió la
     app, esta no puede borrarla ni dejar la cuenta sin segundo factor.
     """
-    User.objects.select_for_update(no_key=True).get(pk=usuario.pk)
+    bloquear_cuenta(usuario)  # falla si se restableció la contraseña
     vigente = app_de(usuario)
     if (vigente.pk if vigente else None) != app_de_sesion:
         raise YaConfigurado

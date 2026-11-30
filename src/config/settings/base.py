@@ -108,11 +108,18 @@ PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.Argon2PasswordHasher",
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
 ]
+# D-041. Menos de 8 no se acepta ni con segundo factor.
+ADMIN_CONTRASENA_MIN = int(env("ADMIN_CONTRASENA_MIN", "10"))
+if ADMIN_CONTRASENA_MIN < 8:
+    raise ImproperlyConfigured("ADMIN_CONTRASENA_MIN debe ser 8 o más.")
+ADMIN_TEMPORAL_HORAS = int(env("ADMIN_TEMPORAL_HORAS", "24"))
+if ADMIN_TEMPORAL_HORAS < 1:
+    raise ImproperlyConfigured("ADMIN_TEMPORAL_HORAS debe ser 1 o más.")
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-        "OPTIONS": {"min_length": 12},
+        "OPTIONS": {"min_length": ADMIN_CONTRASENA_MIN},
     },
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
@@ -152,6 +159,7 @@ LIMITES_INTENTOS = {
     "admin_2fa": _limite("ADMIN_2FA", 5, 15, 15),  # por cuenta (D-033)
     "admin_2fa_dia": _limite("ADMIN_2FA_DIA", 20, 1440, 1440),  # tope diario (D-040)
     "admin_2fa_alta": _limite("ADMIN_2FA_ALTA", 5, 15, 15),  # al configurar una app
+    "admin_cambio": _limite("ADMIN_CAMBIO", 5, 15, 15),  # contraseña actual al cambiarla
     "admin_respaldo": _limite("ADMIN_RESPALDO", 5, 15, 15),  # códigos de respaldo
 }
 

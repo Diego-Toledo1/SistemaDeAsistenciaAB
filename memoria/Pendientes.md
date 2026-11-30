@@ -31,6 +31,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-11-30, D-038) Un código nuevo no anula los anteriores. → [[P-015 Fase 2 celular del puesto]]
 - [x] (2026-11-30, D-041) Contraseña inicial de los administradores. → [[P-016 Alta y contraseña de administradores]]
 - [x] (2026-11-30, D-040) Espera tras códigos incorrectos del segundo factor: tope diario. → [[P-015 Fase 2 celular del puesto]]
+- [ ] Si un administrador anula una checada por error, ¿el empleado puede volver a marcarla ese día? Hoy la base admite una sola checada de cada tipo por día. Se decide con la pantalla de correcciones. → [[P-001 Registro de entrada, comida y salida]]
 - [ ] Aprobación del jefe de todo lo anterior.
 
 ## Tareas técnicas
@@ -45,7 +46,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] Repositorio remoto privado en GitHub (2026-11-27, `Diego-Toledo1/SistemaDeAsistenciaAB`).
 - [x] (2026-11-30) Commit de la parte 2 y subida a GitHub.
 - [ ] Deshabilitar el botón al enviar un formulario (activación y segundo factor): el doble envío gasta códigos o intentos. Parte 4.
-- [ ] Implementar P-016 en el commit siguiente. → [[P-016 Alta y contraseña de administradores]]
+- [x] (2026-11-30) P-016 implementada, revisada dos veces y subida a GitHub. → [[P-016 Alta y contraseña de administradores]]
 - [ ] Cifrar en la base la clave de la app del segundo factor (hoy en claro; limitación conocida).
 - [x] (2026-11-30, D-033) Límite de intentos en el inicio de sesión del admin de Django.
 - [ ] Al desplegar: poner `DJANGO_PROXIES_CONFIABLES` y comprobar la IP real (la VPN también puede ocultarla).

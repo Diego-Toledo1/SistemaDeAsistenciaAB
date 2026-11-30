@@ -44,3 +44,21 @@ class CodigoRespaldo(models.Model):
 
     def __str__(self) -> str:
         return f"Código de respaldo de {self.usuario}"
+
+
+class ContrasenaTemporal(models.Model):
+    """Mientras exista, la cuenta solo puede poner su contraseña propia (D-041).
+
+    La contraseña en sí vive, con su hash, en el usuario.
+    """
+
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="contrasena_temporal"
+    )
+    # El hash emitido: si la contraseña del usuario ya no es esa, la temporal no vale.
+    hash_emitido = models.CharField(max_length=128, editable=False)
+    vence_en = models.DateTimeField()
+    usada_en = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self) -> str:
+        return f"Contraseña temporal de {self.usuario}"

@@ -55,10 +55,28 @@ docker compose up web
 - La hora de la checada la pone el servidor. Los cálculos se hacen en la zona horaria del puesto.
 - Las pruebas de integración usan transacciones; no uses `transaction=True` en pytest-django: el `TRUNCATE` del reinicio choca con los triggers.
 
+## Crear un administrador
+
+En una terminal interactiva del servidor, nunca en una tarea automática ni en un comando de despliegue, porque la salida contiene una contraseña y quedaría en los registros de la plataforma:
+
+```bash
+docker compose exec web python manage.py crear_administrador <usuario>
+```
+
+Antes, confirmar que `DJANGO_SETTINGS_MODULE` apunta a la configuración de ese entorno (`manage.py` usa la de desarrollo si falta). El comando muestra una sola vez una contraseña temporal (un solo acceso, 24 h). En su primer acceso la persona pone su contraseña, configura la app del segundo factor y guarda sus códigos de respaldo. No usar `createsuperuser`: omite este proceso y da todos los permisos.
+
 ## Recuperar el acceso de un administrador
 
-Si un administrador perdió la app y los códigos de respaldo, o alguien que conoce su contraseña lo mantiene bloqueado, se atiende desde el servidor, con autorización:
+Si perdió la app y los códigos de respaldo, o alguien que conoce su contraseña lo mantiene bloqueado, se atiende desde el servidor, con autorización:
 
-1. Cambiar la contraseña (`manage.py changepassword <usuario>`).
-2. En `manage.py shell`, quitar los bloqueos con `limites.limpiar(ambito, clave)` (`asistencia.seguridad.limites`). La clave es el id de la cuenta en `admin_2fa`, `admin_2fa_dia`, `admin_2fa_alta` y `admin_respaldo`, y el nombre de usuario en minúsculas en `admin_password`.
-3. Si perdió la app, borrar su `TOTPDevice`: la configurará de nuevo en su siguiente acceso. Debe hacerlo de inmediato, porque mientras tanto la cuenta solo tiene contraseña.
+1. Darle una contraseña temporal (`manage.py restablecer_contrasena <usuario>`), que también cierra sus sesiones y conserva su app. No usar `changepassword`: deja inservible una temporal pendiente y no queda en la bitácora.
+2. En `manage.py shell`, quitar los bloqueos con `limites.limpiar(ambito, clave)` (`asistencia.seguridad.limites`). La clave es el id de la cuenta en los ámbitos `admin_2fa`, `admin_2fa_dia`, `admin_2fa_alta`, `admin_cambio` y `admin_respaldo`, y el nombre de usuario en minúsculas en `admin_password`.
+3. Si perdió la app, borrar su `TOTPDevice` y sus `CodigoRespaldo`: la configurará de nuevo en su siguiente acceso. Debe hacerlo de inmediato, porque mientras tanto la cuenta solo tiene contraseña.
+
+## Incidente: la temporal "ya se usó" y su dueño no la usó
+
+Tratarlo como intrusión; no basta con restablecer, porque la app registrada puede ser del intruso:
+
+1. Desactivar la cuenta y revisar en la bitácora `CONTRASENA_TEMPORAL_USADA` (fecha e IP), `SEGUNDO_FACTOR_CONFIGURADO` y lo que hizo después, sobre todo `CODIGO_ACTIVACION_GENERADO`.
+2. Revocar los celulares que se hayan activado con códigos generados por esa cuenta.
+3. Borrar su `TOTPDevice` y sus `CodigoRespaldo`, reactivarla, restablecer la contraseña y entregarla en persona.

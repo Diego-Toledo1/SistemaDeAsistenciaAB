@@ -15,6 +15,8 @@ donde: Claude Code (terminal)
 - **Infraestructura de seguridad:** límites en base de datos, válidos entre procesos; lectura de la IP solo desde proxies confiables; ocultación de credenciales en reportes de error.
 - **Documentación:** se retiraron los emojis de los archivos del proyecto (D-042).
 
+- **Cuentas de administrador (P-016):** alta y restablecimiento desde el servidor, contraseña temporal de un solo acceso y cambio obligatorio.
+
 ## Revisión independiente
 
 Un agente revisor, en solo lectura y a petición del usuario, examinó el código por bloques.
@@ -32,11 +34,15 @@ Un agente revisor, en solo lectura y a petición del usuario, examinó el códig
 | Tope diario con ventana fija: admitía hasta 38 fallos en torno al cambio | Media-baja | Corregido con ventana deslizante, con prueba |
 | Sesión verificada acortada al repetir la contraseña | Media-baja | Corregido, con prueba |
 | Bloqueo sostenido de app y respaldo por quien tenga la contraseña | Media-baja | Aceptado; recuperación documentada en `README.md` |
+| P-016: una sesión anterior podía anular un restablecimiento | Media | Corregido, con prueba |
+| P-016: restablecer podía afectar a otra cuenta con distinta capitalización | Baja | Corregido, con prueba |
+| P-016, segunda revisión: reescritura del hash durante un restablecimiento, y otros cuatro | Baja | Corregidos; con prueba los de código |
+| P-016, repaso propio: alta de app o respaldos en curso durante un restablecimiento | Baja | Corregido, con prueba |
 | Doble envío al activar | Media-baja | Pendiente, parte 4 |
 
 ## Verificación
 
-- 241/241 pruebas en Docker, incluidas las de concurrencia con conexiones simultáneas a PostgreSQL. ruff y mypy sin errores.
+- 284/284 pruebas en Docker, incluidas las de concurrencia con conexiones simultáneas a PostgreSQL. ruff y mypy sin errores.
 - Pruebas de mutación: se retiraron controles uno por uno para confirmar que las pruebas lo detectan. Sobrevivió una, por una protección CSRF redundante; otra que sobrevivió llevó a agregar una prueba.
 
 ## Decisiones
@@ -50,7 +56,7 @@ Un agente revisor, en solo lectura y a petición del usuario, examinó el códig
 ## Riesgos residuales
 
 - La clave de la app del segundo factor se guarda sin cifrar en la base.
-- Una cuenta nueva puede ser tomada por quien conozca su contraseña antes de configurar el segundo factor; se reduce con P-016.
+- Una cuenta nueva puede ser tomada por quien conozca su contraseña antes de configurar el segundo factor; reducido con P-016 (temporal por persona, un acceso, 24 h).
 - Quien conozca la contraseña de un administrador puede mantener bloqueados su app y sus respaldos; se resuelve desde el servidor (`README.md`).
 - Límite de contraseña solo por cuenta, no por IP.
 - Sin probar: navegador, app de códigos real, IP detrás de Coolify.
@@ -61,8 +67,8 @@ Parte 2 terminada, confirmada en git y subida a GitHub. Las últimas correccione
 
 ## Qué faltó
 
-- P-016 y partes 3 a 7 de P-015.
+- Partes 3 a 7 de P-015.
 
 ## Próxima sesión
 
-Implementar P-016 y seguir con la parte 3 (checadas).
+Seguir con la parte 3 (checadas).

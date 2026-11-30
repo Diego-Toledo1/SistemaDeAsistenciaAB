@@ -17,11 +17,14 @@ for _var, _valor in {
 # Las pruebas afirman estos números: no deben depender del .env de cada quien.
 os.environ |= {
     "CELULAR_CODIGO_MINUTOS": "15",
+    "ADMIN_CONTRASENA_MIN": "10",
+    "ADMIN_TEMPORAL_HORAS": "24",
     "LIMITE_ACTIVACION": "10,10,10",
     "LIMITE_ADMIN_PASSWORD": "5,15,15",
     "LIMITE_ADMIN_2FA": "5,15,15",
     "LIMITE_ADMIN_2FA_DIA": "20,1440,1440",
     "LIMITE_ADMIN_2FA_ALTA": "5,15,15",
+    "LIMITE_ADMIN_CAMBIO": "5,15,15",
     "LIMITE_ADMIN_RESPALDO": "5,15,15",
     "DJANGO_PROXIES_CONFIABLES": "",
 }
