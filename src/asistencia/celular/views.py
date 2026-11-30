@@ -4,6 +4,7 @@ import logging
 
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_GET, require_http_methods
 
@@ -27,8 +28,12 @@ CODIGO_RECHAZADO = "El código no es válido o ya venció. Pide uno nuevo al adm
 
 @require_GET
 def inicio(request: HttpRequest) -> HttpResponse:
-    """Provisional: las pantallas del empleado son la parte 4 del plan (P-015)."""
-    respuesta = render(request, "celular/inicio.html", {"puesto": celular_de(request).puesto})
+    """La página con las pantallas del empleado; lo demás lo hace celular.js."""
+    contexto = {
+        "puesto": celular_de(request).puesto,
+        "ahora": int(timezone.now().timestamp() * 1000),
+    }
+    respuesta = render(request, "celular/inicio.html", contexto)
     renovar_cookie(request, respuesta)
     return respuesta
 
@@ -50,9 +55,8 @@ def activar(request: HttpRequest) -> HttpResponse:
     intento = limites.intentar("activacion", clave)
     if intento is Intento.BLOQUEADO:
         error = limites.mensaje_bloqueo("activacion")
-        return render(
-            request, "celular/activar.html", {"form": ActivarForm(), "error": error}, status=429
-        )
+        contexto = {"form": ActivarForm(con_error=True), "error": error}
+        return render(request, "celular/activar.html", contexto, status=429)
     if form.is_valid():
         try:
             activado = servicios.activar(form.cleaned_data["codigo"], ip)
@@ -69,6 +73,6 @@ def activar(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "celular/activar.html",
-        {"form": ActivarForm(), "error": CODIGO_RECHAZADO},
+        {"form": ActivarForm(con_error=True), "error": CODIGO_RECHAZADO},
         status=400,
     )

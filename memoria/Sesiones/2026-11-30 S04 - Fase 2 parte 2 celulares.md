@@ -58,7 +58,7 @@ Un agente revisor, en solo lectura y a petición del usuario, examinó el códig
 
 ## Decisiones
 
-- D-032 a D-053.
+- D-032 a D-056.
 
 ## Peticiones tocadas
 
@@ -74,12 +74,12 @@ Un agente revisor, en solo lectura y a petición del usuario, examinó el códig
 
 ## Dónde se quedó
 
-Partes 2 y 3 y P-016 terminadas, confirmadas en git y subidas a GitHub. Las últimas correcciones, posteriores al repaso final, se verificaron con pruebas y mutaciones, sin otra revisión independiente.
+- En GitHub: partes 1 a 4 de la Fase 2, P-016, diseño y skills.
 
 ## Qué faltó
 
-- Partes 4 a 7 de P-015.
+- Partes 5 a 7 de P-015. Sin probar en un celular real.
 
 ## Próxima sesión
 
-Programar las pantallas del empleado (parte 4).
+Seguir los pasos de [[Estado actual]].

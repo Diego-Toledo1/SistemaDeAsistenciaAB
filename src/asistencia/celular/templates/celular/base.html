@@ -1,11 +1,17 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="es-MX">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}Asistencia A&amp;B{% endblock %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#141112">
+  <title>{% block titulo %}Registro de asistencia y salida{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'celular/celular.css' %}">
+  {% block cabeza %}{% endblock %}
 </head>
 <body>
-  <main>{% block contenido %}{% endblock %}</main>
+  <div class="celular">
+    <header class="titulo"><strong>Registro de asistencia y salida</strong><span>Servicios de Seguridad Privada y Limpieza</span></header>
+    {% block contenido %}{% endblock %}
+  </div>
 </body>
 </html>

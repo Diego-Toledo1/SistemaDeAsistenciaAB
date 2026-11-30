@@ -19,7 +19,7 @@ aprobado_jefe: false
 - Jerarquía: Estado → Empresa / Servicio → Puesto → Empleado. **Los catálogos los dará la empresa después.**
 - Diseño fluido y limpio, colores principales **rojo y negro**, con filtros y dashboard (D-050).
 - Registro manual de horas por el administrador: [[P-017 Registro manual desde el panel]] (D-051).
-- **Antes de construirlo, Claude presenta todo lo que llevará el panel** para ajustarlo con el usuario.
+- **Antes de escribir código, Claude avisa y espera las indicaciones del usuario (D-056); presenta todo lo que llevará el panel** para ajustarlo con el usuario.
 - **Manual obligatorio al trabajarlo:** [[Manual de skills del dashboard]] (D-047).
 
 ## Historial

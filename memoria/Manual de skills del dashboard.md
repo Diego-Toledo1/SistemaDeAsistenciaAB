@@ -8,6 +8,10 @@ actualizado: 2026-11-30
 
 Petición del usuario (2026-11-30): **todo trabajo en el dashboard del administrador usa estas cinco skills como manual** (D-047). Relacionada: [[P-005 Dashboard del administrador]].
 
+## Regla previa
+
+**No escribir código del panel sin avisar antes al usuario y recibir sus indicaciones exactas (D-056).** El aviso incluye el contenido completo propuesto (D-050).
+
 ## Skills, en orden de uso
 
 | Etapa | Skill | Para qué |

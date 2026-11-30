@@ -58,6 +58,12 @@ npx playwright install chromium-headless-shell
 node .claude/skills/senior-frontend/scripts/check_ui.mjs "http://127.0.0.1:8000/celular/" --out .ui-check
 ```
 
+Flujo completo del empleado (activar, checar, señal cortada, errores y tamaños de pantalla), contra el servidor de desarrollo y una base temporal con datos inventados que se crea y se borra sola:
+
+```bash
+tests/navegador/correr.sh
+```
+
 ## Reglas de diseño
 
 - Las reglas de negocio (tolerancia, días laborales, comida, festivos) viven en la tabla `ConfiguracionReglas`, versionada por `vigente_desde`. Nada está fijo en el código.

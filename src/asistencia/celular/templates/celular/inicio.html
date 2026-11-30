@@ -1,5 +1,11 @@
 {% extends "celular/base.html" %}
+{% load static %}
+{% block cabeza %}<meta name="csrf-token" content="{{ csrf_token }}">
+  <script src="{% static 'celular/celular.js' %}" defer></script>{% endblock %}
 {% block contenido %}
-<h1>Celular activado</h1>
-<p>Puesto: {{ puesto.nombre }}</p>
+<div class="barra"><span>{{ puesto.nombre }}</span><span class="reloj" id="reloj" aria-hidden="true"></span></div>
+<main class="vista" id="vista" data-ahora="{{ ahora|stringformat:'d' }}" data-zona="{{ puesto.zona_horaria }}"
+  data-identificar="{% url 'celular:api:identificar' %}" data-checar="{% url 'celular:api:checar' %}" data-inicio="{% url 'celular:inicio' %}">
+  <noscript><div class="cuerpo alerta"><h1>Este celular necesita JavaScript</h1><p>Avisa al administrador.</p></div></noscript>
+</main>
 {% endblock %}

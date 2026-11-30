@@ -41,6 +41,10 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-11-30, D-053) Playwright instalado solo para desarrollo.
 - [x] (2026-11-30) Commit de las skills, el manual y el diseño.
 - [ ] Panel del administrador: presentar al usuario el contenido completo antes de construirlo (D-050). → [[P-005 Dashboard del administrador]]
+- [x] (2026-11-30) Parte 4 de P-015 terminada, revisada y subida a GitHub. → [[P-015 Fase 2 celular del puesto]]
+- [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.
+- [ ] Aviso de privacidad antes de pedir la ubicación a personal real. → [[P-012 Ubicación en el reporte]]
+- [ ] Probar en un celular real con personas mayores la espera de 800 ms y la salida tras dos "Comprobar" fallidos. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Aprobación del jefe de todo lo anterior.
 
 ## Tareas técnicas

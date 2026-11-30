@@ -68,3 +68,6 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
 - **D-051** El administrador puede registrar desde el panel, de forma manual, las horas de un guardia; esos registros aparecen en los reportes, con su zona. Requisito firme del usuario. → [[P-017 Registro manual desde el panel]]
 - **D-052** No se registra personal real mientras la aplicación esté en desarrollo. Los datos reales entran cuando el flujo sea correcto y las pruebas correspondientes hayan pasado. → [[Contexto]]
 - **D-053** Playwright, solo para desarrollo, para verificar pantallas en navegador. → [[Manual de skills del dashboard]]
+- **D-054** Si una checada no se puede confirmar, tras dos "Comprobar" fallidos la pantalla ofrece "Salir sin confirmar", que no afirma que no se registró (complementa D-048). → [[P-015 Fase 2 celular del puesto]]
+- **D-055** PWA: todos los celulares son Android; nombre bajo el ícono "Asistencia A&B"; ícono provisional en negro y rojo hasta tener el logo. → [[P-015 Fase 2 celular del puesto]]
+- **D-056** Panel del administrador: **antes de escribir código, Claude avisa al usuario y espera sus indicaciones exactas** sobre cómo gestionarlo (refuerza D-050). → [[P-005 Dashboard del administrador]]

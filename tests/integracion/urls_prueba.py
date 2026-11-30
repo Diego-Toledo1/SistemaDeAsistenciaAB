@@ -12,7 +12,7 @@ def quien(request: HttpRequest) -> HttpResponse:
     return JsonResponse({"celular": str(celular_de(request).pk)})
 
 
-_api = ([path("quien/", quien, name="quien")], "api")
+_api: tuple[list[URLPattern | URLResolver], str] = ([path("quien/", quien, name="quien")], "api")
 _rutas: list[URLPattern | URLResolver] = [
     *urls_celular,
     path("api/", include(_api)),
