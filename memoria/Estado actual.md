@@ -1,35 +1,32 @@
 ---
 tipo: estado
-actualizado: 2026-11-30
+actualizado: 2026-12-01
 ultima_sesion: "[[2026-11-30 S04 - Fase 2 parte 2 celulares]]"
-fase: Fase 2 (celular del puesto), en desarrollo
+fase: Fase 2 completa en desarrollo; sigue definir el panel del administrador
 ---
 
 # Estado actual
 
 ## Dónde nos quedamos
 
-- Fase 1 terminada. Fase 2: partes 1 (dominio), 2 (celulares) y 3 (checadas) implementadas; la parte 2 se amplió con límites de intentos, segundo factor del admin, IP tras el proxy y pruebas de concurrencia (D-032 a D-040). → [[P-015 Fase 2 celular del puesto]]
-- Verificación: 453/453 pruebas en Docker; ruff y mypy sin errores; imagen de producción construida.
-- Parte 2 confirmada en git (`2ec7263`) y subida a GitHub el 2026-11-30.
-- P-016 terminada, con dos revisiones independientes, confirmada en git y subida a GitHub el 2026-11-30.
-- Parte 3 (checadas) terminada, revisada, confirmada en git y subida a GitHub el 2026-11-30.
-- Especificación en v0.6. Nada aprobado por el jefe.
-
-## Punto exacto (2026-11-30)
-
-- **Fase 2 completa** (partes 1 a 7 de P-015 y P-016), revisada, confirmada en git y subida a GitHub. Sin desplegar y sin probar en un celular real.
+- Fases 1 y 2 completas en desarrollo: dominio, celulares, checadas, pantallas del empleado, instalación como aplicación, cabeceras de seguridad, acceso de administradores con segundo factor y contraseña temporal. → [[P-015 Fase 2 celular del puesto]], [[P-016 Alta y contraseña de administradores]]
+- Último commit de código en GitHub: `7cb0586` (`main`). Notas de cierre de S04 confirmadas y subidas con autorización del usuario (2026-12-01).
+- Verificación del último commit: pytest 453/453 en Docker, navegador 267 comprobaciones sin fallos, ruff y mypy sin errores. `npm audit` no respondió el 2026-11-30.
+- Sin desplegar y sin probar en un celular real. Especificación en v0.6. Nada aprobado por el jefe.
 
 ## Próximo paso
 
-1. **Panel del administrador (P-005): no escribir código.** Avisar al usuario, presentarle el contenido completo propuesto y esperar sus indicaciones exactas (D-050, D-056). Incluye el registro manual (D-051, P-017). Usar el [[Manual de skills del dashboard]].
-2. Despliegue (VPS, dominio, HTTPS, archivos estáticos, VPN): espera a la empresa.
+1. **Panel del administrador: no escribir código.** Recibir las indicaciones del usuario sobre la propuesta y las siete preguntas de [[P-005 Dashboard del administrador]] (D-050, D-056). Después, diseño navegable para su aprobación y, al final, programar.
+2. Usar el [[Manual de skills del dashboard]] (D-047) e incluir el registro manual, requisito firme (D-051, [[P-017 Registro manual desde el panel]]).
+3. Despliegue (VPS, dominio, HTTPS, archivos estáticos, VPN): espera a la empresa. → [[P-010 Infraestructura y acceso privado]]
 
 ## Esperando respuesta del usuario
 
+- Las siete preguntas del panel. → [[P-005 Dashboard del administrador]]
 - Reglas de negocio y catálogos de la empresa, aprobación del jefe. → [[Pendientes]]
 
-## Regla de trabajo
+## Reglas de trabajo
 
-- El dashboard se trabaja con las cinco skills del [[Manual de skills del dashboard]] (D-047).
+- El revisor independiente revisa cada parte antes del commit; el commit y la subida requieren autorización.
+- Sin emojis; registro como reporte técnico (D-042).
 - Sin datos reales de personal mientras la aplicación esté en desarrollo (D-052).

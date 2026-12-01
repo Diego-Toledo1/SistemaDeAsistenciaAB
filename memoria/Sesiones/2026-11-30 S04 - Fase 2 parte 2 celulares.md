@@ -5,7 +5,7 @@ fecha: "2026-11-30"
 donde: Claude Code (terminal)
 ---
 
-# S04: Fase 2, parte 2 (celulares y acceso de administradores)
+# S04: Fase 2 completa (celulares, administradores, checadas, pantallas y PWA)
 
 ## Qué se hizo
 
@@ -20,7 +20,10 @@ donde: Claude Code (terminal)
 - **Parte 3 (checadas):** identificación con límite, ficha firmada, registro con idempotencia y bloqueos, `fuera_de_puesto` y ubicación opcional. 374/374 pruebas.
 
 - **Skills:** instaladas cinco para el dashboard, revisadas antes de copiarlas (D-047).
-- **Parte 4:** diseño navegable de las pantallas, aprobado con cambios (negro y rojo, a.m. y p.m.); sin programar.
+- **Parte 4:** diseño navegable de las pantallas, aprobado con cambios (negro y rojo, a.m. y p.m.); programado después en la parte 4.
+
+- **Partes 4 a 7:** pantallas reales y rutas JSON, PWA, CSP y documentación. Pytest 453/453; navegador 267 comprobaciones.
+- **Panel del administrador:** propuesta de contenido y preguntas presentadas al usuario, sin escribir código.
 
 ## Revisión independiente
 
@@ -49,7 +52,9 @@ Un agente revisor, en solo lectura y a petición del usuario, examinó el códig
 | Parte 3: bloqueo de todo el puesto, sin tiempo mínimo, homónimo de visita, zona no guardada | Operación | Resuelto con D-043 a D-046 |
 | Parte 3, repaso final: reloj atrasado trababa al empleado; puestos con igual nombre; lista de zonas viva en la migración; reglas inválidas detenían las checadas | Media-baja y baja | Corregidos, con prueba los de comportamiento |
 | Parte 3, repaso final: una prueba nueva sin importación y mutaciones hechas con la suite rota | Proceso | Corregido; mutaciones repetidas con la suite en verde |
-| Doble envío al activar | Media-baja | Pendiente, parte 4 |
+| Parte 4: un doble toque registraba sin ver el nombre; otra persona podía registrar a la anterior; bucle de recargas | Alta | Corregidos, verificados, con prueba |
+| Partes 5 a 7: con la VPN caída la página "Sin conexión" quedaba en blanco | Alta | Corregido, verificado, con prueba |
+| Doble envío al activar | Media-baja | Corregido, con prueba |
 
 ## Verificación
 
@@ -72,14 +77,28 @@ Un agente revisor, en solo lectura y a petición del usuario, examinó el códig
 - Límite de contraseña solo por cuenta, no por IP.
 - Sin probar: navegador, app de códigos real, IP detrás de Coolify.
 
+## Commits
+
+| Commit | Contenido |
+|---|---|
+| `2ec7263` | Parte 2: celulares y acceso de administradores |
+| `21e80b7` | P-016: alta y contraseña de administradores |
+| `d31317e` | Parte 3: checadas |
+| `e8fd439` | Diseño de las pantallas y skills |
+| `7d47e2c` | Parte 4: pantallas del empleado |
+| `7cb0586` | Partes 5 a 7: PWA, cabeceras y documentación |
+
 ## Dónde se quedó
 
-- Fase 2 completa, revisada y en GitHub.
+- Fase 2 completa y en GitHub (`7cb0586`). Sesión cerrada a petición del usuario mientras se definía el panel.
 
 ## Qué faltó
 
+- Respuesta del usuario a las siete preguntas del panel.
 - Probar en un Android real con HTTPS; despliegue.
+- Causa de un fallo intermitente, ocurrido una vez, en la prueba de navegador ([[Pendientes]]).
+- Los últimos ajustes de las partes 2 a 7, hechos después de cada revisión final, no tuvieron otra revisión independiente.
 
 ## Próxima sesión
 
-Definir el panel del administrador con el usuario, sin escribir código (D-056).
+Recibir las indicaciones del panel, sin escribir código (D-056).

@@ -40,7 +40,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-11-30, D-048 y D-049) Diseño de las pantallas del empleado aprobado con cambios. → [[P-015 Fase 2 celular del puesto]]
 - [x] (2026-11-30, D-053) Playwright instalado solo para desarrollo.
 - [x] (2026-11-30) Commit de las skills, el manual y el diseño.
-- [ ] Panel del administrador: presentar al usuario el contenido completo antes de construirlo (D-050). → [[P-005 Dashboard del administrador]]
+- [ ] Panel del administrador: contenido presentado el 2026-11-30; falta la respuesta del usuario a siete preguntas (D-050, D-056). → [[P-005 Dashboard del administrador]]
 - [x] (2026-11-30) Parte 4 de P-015 terminada, revisada y subida a GitHub. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.
 - [ ] Aviso de privacidad antes de pedir la ubicación a personal real. → [[P-012 Ubicación en el reporte]]
@@ -58,7 +58,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-11-27, `--ds` en `addopts`) pytest en Docker usaba `config.settings.dev` en vez de `config.settings.test` (la variable de entorno del compose tiene prioridad). → [[P-014 Fase 1 estructura y modelo de datos]] → [[P-014 Fase 1 estructura y modelo de datos]]
 - [x] Habilitar Docker para el usuario (2026-11-27; grupo ya aplicado).
 - [x] Primer commit (2026-11-27, `35ee155`).
-- [ ] Fase 2: plan aprobado (2026-11-27) ; partes 1 (dominio) y 2 (celulares y acceso de administradores, 2026-11-30) hechas; faltan las partes 3 a 7. → [[P-015 Fase 2 celular del puesto]]
+- [x] Fase 2: plan aprobado (2026-11-27) ; partes 1 (dominio) y 2 (celulares y acceso de administradores, 2026-11-30) hechas; partes 3 a 7 hechas (2026-11-30). → [[P-015 Fase 2 celular del puesto]]
 - [x] Repositorio remoto privado en GitHub (2026-11-27, `Diego-Toledo1/SistemaDeAsistenciaAB`).
 - [x] (2026-11-30) Commit de la parte 2 y subida a GitHub.
 - [ ] Deshabilitar el botón al enviar en el segundo factor del admin (en la activación ya se hizo). Va con el panel.
