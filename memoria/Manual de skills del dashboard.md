@@ -27,7 +27,7 @@ Están en `.claude/skills/` del proyecto. Se cargan por su nombre al empezar cad
 ## Precedencia
 
 1. `CLAUDE.md`, `buenas-practicas` y `ESPECIFICACION.md` mandan sobre estas skills.
-2. Reglas que no se negocian: colores principales rojo y negro (D-050), español, sin emojis (D-042), accesible solo por VPN, sin recursos externos (fuentes o scripts de internet), dependencias nuevas solo con aprobación.
+2. Reglas que no se negocian: blanco y grises suaves con modo claro y oscuro (D-069), español, sin emojis (D-042), accesible solo por VPN, sin recursos externos (fuentes o scripts de internet), dependencias nuevas solo con aprobación.
 3. El stack es Django con plantillas. Lo que indiquen sobre React, Next.js, Node, Kubernetes o `npm install` no aplica.
 
 ## Procedencia y revisión

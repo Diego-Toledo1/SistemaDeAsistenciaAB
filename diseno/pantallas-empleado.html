@@ -49,6 +49,8 @@ label { font-size: 32px; font-weight: 700; line-height: 1.15; }
 .ENTRADA { background: var(--entrada); } .SALIDA_COMIDA { background: var(--comer); }
 .REGRESO_COMIDA { background: var(--regreso); } .SALIDA { background: var(--salida); }
 .secundario { align-self: flex-start; min-height: 64px; padding: 10px 24px; border: 3px solid var(--tinta); border-radius: 10px; background: var(--papel); font-size: 24px; font-weight: 700; cursor: pointer; }
+.fila { display: flex; flex-wrap: wrap; gap: 10px; }
+textarea.campo { min-height: 170px; resize: none; line-height: 1.3; }
 .puesto { background: var(--papel); border-left: 0; padding: 10px 14px; border-radius: 10px; border: 3px solid var(--tinta); }
 .hecho { flex: 1; color: #fff; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 24px 20px; text-align: center; overflow: hidden; }
 .hecho h1 { font-size: 38px; }
@@ -110,7 +112,7 @@ label { font-size: 32px; font-weight: 700; line-height: 1.15; }
 <body>
 <div class="mesa">
   <main class="celular" aria-label="Celular del puesto">
-    <div class="titulo"><strong>Registro de asistencia y salida</strong><span>Servicios de Seguridad Privada y Limpieza</span></div>
+    <div class="titulo"><strong>Registro de asistencia y salida</strong><span id="empresa">Servicios de Seguridad Privada y Limpieza</span></div>
     <div class="barra"><span id="lugar">Caseta Norte</span><span class="reloj" id="reloj"></span></div>
     <div class="vista" id="vista"></div>
   </main>
@@ -159,9 +161,9 @@ const ACCIONES = {
 const ORDEN = Object.keys(ACCIONES);
 const HORAS = ["07:02", "12:00", "13:00", "15:04"];
 const PERSONAS = [
-  { nombre: "Rosa Martínez Luna" },
-  { nombre: "José Guadalupe Hernández de la Cruz" },
-  { nombre: "Juan Pérez López", puesto: "Caseta Norte, vigilancia" },
+  { nombre: "Rosa Martínez Luna", empresa: "A&B" },
+  { nombre: "José Guadalupe Hernández de la Cruz", empresa: "Shalom" },
+  { nombre: "Juan Pérez López", empresa: "Zabdi", puesto: "Caseta Norte, vigilancia" },
 ];
 const hechas = new Map();
 let hora = HORAS[0], actual = PERSONAS[0], escrito = "", temporizador = 0, audio = null, cerrando = 0;
@@ -189,6 +191,9 @@ const siguiente = (p) => ORDEN[hechas.get(p.nombre) || 0];
 function pintar(...nodos) {
   clearInterval(temporizador); clearTimeout(cerrando);
   $("reloj").textContent = mostrarHora(hora);
+  // D-080: un celular puede servir a dos empresas; la empresa es la de la persona.
+  const conPersona = nodos.some((n) => n.textContent.includes(actual.nombre));
+  $("empresa").textContent = (conPersona ? actual.empresa + " - " : "") + "Servicios de Seguridad Privada y Limpieza";
   vista.replaceChildren(...nodos);
   const foco = vista.querySelector("[data-foco]");
   if (foco) { if (foco.tagName === "H1") foco.tabIndex = -1; foco.focus({ preventScroll: true }); }
@@ -245,7 +250,9 @@ function identificar() {
 function boton(tipo, enviando = false) {
   const cab = el("div", { class: "cuerpo" }, el("h1", { "data-foco": "" }, actual.nombre));
   if (actual.puesto) cab.append(el("p", { class: "puesto" }, actual.puesto));
-  if (!enviando) cab.append(el("button", { class: "secundario", id: "no-soy-yo", type: "button", onclick: () => { escrito = ""; ver("nombre"); } }, "No soy yo"));
+  if (!enviando) cab.append(el("div", { class: "fila" },
+    el("button", { class: "secundario", id: "no-soy-yo", type: "button", onclick: () => { escrito = ""; ver("nombre"); } }, "No soy yo"),
+    tipo === "ENTRADA" ? null : botonDuda()));
   const b = el("button", { class: "accion " + tipo, type: "button", disabled: enviando, onclick: () => registrar(tipo) },
     enviando ? "Registrando…" : ACCIONES[tipo][0]);
   if (enviando) b.setAttribute("aria-busy", "true");
@@ -270,9 +277,22 @@ function confirmar(tipo, h) {
   pintar(caja);
   caja.append(regreso(5, "Regresa al inicio"));
 }
-function mensaje(titulo, lineas, etiqueta, accion, aviso = false) {
+// Duda o asistencia (D-063): solo después de la entrada. No cambia ningún registro.
+let duda = "";
+const botonDuda = () => el("button", { class: "secundario", type: "button", onclick: () => { duda = ""; ver("duda"); } }, "Tengo una duda");
+function pedirDuda(error = "") {
+  const campo = el("textarea", { class: "campo", id: "campo-duda", maxLength: 300, value: duda, oninput: (e) => { duda = e.target.value; } });
+  campo.setAttribute("data-foco", ""); if (error) campo.setAttribute("aria-describedby", "aviso");
+  const cab = el("div", { class: "cuerpo" }, el("p", {}, actual.nombre), el("h1", {}, el("label", { htmlFor: "campo-duda" }, "Escribe tu duda")), campo,
+    error ? el("div", { class: "aviso", id: "aviso", role: "alert" }, el("strong", {}, error)) : null,
+    el("div", { class: "fila" }, el("button", { class: "secundario", type: "button", onclick: inicio }, "No enviar")));
+  const f = el("form", { class: "vista", noValidate: true, onsubmit: (e) => { e.preventDefault(); if (!duda.trim()) return pedirDuda("Escribe tu duda y oprime Enviar."); duda = ""; ver("dudaenviada"); } }, cab, el("button", { class: "accion nombre", type: "submit" }, "Enviar duda"));
+  pintar(f);
+  cab.append(regreso(120, "Se cierra"));
+}
+function mensaje(titulo, lineas, etiqueta, accion, aviso = false, conDuda = false) {
   const b = el("button", { class: "accion nombre", type: "button", onclick: accion }, etiqueta);
-  pintar(el("div", { class: "cuerpo" + (aviso ? " alerta" : ""), role: "alert" }, el("h1", { "data-foco": "" }, titulo), ...lineas.map((l) => el("p", {}, l))), b);
+  pintar(el("div", { class: "cuerpo" + (aviso ? " alerta" : ""), role: "alert" }, el("h1", { "data-foco": "" }, titulo), ...lineas.map((l) => el("p", {}, l)), conDuda ? el("div", { class: "fila" }, botonDuda()) : null), b);
 }
 const inicio = () => { escrito = ""; ver("nombre"); };
 const VISTAS = {
@@ -284,8 +304,11 @@ const VISTAS = {
   homonimo2: ["Nombre repetido, con puesto", () => { actual = PERSONAS[2]; boton("ENTRADA"); }],
   enviando: ["Registrando", () => boton("ENTRADA", true)],
   confirmada: ["Confirmación", () => confirmar("ENTRADA", "07:02")],
-  reciente: ["Ya registraste", () => mensaje("Ya registraste tu entrada a las " + mostrarHora("07:02"), [actual.nombre, "No necesitas hacer nada más por ahora."], "Entendido", inicio)],
-  terminada: ["Jornada terminada", () => mensaje("Tu jornada de hoy ya terminó", [actual.nombre, "Si crees que hay un error, avisa al administrador."], "Entendido", inicio)],
+  reciente: ["Ya registraste", () => mensaje("Ya registraste tu entrada a las " + mostrarHora("07:02"), [actual.nombre, "No necesitas hacer nada más por ahora."], "Entendido", inicio, false, true)],
+  terminada: ["Jornada terminada", () => mensaje("Tu jornada de hoy ya terminó", [actual.nombre, "Si crees que hay un error, oprime Tengo una duda."], "Entendido", inicio, false, true)],
+  duda: ["Escribir una duda", () => pedirDuda()],
+  dudaenviada: ["Duda enviada", () => mensaje("Tu duda se envió", [actual.nombre, "Te llamarán del número de la empresa. Tu registro no cambió."], "Entendido", inicio)],
+  dudasinred: ["Duda sin conexión", () => mensaje("No pudimos confirmar el envío", ["Se cortó la señal. Tu registro no cambió."], "Intentar otra vez", () => pedirDuda(), true)],
   noencontrado: ["Nombre no encontrado", () => { if (!escrito) escrito = "Rosa Martines"; pedirNombre("No encontramos ese nombre", "Revísalo y corrige lo que falte. No se registró nada."); }],
   homonimo: ["Nombre repetido, sin resolver", () => mensaje("Pide ayuda al administrador", ["Hay más de una persona con tu nombre en este puesto.", "No se registró nada."], "Volver", inicio, true)],
   sinred: ["Sin conexión", () => mensaje("Sin conexión: no se registró", ["Acércate a donde haya señal y oprime el botón."], "Intentar otra vez", () => boton(siguiente(actual) || "ENTRADA"), true)],

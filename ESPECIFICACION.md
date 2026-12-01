@@ -1,6 +1,6 @@
 # Registro de asistencia para personal de A&B Servicios de Seguridad Privada y Limpieza
 
-Documento vivo de especificación. Estado: **borrador v0.6 (2026-11-30)**. Historial de cambios: `memoria/Decisiones.md`.
+Documento vivo de especificación. Estado: **borrador v0.7 (2026-12-01)**. Historial de cambios: `memoria/Decisiones.md`.
 Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 
 > **Importante:** el proyecto está en cambio constante. **Nada es oficial hasta que lo apruebe el jefe de la empresa.** "Decidido" significa acordado para avanzar, no aprobado. El diseño debe permitir cambiar reglas sin rehacer el sistema.
@@ -14,7 +14,7 @@ Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 | Empleado (guardia / limpieza) | ~500 hoy, +1,000 el próximo año | Registra entrada, comida y salida |
 | Administrador | 4 [Decidido] | Dashboard, correcciones, validación y exportación de reportes |
 
-- [Pendiente] Supervisores por zona: no por ahora.
+- [Decidido] Sin supervisores: solo administradores (D-061).
 
 ## 2. Acceso del empleado
 
@@ -74,7 +74,7 @@ Cada empleado tiene un **horario asignado** (hora de entrada y días de trabajo)
 - **Salida faltante:** entrada sin salida al cierre → incidencia para revisión.
 - [Pendiente] ¿Cuántos retardos equivalen a una falta, si aplica?
 - [Pendiente] Días festivos oficiales: ¿se trabajan o cuentan como descanso?
-- [Pendiente] Vacaciones, incapacidades y permisos: ¿el administrador los captura para que no cuenten como falta?
+- [Decidido] El administrador registra las vacaciones (primer y último día) y esos días no cuentan como falta (D-072). Si alguien checa en vacaciones, se registra y queda como incidencia (D-081). No se capturan incapacidades ni permisos (D-064). Sin construir.
 - Tolerancia, días laborales y festivos quedan **configurables** desde el panel (no fijos en el código).
 
 ## 5. Organización
@@ -82,33 +82,39 @@ Cada empleado tiene un **horario asignado** (hora de entrada y días de trabajo)
 [Decidido] Jerarquía (los catálogos los proporciona la empresa después [Pendiente]):
 
 ```
-Estado ─┐
-Empresa → Servicio → Puesto → Empleado
+Empresa (A&B, Shalom, Zabdi) ─┐
+Zona → Ciudad → Servicio → Puesto → Empleado
 ```
 
 - Cada celular queda vinculado a un **puesto**.
-- [Pendiente] Definir exactamente qué es "zona" (¿un estado, una región, un grupo de puestos?).
-- [Decidido] Empresa y Servicio son **dos niveles** (D-024, provisional hasta recibir los catálogos). El puesto pertenece a un servicio y a un estado, y tiene su zona horaria.
-- Datos del empleado: nombre completo, tipo (guardia / limpieza), puesto, horario, fecha de alta, fecha de baja. Activo = sin baja o con baja posterior a la fecha consultada.
+- [Decidido] Zona, provisional (D-057): por lo regular zona, ciudad y servicio (zona Morelos, ciudad Cuernavaca, servicio INEGI). [Pendiente] Datos reales de la empresa; mientras, datos de prueba.
+- [Decidido] El sistema atiende a **tres empresas**: A&B, Shalom y Zabdi. La empresa pertenece a la persona: en un mismo lugar puede haber personal de dos (D-078). Zona y ciudad sustituyen a Estado y a la empresa cliente (D-075). Sin construir: el modelo actual aún usa Estado y Empresa. El puesto conserva su zona horaria.
+- Datos del empleado: nombre completo, tipo (guardia / limpieza), puesto, horario, fecha de alta, fecha de baja. [Decidido] Se agregan número personal, fecha de nacimiento, género y foto, con aviso de privacidad (D-071, D-077); ningún documento personal (D-066, sin construir). Activo = sin baja o con baja posterior a la fecha consultada.
 - Los cambios de horario y de reglas se guardan con fecha de vigencia: no recalculan los días anteriores.
 
 ## 6. Dashboard del administrador
 
 - Lista de **todos** los guardias y del personal de limpieza.
-- Filtros: nombre, zona, día, mes (y estado / empresa / puesto).
+- Filtros: nombre, zona, día, mes (y empresa, ciudad, servicio y puesto).
+- [Decidido] Los 4 administradores pueden hacer todo. Todas sus acciones quedan en la bitácora (quién, qué y cuándo), con filtros (D-058).
+- [Decidido] Se usa en computadora, tableta y celular (D-060).
 - Indicadores del día: presentes, en comida, retardos, faltas, salidas faltantes.
-- [Decidido] Diseño fluido y limpio, colores principales rojo y negro (D-050).
-- [Decidido] **Registro manual (D-051):** el administrador puede registrar desde el panel la hora de un guardia; aparece en los reportes con su zona.
+- [Decidido] Diseño fluido y limpio, blanco y grises suaves, modo claro y oscuro (D-050, D-069). Las pantallas del empleado siguen en negro y rojo (D-049).
+- [Decidido] Tablero general y panel del empleado, con su información e historial (D-061).
+- [Decidido] Mensajes de duda o asistencia enviados desde el celular después de la entrada (D-063). Se aclaran llamando desde el número de la empresa (D-073). Sin construir.
+- [Decidido] **Registro manual (D-051):** el administrador puede registrar desde el panel la hora de un guardia; aparece en los reportes con su zona. Pide empleado, puesto, fecha, tipo, hora y motivo, y lleva ubicación en texto (D-067).
 - Correcciones: **nunca se borra el registro original**; la corrección se guarda aparte con autor, fecha y motivo.
 
 ## 7. Reportes
 
 - [Decidido] Formatos: **Excel (.xlsx)** y **PDF**, cifrados con **AES-256** (cifrado nativo de Office y de PDF; se abren con contraseña en Excel/Acrobat).
-- [Decidido] Un archivo **por zona, por empresa y por estado**.
+- [Decidido] Cada reporte es de **una sola empresa**, con su logo (D-079).
+- [Decidido] Un archivo **por zona, por ciudad y por servicio**: diario, semanal, mensual y anual (D-068). Por guardia: entrada, salida, comida sí o no y hora, incidencias con casilla sí o no.
+- [Decidido] La bitácora de administradores no aparece en los reportes de asistencia (D-058). Los reportes se construyen después de la primera etapa del panel (D-059).
 - [Decidido] Reporte **mensual automático** (se genera el día 1 con el mes anterior y queda "Pendiente de validación") + exportación manual.
 - [Decidido] Contraseña **una por mes**, generada por el sistema. Se muestra al administrador para que la guarde en un lugar seguro fuera del sistema.
   - [Propuesta] El sistema **no guarda** la contraseña en texto plano. Si se pierde, los archivos ya exportados no se pueden abrir, pero se pueden volver a generar desde los datos mientras sigan dentro del periodo de conservación.
-- [Decidido] Incluye ubicación de cada registro ([Pendiente] formato exacto).
+- [Decidido] Incluye la ubicación en texto, en un apartado de la plantilla (D-068; D-074; [Pendiente] confirmar que es la dirección del puesto).
 - [Pendiente] Plantilla y logos (los proporciona la empresa).
 
 ### 7.1 Verificación obligatoria antes de exportar [Decidido]
@@ -157,9 +163,9 @@ Aplica a la exportación manual y al reporte automático:
 
 ## 11. Pendientes
 
-1. Retardos→falta, días festivos, vacaciones / incapacidades / permisos.
+1. Retardos→falta, días festivos, turnos y días de descanso distintos del domingo.
 2. Catálogos: estados, empresas / servicios, puestos, empleados.
-3. Definición de "zona".
+3. Datos reales de zonas, ciudades y servicios (estructura provisional en D-057).
 4. PIN (sí / no). Homónimos: solución provisional en D-029, falta la decisión de la empresa.
 5. Plantilla del reporte, logos y formato de la ubicación.
 6. Almacenamiento de reportes (local / nube) y qué pasa al vencer el plazo.

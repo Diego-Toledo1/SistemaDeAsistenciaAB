@@ -1,6 +1,6 @@
 ---
 tipo: pendientes
-actualizado: 2026-11-30
+actualizado: 2026-12-01
 ---
 
 # Pendientes
@@ -15,11 +15,25 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] Dónde vive el servidor WireGuard (2026-11-27: en el VPS, D-018). → [[P-010 Infraestructura y acceso privado]]
 - [ ] ¿Cuántos retardos equivalen a una falta? → [[P-004 Faltas y retardos]]
 - [ ] Días festivos: ¿se trabajan? → [[P-004 Faltas y retardos]]
-- [ ] Vacaciones, incapacidades y permisos: ¿los captura el administrador? → [[P-004 Faltas y retardos]]
+- [x] (2026-12-01, D-064 y D-072) Incapacidades y permisos no se capturan; vacaciones sí. → [[P-004 Faltas y retardos]]
 - [ ] Homónimos: qué hacer si dos empleados tienen el mismo nombre completo (provisional: D-029, desempate por puesto). → [[P-002 Identificación del empleado]]
 - [ ] PIN: sí o no. → [[P-002 Identificación del empleado]]
 - [ ] Catálogos: estados, empresas / servicios, puestos, empleados. → [[P-005 Dashboard del administrador]]
-- [ ] Definición exacta de "zona".
+- [ ] Turnos (noche, 12 o 24 h) y descansos distintos del domingo: el usuario lo deja pendiente. → [[P-004 Faltas y retardos]]
+- [x] (2026-12-01, D-071) Edad: fecha de nacimiento.
+- [ ] Confirmar que "número personal" es el teléfono personal (supuesto del diseño). → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] (2026-12-01, D-072) Vacaciones: se registran y no cuentan como falta. → [[P-004 Faltas y retardos]]
+- [x] (2026-12-01, D-073) Dudas: se llama al empleado, no se responden en el celular. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] Confirmar que la ubicación en texto es la dirección del puesto (D-074). → [[P-012 Ubicación en el reporte]]
+- [x] (2026-12-01, D-075) Zona y ciudad sustituyen a Estado y empresa cliente.
+- [x] (2026-12-01, D-078 a D-080) Tres empresas: lugar compartido, acceso de los administradores y título del celular.
+- [ ] Tres empresas: datos, logos y razón social. Homónimos de distinta empresa en el mismo puesto: hoy se resuelve con "Pide ayuda".
+- [x] (2026-12-01, D-081) Checar en vacaciones: se permite, con incidencia. → [[P-005 Dashboard del administrador]]
+- [ ] Zona: estructura provisional zona, ciudad y servicio (D-057); faltan los datos reales de la empresa y agregar zona y ciudad al modelo, que hoy no existen. Semillas de prueba mientras tanto. → [[P-005 Dashboard del administrador]]
+- [x] (2026-12-01, D-061 a D-070) Panel: respuestas a las anomalías de la propuesta del usuario. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] (2026-12-01, D-068) Contenido de los reportes: el usuario decía "entradas y salidas de los guardias"; confirmar si comida, incidencias y personal de limpieza siguen incluidos. → [[P-006 Exportación cifrada Excel y PDF]]
+- [ ] Foto de empleados: texto del aviso de privacidad (D-077), almacenamiento privado (D-066). Pillow autorizado (D-082). → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] Programar la suspensión y reactivación de celulares (D-076). → [[P-015 Fase 2 celular del puesto]]
 - [ ] Plantilla del reporte, logos y formato de la ubicación. → [[P-006 Exportación cifrada Excel y PDF]], [[P-012 Ubicación en el reporte]]
 - [ ] Almacenamiento de reportes (local / nube) y qué pasa al vencer el plazo. → [[P-009 Conservación de documentos]]
 - [ ] Zona horaria de cada puesto: México tiene varias y los retardos se calculan en la hora local del puesto. Va en los catálogos. → [[P-004 Faltas y retardos]]
@@ -40,7 +54,8 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-11-30, D-048 y D-049) Diseño de las pantallas del empleado aprobado con cambios. → [[P-015 Fase 2 celular del puesto]]
 - [x] (2026-11-30, D-053) Playwright instalado solo para desarrollo.
 - [x] (2026-11-30) Commit de las skills, el manual y el diseño.
-- [ ] Panel del administrador: contenido presentado el 2026-11-30; falta la respuesta del usuario a siete preguntas (D-050, D-056). → [[P-005 Dashboard del administrador]]
+- [x] (2026-12-01, D-083) Diseño del panel aprobado por el usuario. → [[P-005 Dashboard del administrador]]
+- [ ] Panel: programar las partes 1 a 9; cada parte se autoriza. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-11-30) Parte 4 de P-015 terminada, revisada y subida a GitHub. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.
 - [ ] Aviso de privacidad antes de pedir la ubicación a personal real. → [[P-012 Ubicación en el reporte]]

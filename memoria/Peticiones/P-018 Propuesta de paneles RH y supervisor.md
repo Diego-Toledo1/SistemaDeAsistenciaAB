@@ -1,0 +1,92 @@
+---
+tipo: peticion
+id: P-018
+estado: en-desarrollo
+creada: 2026-12-01
+actualizada: 2026-12-01
+aprobado_jefe: false
+---
+
+# P-018: Propuesta de paneles de RH y supervisor
+
+Origen: archivo `dashboard.txt` del usuario, fuera del repositorio. Complementa [[P-005 Dashboard del administrador]]. Nada de esto está decidido hasta que el usuario responda las preguntas.
+
+## Versión vigente (2026-12-01, D-061 a D-082)
+
+- Tres empresas: A&B, Shalom y Zabdi (D-075). La empresa es de la persona; un lugar puede tener dos (D-078). Un reporte por empresa (D-079).
+- Vacaciones en Empleados, obligatorias para que no cuenten como falta (D-072).
+- Sin supervisores. Dos paneles: tablero general y panel del empleado.
+- Zona, ciudad, servicio y puesto. Solo entradas, salidas y comida, además de vacaciones.
+- Botón de duda o asistencia en el celular; los mensajes llegan al panel.
+- Datos, registro manual, reportes y apariencia: D-066 a D-069.
+- Turnos y días de descanso: pendientes.
+
+## Propuesta original del usuario
+
+- **Administración y RH:** indicadores generales, empleados, asistencias, incidencias, horarios y turnos, reportes y estadísticas.
+- **Supervisor:** personal a su cargo, asistencia del equipo, incidencias, reportes de equipo y "Atención inmediata".
+- **Orden:** estructura de RH, empleados, asistencias, incidencias, supervisor, reportes.
+- **Conceptos separados:** asistencia, incidencia, solicitud, autorización.
+- **Apariencia:** bordes suaves, colores adecuados para un panel administrativo, animaciones suaves, pulso al pasar el cursor por botones y gráficas, leve separación entre las piezas de cada gráfica.
+
+## Contraste con el sistema actual
+
+| Elemento | Situación |
+|---|---|
+| Presentes, retardos, faltas, salida faltante, comida, fuera de puesto | `evaluar_dia` ya calcula las incidencias de un día; falta consultarlo para muchos empleados, admitir varias zonas horarias (D-046) y aplicar correcciones |
+| Listado, búsqueda por nombre, puesto, fecha de ingreso, horario, historial | Los datos existen; faltan las pantallas |
+| Catálogo de horarios y asignaciones | Los datos existen; un horario por empleado con vigencia |
+| Registro manual y correcciones | Existe el modelo `Correccion`; ningún proceso lo usa todavía |
+| Departamento, sucursal, supervisor, número de empleado | No existen |
+| Estatus suspendido; faltas justificadas, permisos, incapacidades, vacaciones | No existen; permisos y vacaciones siguen pendientes ([[P-004 Faltas y retardos]]) |
+| Turnos, cambios de turno | Un solo tipo de turno, de día (D-026) |
+| Días de descanso | Globales: domingo. La propuesta sugiere otros por persona |
+| Solicitudes y su autorización | El empleado no tiene cuenta; solo el celular compartido del puesto |
+| Registros duplicados | La base los impide (una checada por tipo y día); solo podrían venir de correcciones |
+| Incidencia pendiente o resuelta | Hoy se calcula cada vez; no se guarda una revisión |
+
+## Anomalías
+
+1. Rol de supervisor: contradice D-058 y la especificación ("por ahora no").
+2. Menciona tres tableros y describe dos.
+3. No incluye comida, registro manual, correcciones, bitácora, celulares, reglas ni catálogos.
+4. Usa departamento y sucursal; el proyecto usa zona, ciudad, servicio y puesto (D-057).
+5. Mezcla ausente, sin registro de entrada y falta: la falta solo existe al cerrar el día.
+6. El porcentaje de asistencia no tiene fórmula.
+7. Solicitudes sin un medio para que el empleado las haga.
+8. Un supervisor que registra y también autoriza una incidencia de su equipo se aprueba a sí mismo.
+9. Reportes diarios, semanales, anuales y por departamento; lo acordado es mensual, por zona, empresa y estado, con verificación y cifrado. No se exporta sin esos controles.
+10. "Información personal" sin límite: el proyecto guarda el mínimo necesario.
+11. El pulso no existe en pantallas táctiles y puede molestar si es continuo.
+12. El rojo de marca se confunde con el rojo de alerta.
+
+## Mejora propuesta por Claude (antes de las respuestas; los colores cambiaron con D-069)
+
+- **Menú:** Inicio, Empleados, Asistencia, Incidencias, Horarios, Catálogos, Celulares, Reglas, Bitácora, Administradores. Reportes al final (D-059).
+- **Inicio:** "Atención inmediata" primero; después indicadores y gráficas. Cada número abre su lista ya filtrada.
+- **Estados del día, excluyentes:** por llegar, presente, en comida, terminó, sin entrada, descanso. Retardo es una marca aparte. Falta solo tras el cierre.
+- **Porcentaje:** quienes checaron entrada entre quienes ya debían haber llegado (hora de entrada más tolerancia), sin contar descansos. En días cerrados, entre todos los que debían trabajar.
+- **Incidencia:** calculada por el sistema; su revisión (revisada, corregida) se guarda aparte, con autor y motivo, sin editar la checada.
+- **Comparaciones:** en pantalla, dentro de Asistencia.
+- **Apariencia:** rojo y negro como marca (D-050), superficies claras, colores de estado propios siempre con texto o ícono. Pulso único y breve al pasar el cursor, al enfocar con teclado o al tocar; desactivado si el dispositivo pide menos movimiento. Gráficas con separación y esquinas redondeadas, sin recursos externos.
+
+## Historial
+
+- **2026-12-01** Petición original: el usuario entrega `dashboard.txt` y pide analizarlo, comprobar que concuerde con lo existente, mejorarlo y preguntar por las anomalías. Sin código todavía (D-056).
+- **2026-12-01** Respuestas del usuario. Cambios: antes supervisor, ahora solo administradores; antes rojo y negro, ahora blanco y grises con modo claro y oscuro; antes reportes por zona, empresa y estado, ahora por zona, ciudad y servicio; se descartan permisos y vacaciones; se agrega el botón de duda. La lista "Contraste" y "Anomalías" refleja la propuesta original.
+- **2026-12-01** Diseño navegable `diseno/panel-administrador.html`, con datos ficticios, por aprobar. Las semillas de la base van con la programación, porque zona y ciudad aún no existen en el modelo.
+- **2026-12-01** Cambio: antes no se capturaban vacaciones, ahora sí; antes una empresa, ahora tres; D-071 a D-077. Se agregan al diseño, junto con el botón "Tengo una duda" en `diseno/pantallas-empleado.html`.
+- **2026-12-01** Cambio: antes una empresa por servicio (supuesto), ahora la empresa va en la persona. D-078 a D-082, aplicadas al diseño.
+- **2026-12-01** El usuario aprueba el diseño y autoriza la parte 1 (D-083).
+
+## Plan de programación
+
+1. Empresas, zonas, ciudades, datos del empleado (sin foto), vacaciones y datos de prueba.
+2. Cálculo del día para todo el personal.
+3. Base del panel.
+4. Inicio, Empleados, panel del empleado y Asistencia.
+5. Registro manual, correcciones, incidencias y vacaciones.
+6. Botón de duda, título por empresa y Mensajes.
+7. Catálogos, celulares, reglas, horarios, bitácora y administradores.
+8. Fotos (Pillow).
+9. Reportes cifrados.
