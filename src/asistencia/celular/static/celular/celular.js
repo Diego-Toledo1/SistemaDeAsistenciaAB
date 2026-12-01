@@ -430,6 +430,10 @@
   });
   window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
 
+  if (navigator.serviceWorker) {
+    // Solo para instalar y para la página "Sin conexión"; si falla, todo lo demás sigue.
+    navigator.serviceWorker.register(vista.dataset.trabajador, { scope: vista.dataset.inicio }).catch(() => {});
+  }
   setInterval(pintarReloj, 1000);
   pintarReloj();
   inicio();

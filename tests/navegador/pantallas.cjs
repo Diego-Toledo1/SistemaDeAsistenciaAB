@@ -189,15 +189,112 @@ async function extras({ p, ok, identificar, pulsar, texto, ctx }) {
   await s.close();
 }
 
+async function instalable({ navegador, ok, estado }) {
+  const ctx = await navegador.newContext({ viewport: { width: 412, height: 820 }, storageState: estado });
+  const p = await ctx.newPage();
+  const raros = [];
+  ctx.on("console", (m) => { if (/Content Security Policy|Permissions[- ]Policy/i.test(m.text())) raros.push(m.text().slice(0, 150)); });
+  await p.goto("http://localhost:8001/celular/");
+  await p.evaluate(() => navigator.serviceWorker.ready);
+  await p.waitForFunction(() => navigator.serviceWorker.controller);
+  const cdp = await ctx.newCDPSession(p);
+  const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
+  const propios = installabilityErrors.map((e) => e.errorId).filter((e) => e !== "in-incognito");
+  ok("instalable " + propios, propios.length === 0);
+  const m = await cdp.send("Page.getAppManifest");
+  ok("manifiesto sin errores", m.errors.length === 0 && m.data.includes("Asistencia A&B"));
+  const guardado = () => p.evaluate(async () => {
+    const r = [];
+    for (const c of await caches.keys()) for (const q of await (await caches.open(c)).keys()) r.push(new URL(q.url).pathname);
+    return r.sort();
+  });
+  const esperado = JSON.stringify(["/celular/no-disponible/", "/celular/sin-conexion/", "/static/celular/celular.css", "/static/celular/sin-conexion.js"]);
+  // Se usa con normalidad y después se mira qué quedó guardado.
+  await p.fill("#campo", "rosa martinez luna");
+  await p.waitForTimeout(850);
+  await p.click(".accion");
+  // "Ya registraste" o el botón siguiente, según cuánto lleve la corrida (D-044).
+  await p.waitForSelector("text=Rosa Martínez Luna").catch(async (e) => {
+    console.error("En pantalla:", (await p.innerText("body")).replace(/\s+/g, " "));
+    throw e;
+  });
+  ok("no guarda nada más", JSON.stringify(await guardado()) === esperado);
+  const total = await p.evaluate(async () => {
+    let t = "";
+    for (const c of await caches.keys()) { const k = await caches.open(c); for (const q of await k.keys()) t += await (await k.match(q)).text(); }
+    return t + JSON.stringify(localStorage) + JSON.stringify(sessionStorage) + (await indexedDB.databases()).length;
+  });
+  ok("sin nombres ni puesto en el celular", !/Rosa|Martínez|Caseta/.test(total));
+
+  await ctx.setOffline(true);
+  await p.reload();
+  ok("abierta sin señal", (await p.innerText("main")).includes("No se puede registrar en este momento"));
+  ok("con su estilo", (await p.evaluate(() => getComputedStyle(document.querySelector(".alerta")).backgroundColor)) === "rgb(255, 196, 0)");
+  await p.screenshot({ path: `${process.env.CAPTURAS}/sin-conexion-pwa.png` });
+  await p.click(".accion");
+  await p.waitForFunction(() => document.querySelector("#estado").textContent.includes("Todavía no"));
+  ok("sin señal sigue avisando", (await p.innerText("main")).includes("Sin conexión"));
+  await ctx.setOffline(false);
+  await p.waitForSelector("#campo", { timeout: 25000 });
+  ok("al volver la señal entra sola", true);
+
+  // La red acepta pero el servidor no contesta bien.
+  for (const estadoHttp of [404, 500, 502, 503, 504]) {
+    await ctx.route("**/celular/", (r) => r.fulfill({ status: estadoHttp, body: "Bad gateway", contentType: "text/html" }));
+    await p.goto("http://localhost:8001/celular/");
+    ok("página de " + estadoHttp, (await p.innerText("body")).includes("El sistema no está disponible"));
+    await p.click(".accion");
+    await p.waitForTimeout(600);
+    ok("sigue sin estar " + estadoHttp, (await p.innerText("#estado")).includes("Todavía no"));
+    await ctx.unroute("**/celular/");
+    await p.click(".accion");
+    await p.waitForSelector("#campo", { timeout: 20000 });
+    ok("sale de " + estadoHttp, true);
+  }
+  // VPN caída: la red acepta y nunca contesta, ni la página ni sus archivos.
+  await ctx.route("**/*", () => {});
+  const antes = Date.now();
+  await p.goto("http://localhost:8001/celular/", { waitUntil: "commit", timeout: 40000 });
+  await p.waitForFunction(() => getComputedStyle(document.querySelector(".alerta")).backgroundColor === "rgb(255, 196, 0)", null, { timeout: 12000 });
+  const tardo = Date.now() - antes;
+  ok("VPN caída: se ve la página en " + tardo + " ms", tardo < 22000 && (await p.innerText("main")).includes("Sin conexión"));
+  // Con el ratón: ``click`` de Playwright espera a que se quite aria-disabled.
+  const caja = await p.locator(".accion").boundingBox();
+  let intentos = 0;
+  const contar = (q) => { if (q.url().endsWith("/celular/")) intentos += 1; };
+  p.on("request", contar);
+  for (let i = 0; i < 10; i += 1) { await p.mouse.click(caja.x + 40, caja.y + 40); await p.waitForTimeout(150); }
+  p.off("request", contar);
+  ok("toques repetidos, a lo más un intento: " + intentos, intentos <= 1);
+  ok("el botón da señal y no se reinicia", (await p.innerText(".accion")) === "Comprobando…");
+  await ctx.unrouteAll();
+  await p.waitForSelector("#campo", { timeout: 45000 });
+  ok("VPN de vuelta: entra sola", true);
+  await p.goto("http://localhost:8001/celular/");
+  ok("el admin queda fuera del alcance", await p.evaluate(async () => new URL((await navigator.serviceWorker.ready).scope).pathname === "/celular/"));
+  ok("sin violaciones " + [...new Set(raros)], raros.length === 0);
+  await ctx.close();
+
+  // Sin service worker (navegador que no lo permite) todo sigue funcionando.
+  const sin = await navegador.newContext({ viewport: { width: 412, height: 820 }, storageState: estado });
+  await sin.addInitScript(() => { Object.defineProperty(navigator, "serviceWorker", { value: undefined }); });
+  const q = await sin.newPage();
+  await q.goto("http://localhost:8001/celular/");
+  ok("sin service worker funciona", await q.locator("#campo").isVisible());
+  await sin.close();
+}
+
 (async () => {
   const navegador = await chromium.launch();
   const ctx = await navegador.newContext({
     viewport: { width: 412, height: 820 }, hasTouch: true, locale: "es-MX", timezoneId: "Asia/Tokyo",
+    serviceWorkers: "block", // se prueba aparte: aquí estorba a las rutas simuladas
     permissions: ["geolocation"], geolocation: { latitude: 19.43, longitude: -99.13 },
   });
   const p = await ctx.newPage();
   const errores = [];
   p.on("pageerror", (e) => errores.push(String(e)));
+  ctx.on("console", (m) => { if (/Content Security Policy|Permissions[- ]Policy/i.test(m.text())) errores.push(m.text().slice(0, 150)); });
   p.on("request", (r) => { if (!r.url().startsWith("http://localhost:8001/")) errores.push("recurso externo " + r.url()); });
   const texto = async () => (await p.locator("#vista").innerText()).replace(/\s+/g, " ");
   ultima = () => `${bien} correctas antes de detenerse; fallos: ${mal.join(" | ")}`;
@@ -381,7 +478,8 @@ async function extras({ p, ok, identificar, pulsar, texto, ctx }) {
   }
   await p.setViewportSize({ width: 412, height: 820 });
   await extras({ p, ok, identificar, pulsar, texto, ctx });
-  ok("sin errores de página " + errores, errores.length === 0);
+  await instalable({ navegador, ok, estado: await ctx.storageState() });
+  ok("sin errores de página " + [...new Set(errores)], errores.length === 0);
   await navegador.close();
   console.log(`${bien} comprobaciones correctas; fallos: ${mal.length}`);
   for (const m of mal) console.log("  FALLO:", m);

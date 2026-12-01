@@ -1,0 +1,14 @@
+{% extends "celular/base.html" %}
+{% load static %}
+{% block cabeza %}<script src="{% static 'celular/sin-conexion.js' %}" defer></script>{% endblock %}
+{% block contenido %}
+<main class="vista corrida">
+  <div class="cuerpo alerta">
+    <h1>{{ titulo }}</h1>
+    <p>No se puede registrar en este momento.</p>
+    <p>{{ consejo }}</p>
+    <p id="estado" role="status"></p>
+  </div>
+  <button class="accion nombre" type="button" data-inicio="{% url 'celular:inicio' %}">Intentar otra vez</button>
+</main>
+{% endblock %}

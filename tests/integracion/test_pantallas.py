@@ -222,7 +222,11 @@ def test_el_token_csrf_de_la_pagina_sirve(
 def test_paginas_sin_codigo_incrustado(cliente: Client, puesto: Puesto) -> None:
     """Listas para una CSP estricta (parte 6) y sin recursos externos."""
     Puesto.objects.filter(pk=puesto.pk).update(nombre="<script>alert(1)</script>")
-    for pagina in (cliente.get("/celular/"), Client().get("/celular/activar/")):
+    for pagina in (
+        cliente.get("/celular/"),
+        Client().get("/celular/activar/"),
+        Client().get("/celular/sin-conexion/"),
+    ):
         html = pagina.content.decode()
         assert pagina.status_code == 200
         assert "<style" not in html and " style=" not in html and " onclick=" not in html

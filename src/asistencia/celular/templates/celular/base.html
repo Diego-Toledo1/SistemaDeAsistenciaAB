@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <meta name="theme-color" content="#141112">
   <title>{% block titulo %}Registro de asistencia y salida{% endblock %}</title>
+  <link rel="manifest" href="{% url 'celular:manifiesto' %}">
+  <link rel="icon" href="{% static 'celular/icono-192.png' %}" sizes="192x192" type="image/png">
   <link rel="stylesheet" href="{% static 'celular/celular.css' %}">
   {% block cabeza %}{% endblock %}
 </head>

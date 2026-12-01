@@ -1,7 +1,7 @@
 ---
 tipo: peticion
 id: P-015
-estado: en-desarrollo
+estado: hecha
 creada: 2026-11-27
 actualizada: 2026-11-30
 aprobado_jefe: false
@@ -51,15 +51,15 @@ Avance: casilla marcada, hecho; casilla vacía, pendiente.
 - [x] Diseño técnico: una página + `fetch` a `/celular/api/identificar/` y `/celular/api/checar/`. Entre pantalla 1 y 2 viaja una "ficha" firmada (celular + empleado, vence en 2 min), para que la ruta de checar no sirva para adivinar nombres. CSRF por cabecera (token en una etiqueta meta).
 
 **5. PWA**
-- [ ] `manifest.webmanifest`, íconos y service worker mínimo bajo `/celular/` (no guarda checadas; solo una página de "Sin conexión" si se abre sin internet).
+- [x] `manifest.webmanifest`, íconos y service worker mínimo bajo `/celular/` (no guarda checadas; solo una página de "Sin conexión" si se abre sin internet).
 
 **6. Seguridad y pruebas**
-- [ ] CSRF, `Cache-Control: no-store`, CSP estricta en las pantallas del celular, `Permissions-Policy` (solo geolocalización).
-- [ ] Pruebas de integración: activación (vencido, usado, incorrecto, revocado), checadas (secuencia, idempotencia, homónimos, otro puesto, límite, hora del servidor), acceso sin activar.
-- [ ] Pruebas de vistas con el cliente de Django; ruff, mypy, `pip-audit`, `check --deploy`.
+- [x] CSRF, `Cache-Control: no-store`, CSP estricta en las pantallas del celular, `Permissions-Policy` (solo geolocalización).
+- [x] Pruebas de integración: activación (vencido, usado, incorrecto, revocado), checadas (secuencia, idempotencia, homónimos, otro puesto, límite, hora del servidor), acceso sin activar.
+- [x] Pruebas de vistas con el cliente de Django; ruff, mypy, `pip-audit`, `check --deploy`.
 
 **7. Al terminar**
-- [ ] `README.md`, `ESPECIFICACION.md` y memoria.
+- [x] `README.md`, `ESPECIFICACION.md` y memoria.
 
 **Riesgos conocidos**
 - Sin HTTPS no funcionan la cookie `Secure` ni el service worker en el celular; en desarrollo se usa `localhost`. La prueba real en un celular espera al dominio y certificado (P-010).
@@ -84,3 +84,5 @@ Relacionadas: [[P-001 Registro de entrada, comida y salida]], [[P-002 Identifica
 - **2026-11-30** Parte 4 (pantallas del empleado) programada; las cifras de esta línea son de antes de la revisión. Archivos: `celular/api.py`, `urls.py`, `views.py`, `forms.py`, plantillas, `static/celular/celular.css` y `celular.js`; pruebas `tests/integracion/test_pantallas.py` y `tests/navegador/` (`correr.sh`, `sembrar.py`, `pantallas.cjs`). Pytest: 438 passed in 14.08s. Navegador: 101 comprobaciones, 0 fallos, en una base temporal que se borra sola. ruff y mypy sin errores.
 - **2026-11-30** Revisión independiente de la parte 4, en dos vueltas: la primera encontró tres impedimentos (un doble toque podía registrar sin ver el nombre; otra persona podía registrar a la anterior tras "Sin conexión"; bucle de recargas a las 6 h), todos corregidos y verificados. Reglas resultantes: cada pantalla ignora toques durante 800 ms; tras dos "Comprobar" fallidos aparece "Salir sin confirmar", que no niega el registro. Limitación aceptada: si Android cierra la aplicación antes de confirmar una checada y pasan más de 5 min, al escribir el nombre se ofrece el botón siguiente sin indicar si la anterior quedó.
 - **2026-11-30** Verificación final de la parte 4: sin impedimentos. Última corrida: pytest 438/438 y navegador 237 comprobaciones, 0 fallos. Observaciones aceptadas, de severidad baja: un atraso del reloj del celular de 2 s o más puede cerrar una pantalla antes de tiempo; la activación se rehabilita a los 20 s aunque el envío siga en curso. El usuario autorizó el commit y las partes 5 a 7.
+- **2026-11-30** Implementadas las partes 5 (manifiesto, ícono provisional, service worker que solo guarda la página "Sin conexión"), 6 (CSP estricta, Permissions-Policy y pruebas) y 7 (README y especificación). Sin commit, en revisión independiente.
+- **2026-11-30** Revisión independiente de las partes 5 a 7, en dos vueltas. Impedimento corregido y verificado: con la VPN caída la página "Sin conexión" quedaba en blanco. Se agregó la página "El sistema no está disponible". Aceptado: en el peor caso (servidor colgado y después lento) volver puede tardar cerca de 50 s. Fase 2 completa en desarrollo; sin probar en un celular real.

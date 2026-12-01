@@ -45,6 +45,9 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.
 - [ ] Aviso de privacidad antes de pedir la ubicación a personal real. → [[P-012 Ubicación en el reporte]]
 - [ ] Probar en un celular real con personas mayores la espera de 800 ms y la salida tras dos "Comprobar" fallidos. → [[P-015 Fase 2 celular del puesto]]
+- [ ] PWA en un Android real con HTTPS: instalación, permiso de ubicación, VPN cortada. Chrome puede generar la app instalada en servidores de Google con el nombre, los íconos y el dominio (sin datos de empleados): comprobarlo. → [[P-010 Infraestructura y acceso privado]]
+- [ ] CSP del admin de Django, con el panel. → [[P-005 Dashboard del administrador]]
+- [ ] Prueba de navegador: el paso posterior a instalar (pantalla de "Ya registraste") falló una vez por tiempo el 2026-11-30 y no se reprodujo (60 repeticiones y 3 corridas completas correctas). Causa no demostrada; si reaparece, la prueba imprime la pantalla.
 - [ ] Aprobación del jefe de todo lo anterior.
 
 ## Tareas técnicas
@@ -58,7 +61,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Fase 2: plan aprobado (2026-11-27) ; partes 1 (dominio) y 2 (celulares y acceso de administradores, 2026-11-30) hechas; faltan las partes 3 a 7. → [[P-015 Fase 2 celular del puesto]]
 - [x] Repositorio remoto privado en GitHub (2026-11-27, `Diego-Toledo1/SistemaDeAsistenciaAB`).
 - [x] (2026-11-30) Commit de la parte 2 y subida a GitHub.
-- [ ] Deshabilitar el botón al enviar un formulario (activación y segundo factor): el doble envío gasta códigos o intentos. Parte 4.
+- [ ] Deshabilitar el botón al enviar en el segundo factor del admin (en la activación ya se hizo). Va con el panel.
 - [x] (2026-11-30) P-016 implementada, revisada dos veces y subida a GitHub. → [[P-016 Alta y contraseña de administradores]]
 - [ ] Cifrar en la base la clave de la app del segundo factor (hoy en claro; limitación conocida).
 - [x] (2026-11-30, D-033) Límite de intentos en el inicio de sesión del admin de Django.

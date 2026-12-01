@@ -60,6 +60,23 @@ def renovar_cookie(request: HttpRequest, respuesta: HttpResponse) -> None:
     poner_cookie(respuesta, request.COOKIES[COOKIE_CELULAR])
 
 
+# Nada incrustado ni de otros sitios. De los permisos se permite la ubicación y se
+# niegan los demás que esta página podría pedir (no es una lista exhaustiva).
+_CABECERAS = {
+    "Content-Security-Policy": (
+        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
+        "connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; "
+        "base-uri 'none'; frame-ancestors 'none'"
+    ),
+    "Permissions-Policy": (
+        "geolocation=(self), accelerometer=(), camera=(), display-capture=(), "
+        "clipboard-read=(), gyroscope=(), hid=(), idle-detection=(), magnetometer=(), "
+        "microphone=(), midi=(), payment=(), publickey-credentials-get=(), "
+        "screen-wake-lock=(), serial=(), usb=()"
+    ),
+}
+
+
 def _es_del_celular(request: HttpRequest) -> bool:
     ruta = request.resolver_match
     return ruta is not None and ruta.namespaces[:1] == ["celular"]
@@ -71,8 +88,11 @@ class CelularMiddleware:
 
     def __call__(self, request: HttpRequest) -> HttpResponseBase:
         respuesta = self.get_response(request)
-        if _es_del_celular(request):
+        # También en un 404 bajo /celular/, que no llega a resolver ninguna ruta.
+        if _es_del_celular(request) or request.path_info.startswith(_RUTA_COOKIE):
             add_never_cache_headers(respuesta)
+            for nombre, valor in _CABECERAS.items():
+                respuesta[nombre] = valor
         return respuesta
 
     def process_view(

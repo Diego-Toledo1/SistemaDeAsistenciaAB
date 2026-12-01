@@ -74,12 +74,12 @@ Un agente revisor, en solo lectura y a petición del usuario, examinó el códig
 
 ## Dónde se quedó
 
-- En GitHub: partes 1 a 4 de la Fase 2, P-016, diseño y skills.
+- Fase 2 completa, revisada y en GitHub.
 
 ## Qué faltó
 
-- Partes 5 a 7 de P-015. Sin probar en un celular real.
+- Probar en un Android real con HTTPS; despliegue.
 
 ## Próxima sesión
 
-Seguir los pasos de [[Estado actual]].
+Definir el panel del administrador con el usuario, sin escribir código (D-056).

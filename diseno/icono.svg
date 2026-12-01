@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Ícono provisional (D-055). Todo cabe en el círculo seguro del 80 %. -->
+  <rect width="512" height="512" fill="#141112"/>
+  <circle cx="256" cy="256" r="172" fill="#b1101b"/>
+  <circle cx="256" cy="256" r="172" fill="none" stroke="#ffffff" stroke-width="20"/>
+  <path d="M256 152v104l74 48" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

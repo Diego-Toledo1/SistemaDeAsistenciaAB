@@ -1,6 +1,6 @@
 # Registro de asistencia para personal de A&B Servicios de Seguridad Privada y Limpieza
 
-Documento vivo de especificación. Estado: **borrador v0.5 (2026-11-27)**. Historial de cambios: `memoria/Decisiones.md`.
+Documento vivo de especificación. Estado: **borrador v0.6 (2026-11-30)**. Historial de cambios: `memoria/Decisiones.md`.
 Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 
 > **Importante:** el proyecto está en cambio constante. **Nada es oficial hasta que lo apruebe el jefe de la empresa.** "Decidido" significa acordado para avanzar, no aprobado. El diseño debe permitir cambiar reglas sin rehacer el sistema.
@@ -33,7 +33,7 @@ Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 - [Decidido] **Sin conexión no se registra** (D-030): mensaje grande "Sin conexión, no se registró, intenta otra vez". Si la señal se corta después de enviar, dice "No pudimos confirmar tu registro" y permite comprobarlo sin duplicar (D-048). Tras dos comprobaciones fallidas ofrece "Salir sin confirmar" (D-054).
 - [Decidido] Apariencia (D-049): negro y rojo, título "Registro de asistencia y salida - Servicios de Seguridad Privada y Limpieza", hora con a.m. y p.m.
 - [Decidido] La búsqueda con sugerencias (filtro mientras escribes) es **solo para el panel administrativo**.
-- La app se instala como ícono en la pantalla de inicio (PWA) y abre directo.
+- [Decidido] La app se instala como ícono en Android (PWA), con el nombre "Asistencia A&B" y un ícono provisional, y abre directo (D-055). Si se abre sin señal muestra una página "Sin conexión", y si el servidor falla, "El sistema no está disponible"; el celular no guarda nombres ni checadas.
 - La hora de cada registro la pone **el servidor**, nunca el celular.
 
 ## 3. Jornada y botones
@@ -153,7 +153,7 @@ Aplica a la exportación manual y al reporte automático:
 - [Propuesta] El **Dell PowerEdge** de la oficina (32 GB RAM, 2 TB) se reutiliza como **destino de respaldos**: cada noche descarga por la VPN una copia de la base de datos y de los reportes.
 - Además, en el propio sistema: cada celular se **activa** una vez con un código del administrador (por ahora desde el admin de Django, D-031; un solo uso, vence a los 15 min configurables) y se puede revocar; los administradores entran con usuario, contraseña y segundo factor obligatorio (app de códigos de 6 dígitos, con códigos de respaldo de un solo uso; D-034, D-035). Hay límite de intentos al activar y al entrar (D-032, D-033), con un tope diario para la app del segundo factor (D-040). Las cuentas se crean desde el servidor con una contraseña temporal por persona, de un solo acceso y con vencimiento de 24 h; en el primer acceso es obligatorio poner una propia de 10 caracteres o más (D-041; plazos y mínimo configurables). Si un puesto se desactiva, sus celulares dejan de entrar (D-036).
 - [Propuesta] UPS (no-break) y respaldos automáticos diarios **fuera del servidor**.
-- [Propuesta] Stack: Django 5.2 LTS + PostgreSQL 17 + PWA. Fase 1 implementada: modelos, reglas configurables y lógica de dominio (ver `README.md`).
+- [Propuesta] Stack: Django 5.2 LTS + PostgreSQL 17 + PWA. Fases 1 y 2 implementadas en desarrollo, sin desplegar (ver `README.md`).
 
 ## 11. Pendientes
 

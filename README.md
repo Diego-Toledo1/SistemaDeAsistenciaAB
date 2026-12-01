@@ -2,18 +2,23 @@
 
 Sistema de asistencia para guardias y personal de limpieza. Especificación: `ESPECIFICACION.md`. Memoria del proyecto (Obsidian): `memoria/`.
 
-Estado: **Fase 2** en desarrollo. Hay activación de celulares (`/celular/activar/`) y códigos y revocación en el admin de Django (`DJANGO_ADMIN_RUTA`); faltan las checadas y las pantallas del empleado.
+Estado: **Fase 2** (celular del puesto) completa en desarrollo, sin desplegar: activación de celulares, checadas, pantallas del empleado, instalación como aplicación y acceso de administradores con segundo factor. El panel del administrador es la siguiente fase. Solo datos inventados mientras esté en desarrollo (D-052).
 
 ## Estructura
 
 ```
 src/config/                 configuración de Django (base, dev, test)
 src/asistencia/dominio/     reglas de negocio en Python puro (sin BD ni HTTP)
-src/asistencia/comun/       tablas de solo inserción (Django + trigger + permisos)
-src/asistencia/<app>/       modelos: catalogos, personal, dispositivos, registros,
-                            configuracion, auditoria
+src/asistencia/comun/       tablas de solo inserción e IP del cliente
+src/asistencia/celular/     pantallas del empleado, rutas JSON y PWA
+src/asistencia/dispositivos/  códigos de activación y celulares (servicios y admin)
+src/asistencia/registros/   checadas y correcciones (modelos y servicios)
+src/asistencia/seguridad/   límites de intentos, segundo factor y cuentas
+src/asistencia/<app>/       catalogos, personal, configuracion, auditoria
 tests/dominio/              pruebas unitarias (no requieren base de datos)
 tests/integracion/          pruebas con PostgreSQL (dentro de Docker)
+tests/navegador/            flujo del empleado en Chromium (Playwright)
+diseno/                     diseño aprobado de las pantallas e ícono provisional
 docker/postgres/init/       crea el rol dueño y el rol de la app
 ```
 
@@ -70,6 +75,25 @@ tests/navegador/correr.sh
 - Checadas, correcciones, configuración y bitácora son **de solo inserción**: Django lo impide, un trigger de PostgreSQL lo impide y el rol de la app no tiene `UPDATE`/`DELETE`.
 - La hora de la checada la pone el servidor. Los cálculos se hacen en la zona horaria del puesto.
 - Las pruebas de integración usan transacciones; no uses `transaction=True` en pytest-django: el `TRUNCATE` del reinicio choca con los triggers.
+
+## Preparar un celular
+
+1. Generar el código del puesto en el admin de Django (Códigos de activación, agregar). Se muestra una sola vez y vence a los 15 min.
+2. En el celular (Android, conectado a la VPN), abrir `/celular/` en Chrome y escribir el código.
+3. En el menú de Chrome, "Instalar app". Queda como "Asistencia A&B".
+4. Aceptar el permiso de ubicación, si se va a usar (requiere antes el aviso de privacidad).
+5. Comprobar: con el celular en modo avión, abrir el ícono debe mostrar "Sin conexión". Si sale el error de Chrome, el trabajador (`sw.js`) no se instaló: revisar que carguen los archivos estáticos.
+
+La instalación exige HTTPS con certificado válido; en desarrollo se prueba en `localhost`. Borrar los datos de Chrome quita la activación. El celular solo guarda las páginas "Sin conexión" y "No disponible", su estilo y su script: nunca nombres ni checadas.
+
+Para retirar el trabajador en el futuro no basta con borrar `sw.js`: los celulares conservan el anterior. Hay que publicar en esa misma ruta uno que borre sus cachés y llame a `self.registration.unregister()`.
+
+## Seguridad de las pantallas del celular
+
+- Toda ruta de `/celular/` exige un celular activado, salvo las marcadas con `@sin_celular` (activar, manifiesto, `sw.js` y las páginas sin conexión y no disponible, que no llevan datos).
+- Cabeceras: CSP estricta sin código incrustado ni recursos externos, `Permissions-Policy` (permite la ubicación y niega los demás permisos de una lista), `no-store`, `nosniff` y `DENY`.
+- Ninguna ruta GET de `/celular/` debe tener efectos: el trabajador hace que una navegación desde otro sitio lleve la cookie aunque sea `SameSite=Strict`.
+- La CSP no cubre todavía el admin de Django; se define con el panel.
 
 ## Crear un administrador
 
