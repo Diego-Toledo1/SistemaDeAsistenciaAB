@@ -74,8 +74,21 @@ Cada empleado tiene un **horario asignado** (hora de entrada y días de trabajo)
 - **Salida faltante:** entrada sin salida al cierre → incidencia para revisión.
 - [Pendiente] ¿Cuántos retardos equivalen a una falta, si aplica?
 - [Pendiente] Días festivos oficiales: ¿se trabajan o cuentan como descanso?
-- [Decidido] El administrador registra las vacaciones (primer y último día) y esos días no cuentan como falta (D-072). Si alguien checa en vacaciones, se registra y queda como incidencia (D-081). No se capturan incapacidades ni permisos (D-064). El registro y la cancelación están construidos, sin pantalla; aún no cambian el cálculo de faltas. Para mover la fecha de ingreso o de baja, antes hay que cancelar las vacaciones que queden fuera.
+- [Decidido] El administrador registra las vacaciones (primer y último día) y esos días no cuentan como falta (D-072). Si alguien checa en vacaciones, se registra y queda como incidencia (D-081). No se capturan incapacidades ni permisos (D-064). El registro y la cancelación están construidos, sin pantalla; cambian el cálculo según 4.1. Para mover la fecha de ingreso o de baja, antes hay que cancelar las vacaciones que queden fuera.
 - Tolerancia, días laborales y festivos quedan **configurables** desde el panel (no fijos en el código).
+
+### 4.1 Cálculo del día [Decidido, parte 2 del panel]
+
+- El día, su cierre y la hora de entrada esperada se cuentan en la zona horaria del puesto del empleado; cada checada se lee en la zona del celular donde se registró (D-046). Una entrada en otro huso se mide como la vio la persona.
+- Se aplican las correcciones sin tocar el original: ajustar cambia la hora, anular quita, agregar pone una checada (registro manual). Si en un día quedan dos del mismo tipo y una es agregada, vale la más reciente (contando la hora en que se registró, ajustó o agregó) y el día se marca "checada sustituida". Si las dos son originales, el día sale con error para que el administrador lo resuelva.
+- Vacaciones: sin falta ni retardo; si checa, incidencia "checó en vacaciones" (D-072, D-081).
+- Datos raros no detienen el cálculo: una secuencia con huecos o horas desordenadas (reloj atrasado) se marcan como anomalía para revisión.
+- Estado del momento, uno por persona: por llegar, sin entrada, presente, en comida, terminó, falta, salida faltante, descanso, vacaciones.
+- Porcentaje de asistencia: quienes checaron entrada entre quienes ya debían llegar (hora de entrada más tolerancia, o día cerrado); no cuentan descansos ni vacaciones.
+- Una persona sin entrada es falta aunque tenga otras checadas; checadas antes del alta o después de la baja no son falta ni retardo, solo anomalía.
+- Si alguien checa en un huso más al oeste que su puesto, su día cierra a la medianoche de su puesto: puede verse "salida faltante" unas horas antes de que marque su salida.
+- Cualquier caso marcado se corrige desde el panel con una corrección auditada (D-088).
+- Solo turnos de día (D-026, D-087). La zona del día es la del puesto actual del empleado: si cambia de puesto a otro huso, sus días anteriores se recalculan con el nuevo.
 
 ## 5. Organización
 

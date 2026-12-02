@@ -1,0 +1,96 @@
+"""Hora vigente de cada checada después de las correcciones.
+
+El registro original nunca cambia: las correcciones se guardan aparte y aquí
+se aplican, en el orden en que se hicieron, para obtener lo que vale hoy.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
+from datetime import date, datetime
+from enum import StrEnum
+from zoneinfo import ZoneInfo
+
+from asistencia.dominio.evaluacion import Checada
+from asistencia.dominio.jornada import TipoChecada
+from asistencia.dominio.tiempo import fecha_local
+
+
+class AccionCorreccion(StrEnum):
+    AJUSTAR_HORA = "AJUSTAR_HORA"
+    AGREGAR = "AGREGAR"
+    ANULAR = "ANULAR"
+
+
+@dataclass(frozen=True, slots=True)
+class ChecadaOriginal:
+    id: str
+    tipo: TipoChecada
+    instante: datetime
+    zona: ZoneInfo
+    fuera_de_puesto: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class CorreccionDato:
+    accion: AccionCorreccion
+    creada_en: datetime
+    checada_id: str | None = None
+    tipo: TipoChecada | None = None
+    instante: datetime | None = None
+
+
+def aplicar_correcciones(
+    originales: Iterable[ChecadaOriginal],
+    correcciones: Iterable[CorreccionDato],
+    zona_agregadas: ZoneInfo,
+) -> dict[date, list[Checada]]:
+    """Checadas vigentes de un empleado, agrupadas por su día local.
+
+    Las correcciones se aplican en el orden en que se hicieron:
+
+    - Ajustar cambia la hora de una checada.
+    - Anular la quita; una checada anulada ya no se ajusta.
+    - Agregar pone una checada en la zona del puesto del empleado.
+    - Si en un día quedan varias del mismo tipo y alguna es agregada, vale la
+      más reciente en una sola escala de tiempo: una original cuenta desde que
+      se registró o desde su último ajuste; una agregada, desde que se agregó.
+      La que queda lleva ``sustituyo_otra`` para que el día salga marcado: no
+      se oculta nada en silencio (D-088).
+    - Si todas son originales (p. ej. un ajuste movió una checada a un día que
+      ya tenía una de ese tipo), se dejan todas: el cálculo lo reporta como
+      error para que un administrador lo resuelva.
+    - Una corrección que apunta a una checada que no se pasó se ignora.
+    """
+    # clave -> (checada vigente, momento de su último cambio, ¿es agregada?)
+    vigentes: dict[str, tuple[Checada, datetime, bool]] = {
+        o.id: (Checada(o.tipo, o.instante, o.fuera_de_puesto, o.zona), o.instante, False)
+        for o in originales
+    }
+    for n, c in enumerate(sorted(correcciones, key=lambda c: c.creada_en)):
+        if c.accion is AccionCorreccion.ANULAR and c.checada_id in vigentes:
+            del vigentes[c.checada_id]
+        elif c.accion is AccionCorreccion.AJUSTAR_HORA and c.checada_id in vigentes:
+            if c.instante is not None:
+                previa, _, agregada = vigentes[c.checada_id]
+                ajustada = replace(previa, instante=c.instante, corregida=True)
+                vigentes[c.checada_id] = (ajustada, c.creada_en, agregada)
+        elif c.accion is AccionCorreccion.AGREGAR and c.tipo is not None and c.instante:
+            nueva = Checada(c.tipo, c.instante, zona=zona_agregadas, corregida=True)
+            vigentes[f"agregada-{n}"] = (nueva, c.creada_en, True)
+    grupos: dict[tuple[date, TipoChecada], list[tuple[Checada, datetime, bool]]] = {}
+    for item in vigentes.values():
+        grupos.setdefault((_dia(item[0], zona_agregadas), item[0].tipo), []).append(item)
+    por_dia: dict[date, list[Checada]] = {}
+    for (dia, _), items in grupos.items():
+        checadas = [checada for checada, _, _ in items]
+        if len(items) > 1 and any(agregada for _, _, agregada in items):
+            ganadora = max(items, key=lambda i: i[1])[0]
+            checadas = [replace(ganadora, sustituyo_otra=True)]
+        por_dia.setdefault(dia, []).extend(checadas)
+    return por_dia
+
+
+def _dia(c: Checada, zona: ZoneInfo) -> date:
+    return fecha_local(c.instante, c.zona or zona)

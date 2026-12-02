@@ -78,6 +78,11 @@ Origen: archivo `dashboard.txt` del usuario, fuera del repositorio. Complementa 
 - **2026-12-01** Cambio: antes no se capturaban vacaciones, ahora sí; antes una empresa, ahora tres; D-071 a D-077. Se agregan al diseño, junto con el botón "Tengo una duda" en `diseno/pantallas-empleado.html`.
 - **2026-12-01** Cambio: antes una empresa por servicio (supuesto), ahora la empresa va en la persona. D-078 a D-082, aplicadas al diseño.
 - **2026-12-01** El usuario aprueba el diseño y autoriza la parte 1 (D-083).
+- **2026-12-02** El usuario pide que todos los casos aislados del cálculo se puedan corregir desde el panel (D-088).
+
+## Requisito transversal (D-088)
+
+Cada caso aislado que el cálculo marque debe poder resolverlo el administrador desde el panel, con corrección auditada.
 
 ## Plan de programación
 

@@ -21,10 +21,10 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Catálogos: estados, empresas / servicios, puestos, empleados. → [[P-005 Dashboard del administrador]]
 - [ ] Turnos (noche, 12 o 24 h) y descansos distintos del domingo: el usuario lo deja pendiente. → [[P-004 Faltas y retardos]]
 - [x] (2026-12-01, D-071) Edad: fecha de nacimiento.
-- [ ] Confirmar que "número personal" es el teléfono personal (supuesto del diseño). → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] (2026-12-02, D-086) Número personal = teléfono personal. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-12-01, D-072) Vacaciones: se registran y no cuentan como falta. → [[P-004 Faltas y retardos]]
 - [x] (2026-12-01, D-073) Dudas: se llama al empleado, no se responden en el celular. → [[P-018 Propuesta de paneles RH y supervisor]]
-- [ ] Confirmar que la ubicación en texto es la dirección del puesto (D-074). → [[P-012 Ubicación en el reporte]]
+- [x] (2026-12-02, D-086) Ubicación en texto = dirección del puesto. → [[P-012 Ubicación en el reporte]]
 - [x] (2026-12-01, D-075) Zona y ciudad sustituyen a Estado y empresa cliente.
 - [x] (2026-12-01, D-078 a D-080) Tres empresas: lugar compartido, acceso de los administradores y título del celular.
 - [ ] Tres empresas: datos, logos y razón social. Homónimos de distinta empresa en el mismo puesto: hoy se resuelve con "Pide ayuda".
@@ -50,14 +50,18 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-11-30, D-044) Tiempo mínimo entre checadas del mismo empleado: hoy no hay; una respuesta perdida puede llevar a una salida a comer falsa. → [[P-001 Registro de entrada, comida y salida]]
 - [x] (2026-11-30, D-045) Homónimo de visita: en el celular de otro puesto donde hay otra persona con su mismo nombre, se registra a nombre de ella (cruce de D-028 y D-029). → [[P-002 Identificación del empleado]]
 - [x] (2026-11-30, D-046) Guardar la zona horaria en cada checada: la zona del puesto es editable y la evaluación del día espera una sola zona. → [[P-004 Faltas y retardos]]
-- [ ] Reportes: `evaluar_dia` recibe una sola zona y falla si el empleado checó en un puesto de otra zona; usar la zona guardada en cada checada (D-046). También falla si el reloj se atrasó entre dos checadas (orden invertido): el reporte debe marcar ese día como anomalía, no detenerse. → [[P-004 Faltas y retardos]]
+- [x] (2026-12-02, parte 2) Cálculo con la zona de cada checada; reloj atrasado y huecos se marcan como anomalía sin detenerse.
+- [ ] (D-088) Historial de puesto del empleado, editable desde el panel: hoy un cambio de puesto a otro huso recalcula sus días anteriores con la zona nueva. → [[P-004 Faltas y retardos]]
+- [ ] (D-088) Ajustar y anular un registro manual desde el panel: el modelo `Correccion` hoy solo apunta a checadas originales; hay que permitir que apunte a una corrección (parte 5).
+- [ ] (D-088) En el panel, cada anomalía y cada día con error (sin horario, sin reglas) lleva su acción para resolverlo (partes 4, 5 y 7). → [[P-004 Faltas y retardos]]
 - [x] (2026-11-30, D-048 y D-049) Diseño de las pantallas del empleado aprobado con cambios. → [[P-015 Fase 2 celular del puesto]]
 - [x] (2026-11-30, D-053) Playwright instalado solo para desarrollo.
 - [x] (2026-11-30) Commit de las skills, el manual y el diseño.
 - [x] (2026-12-01, D-083) Diseño del panel aprobado por el usuario. → [[P-005 Dashboard del administrador]]
-- [ ] Cambio de empresa de una persona: hoy se puede editar y los días pasados quedarían en la empresa nueva. Decidir si es baja y alta, o si se guarda historial. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] (2026-12-02, D-086) Cambio de empresa = baja y alta nueva. Falta impedir en la pantalla que se edite la empresa de alguien con checadas (parte 5). → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-12-02) Panel, parte 1 subida a GitHub.
-- [ ] Panel: programar las partes 2 a 9; cada parte se autoriza. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] (2026-12-02) Panel, parte 2 subida a GitHub.
+- [ ] Panel: programar las partes 3 a 9; cada parte se autoriza. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-11-30) Parte 4 de P-015 terminada, revisada y subida a GitHub. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.
 - [ ] Aviso de privacidad antes de pedir la ubicación a personal real. → [[P-012 Ubicación en el reporte]]

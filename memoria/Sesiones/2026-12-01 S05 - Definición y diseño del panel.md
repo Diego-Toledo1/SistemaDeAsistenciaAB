@@ -37,7 +37,12 @@ donde: Claude Code (terminal)
 
 ## Dónde se quedó
 
-- Parte 1 revisada, corregida y subida a GitHub (2026-12-02).
+- Parte 1 revisada, corregida y subida a GitHub (`56b0823`, 2026-12-02).
+- Parte 2 programada, revisada dos veces y subida a GitHub (2026-12-02): cálculo del día para todo el personal.
+- Parte 2, revisión independiente: 2 altas (una corrección en conflicto detenía el cálculo de todos; el mismo día cambiaba según el rango consultado), 3 medias (estados contradictorios con vacaciones o salida sin entrada; falta y retardo fuera del periodo laboral; un ajuste posterior a un registro manual se ignoraba) y 6 bajas. Corregidas, cada una con prueba que falla sin la corrección.
+- Parte 2, segunda revisión independiente (pedida por el usuario): las 11 correcciones confirmadas; 1 media (una checada original podía quedar oculta sin aviso al chocar con un registro manual) y 4 bajas (consulta sin índice, día fuera del periodo pedía horario, se perdía "fuera de puesto", corrección con empleado equivocado). Corregidas, cada una con prueba que falla sin la corrección.
+- Parte 2 final: pytest 580/580; navegador 267; ruff y mypy sin errores; 1,000 empleados con 90 días de historial: día 0.17 s, mes 2.36 s.
+- Parte 2 tras la primera corrección: pytest 572/572; navegador 267; ruff y mypy sin errores; 1,000 empleados: día 0.16 s y mes 2.18 s, sin errores.
 
 ## Qué faltó
 

@@ -103,3 +103,9 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
 - **D-083** El usuario aprueba el diseño del panel y del botón de duda, incluido el título del celular, y autoriza programar la parte 1 (empresas, zonas, ciudades, datos del empleado sin foto, vacaciones y datos de prueba). Sin aprobación del jefe todavía. → [[P-018 Propuesta de paneles RH y supervisor]]
 - **D-084** `manage.py` usa por omisión la configuración de producción (antes, la de desarrollo); Docker Compose sigue pasando la de desarrollo. Los datos inventados exigen además modo de desarrollo. Motivo: hallazgo alto de la revisión independiente. → [[P-018 Propuesta de paneles RH y supervisor]]
 - **D-085** Registrar vacaciones sobre días con checadas se permite, por D-081 (Claude había agregado un rechazo no pedido; se quitó). Mover el ingreso o la baja exige cancelar antes las vacaciones que queden fuera. → [[P-004 Faltas y retardos]]
+
+## 2026-12-02
+
+- **D-086** El usuario confirma ("si es así", interpretado por Claude): el número personal es el teléfono personal; la ubicación en texto es la dirección del puesto; el cambio de empresa se trata como baja y alta nueva. → [[P-018 Propuesta de paneles RH y supervisor]]
+- **D-087** La parte 2 sigue con solo turnos de día (D-026) porque los turnos de noche o de 24 h siguen sin respuesta; el cálculo queda preparado para ampliarlo. → [[P-004 Faltas y retardos]]
+- **D-088** Todo caso aislado debe poder resolverlo el administrador desde el panel: anomalías (secuencia con huecos, horas desordenadas), checadas en vacaciones, días sin horario o sin reglas, ajustar o anular un registro manual, y el puesto (con su zona horaria) que vale para días pasados. Siempre como corrección auditada, sin borrar ni editar el original (CLAUDE.md). Requisito del usuario. → [[P-018 Propuesta de paneles RH y supervisor]], [[P-017 Registro manual desde el panel]]

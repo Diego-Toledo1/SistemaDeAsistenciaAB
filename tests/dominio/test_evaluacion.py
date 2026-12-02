@@ -9,15 +9,20 @@ import pytest
 from asistencia.dominio.evaluacion import (
     Checada,
     ChecadaFueraDeDia,
+    ChecadaRepetida,
+    EstadoMomento,
     Horario,
     HorarioInvalido,
     Incidencia,
+    ResultadoDia,
     SituacionDia,
+    estado_momento,
     evaluar_comida,
     evaluar_dia,
     evaluar_entrada,
+    porcentaje_asistencia,
 )
-from asistencia.dominio.jornada import SecuenciaInvalida, TipoChecada
+from asistencia.dominio.jornada import TipoChecada
 from asistencia.dominio.reglas import ReglasAsistencia, ReglasInvalidas
 from asistencia.dominio.tiempo import InstanteSinZona
 from tests.dominio.conftest import CANCUN, CDMX, TIJUANA
@@ -28,6 +33,7 @@ E, SC, RC, S = (
     TipoChecada.REGRESO_COMIDA,
     TipoChecada.SALIDA,
 )
+SECUENCIA_DIA = (E, SC, RC, S)
 LUNES = date(2026, 11, 23)
 DOMINGO = date(2026, 11, 29)
 ALTA = date(2026, 1, 1)
@@ -254,18 +260,23 @@ def test_antes_del_alta_y_despues_de_la_baja(reglas: ReglasAsistencia, horario_7
     assert dia_baja.incidencias == {Incidencia.FALTA}
 
 
-def test_orden_de_las_checadas_se_valida(reglas: ReglasAsistencia, horario_7: Horario) -> None:
-    with pytest.raises(SecuenciaInvalida):
-        evaluar_dia(
-            LUNES,
-            [Checada(S, en(LUNES, 15, 0))],
-            horario_7,
-            CDMX,
-            reglas,
-            ALTA,
-            None,
-            despues_de(LUNES),
-        )
+def test_salida_sin_entrada_es_anomalia_y_no_detiene(
+    reglas: ReglasAsistencia, horario_7: Horario
+) -> None:
+    """Antes lanzaba SecuenciaInvalida; el reporte debe marcarla, no detenerse."""
+    r = evaluar_dia(
+        LUNES,
+        [Checada(S, en(LUNES, 15, 0))],
+        horario_7,
+        CDMX,
+        reglas,
+        ALTA,
+        None,
+        despues_de(LUNES),
+    )
+    assert r.incidencias == {Incidencia.SECUENCIA_INCOMPLETA, Incidencia.FALTA}
+    # Sin entrada es falta, coherente con las incidencias y el porcentaje.
+    assert estado_momento(r) is EstadoMomento.FALTA
 
 
 def test_checadas_desordenadas_se_ordenan(reglas: ReglasAsistencia, horario_7: Horario) -> None:
@@ -398,3 +409,222 @@ def test_rango_del_tiempo_entre_checadas(
     else:
         with pytest.raises(ReglasInvalidas):
             replace(reglas, minutos_entre_checadas=minutos)
+
+
+# --- Parte 2: zonas por checada, anomalías, vacaciones y estado -------------
+
+
+def _dia(
+    checadas: list[Checada],
+    reglas: ReglasAsistencia,
+    horario: Horario,
+    ahora: datetime,
+    fecha: date = LUNES,
+    zona: ZoneInfo = CDMX,
+    vacaciones: bool = False,
+) -> ResultadoDia:
+    return evaluar_dia(fecha, checadas, horario, zona, reglas, ALTA, None, ahora, vacaciones)
+
+
+def test_cada_checada_se_lee_en_su_zona(reglas: ReglasAsistencia, horario_7: Horario) -> None:
+    """Persona de CDMX que checa en Cancún a las 08:10 de allá (07:10 de CDMX)."""
+    entrada = Checada(E, en(LUNES, 8, 10, zona=CANCUN), fuera_de_puesto=True, zona=CANCUN)
+    r = _dia([entrada], reglas, horario_7, en(LUNES, 9, 0))
+    # Se mide como la vio en el celular: 08:10 contra las 07:00, retardo.
+    assert r.entrada is not None and r.entrada.minutos_tarde == 70
+    assert r.incidencias == {Incidencia.RETARDO, Incidencia.FUERA_DE_PUESTO}
+
+
+def test_la_zona_de_la_checada_decide_su_dia(reglas: ReglasAsistencia, horario_7: Horario) -> None:
+    """23:30 del lunes en Tijuana ya es martes en CDMX: pertenece al lunes."""
+    c = Checada(S, en(LUNES, 23, 30, zona=TIJUANA), zona=TIJUANA)
+    tipos = [E, SC, RC]
+    previas = [Checada(t, en(LUNES, 7 + i, 0)) for i, t in enumerate(tipos)]
+    r = _dia([*previas, c], reglas, horario_7, despues_de(LUNES + timedelta(days=1)))
+    assert Incidencia.SALIDA_FALTANTE not in r.incidencias
+    with pytest.raises(ChecadaFueraDeDia):
+        _dia([c], reglas, horario_7, despues_de(LUNES), fecha=LUNES + timedelta(days=1))
+
+
+def test_comida_entre_dos_zonas_se_mide_en_tiempo_real(reglas: ReglasAsistencia) -> None:
+    """Sale a comer en CDMX a las 12:00 y regresa en Cancún a las 14:00 (13:00 de CDMX)."""
+    salida, regreso = en(LUNES, 12, 0), en(LUNES, 14, 0, zona=CANCUN)
+    assert evaluar_comida(salida, regreso, CDMX, reglas, CANCUN) == (60, None)
+
+
+def test_reloj_atrasado_es_anomalia(reglas: ReglasAsistencia, horario_7: Horario) -> None:
+    checadas = [Checada(E, en(LUNES, 7, 0)), Checada(SC, en(LUNES, 6, 50))]
+    r = _dia(checadas, reglas, horario_7, en(LUNES, 8, 0))
+    assert Incidencia.HORAS_DESORDENADAS in r.incidencias
+    assert estado_momento(r) is EstadoMomento.EN_COMIDA
+
+
+def test_hueco_tras_anular_es_anomalia(reglas: ReglasAsistencia, horario_7: Horario) -> None:
+    sin_comida = [c for c in dia_completo(LUNES) if c.tipo is not SC]
+    r = _dia(sin_comida, reglas, horario_7, despues_de(LUNES))
+    assert Incidencia.SECUENCIA_INCOMPLETA in r.incidencias
+    assert Incidencia.COMIDA_SIN_MARCAR in r.incidencias
+
+
+def test_dos_checadas_del_mismo_tipo_se_rechazan(
+    reglas: ReglasAsistencia, horario_7: Horario
+) -> None:
+    with pytest.raises(ChecadaRepetida):
+        _dia(
+            [Checada(E, en(LUNES, 7, 0)), Checada(E, en(LUNES, 7, 5))],
+            reglas,
+            horario_7,
+            en(LUNES, 9, 0),
+        )
+
+
+def test_vacaciones_sin_checadas(reglas: ReglasAsistencia, horario_7: Horario) -> None:
+    r = _dia([], reglas, horario_7, despues_de(LUNES), vacaciones=True)
+    assert (r.situacion, r.incidencias, r.esperado) == (SituacionDia.VACACIONES, frozenset(), False)
+    assert estado_momento(r) is EstadoMomento.VACACIONES
+
+
+def test_checar_en_vacaciones_es_incidencia(reglas: ReglasAsistencia, horario_7: Horario) -> None:
+    tarde = [Checada(E, en(LUNES, 9, 0))]
+    r = _dia(tarde, reglas, horario_7, despues_de(LUNES), vacaciones=True)
+    assert r.incidencias == {Incidencia.CHECO_EN_VACACIONES}
+    assert not r.esperado
+
+
+@pytest.mark.parametrize(
+    ("checadas", "ahora", "estado"),
+    [
+        ([], en(LUNES, 7, 15), EstadoMomento.POR_LLEGAR),
+        ([], en(LUNES, 7, 16), EstadoMomento.SIN_ENTRADA),
+        ([], despues_de(LUNES), EstadoMomento.FALTA),
+        ([E], en(LUNES, 9, 0), EstadoMomento.PRESENTE),
+        ([E, SC], en(LUNES, 12, 30), EstadoMomento.EN_COMIDA),
+        ([E, SC, RC], en(LUNES, 14, 0), EstadoMomento.PRESENTE),
+        ([E, SC, RC, S], en(LUNES, 16, 0), EstadoMomento.TERMINO),
+        ([E, SC, RC], despues_de(LUNES), EstadoMomento.SALIDA_FALTANTE),
+    ],
+)
+def test_estado_del_momento(
+    reglas: ReglasAsistencia,
+    horario_7: Horario,
+    checadas: list[TipoChecada],
+    ahora: datetime,
+    estado: EstadoMomento,
+) -> None:
+    horas = dict(zip(SECUENCIA_DIA, dia_completo(LUNES), strict=True))
+    r = _dia([horas[t] for t in checadas], reglas, horario_7, ahora)
+    assert estado_momento(r) is estado
+
+
+def test_estado_en_descanso_y_fuera_de_periodo(
+    reglas: ReglasAsistencia, horario_7: Horario
+) -> None:
+    assert estado_momento(_dia([], reglas, horario_7, despues_de(DOMINGO), DOMINGO)) is (
+        EstadoMomento.DESCANSO
+    )
+    fuera = evaluar_dia(
+        LUNES, [], horario_7, CDMX, reglas, LUNES + timedelta(days=1), None, despues_de(LUNES)
+    )
+    assert estado_momento(fuera) is EstadoMomento.NO_APLICA
+
+
+def test_porcentaje_solo_cuenta_a_quien_ya_debia_llegar(
+    reglas: ReglasAsistencia, horario_7: Horario
+) -> None:
+    ahora = en(LUNES, 7, 30)
+    llego = _dia([Checada(E, en(LUNES, 7, 0))], reglas, horario_7, ahora)
+    no_llego = _dia([], reglas, horario_7, ahora)
+    tarde = Horario(time(8, 0), 480)
+    todavia_no = evaluar_dia(LUNES, [], tarde, CDMX, reglas, ALTA, None, ahora)
+    vacaciones = _dia([], reglas, horario_7, ahora, vacaciones=True)
+    descanso = _dia([], reglas, horario_7, despues_de(DOMINGO), DOMINGO)
+    assert porcentaje_asistencia([llego, no_llego, todavia_no, vacaciones, descanso]) == 50.0
+    assert porcentaje_asistencia([todavia_no, vacaciones]) is None
+    assert porcentaje_asistencia([llego, llego, no_llego]) == 66.7
+
+
+def test_temprano_antes_de_su_hora_cuenta_como_asistencia(
+    reglas: ReglasAsistencia, horario_7: Horario
+) -> None:
+    """Quien llega antes de que le toque no entra al porcentaje hasta su hora."""
+    r = _dia([Checada(E, en(LUNES, 6, 50))], reglas, horario_7, en(LUNES, 6, 55))
+    assert not r.esperado and r.asistio
+    assert estado_momento(r) is EstadoMomento.PRESENTE
+
+
+# --- Revisión de la parte 2 --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "tipos",
+    [[SC], [E], [E, SC, RC]],
+)
+def test_vacaciones_con_checadas_parciales_siguen_siendo_vacaciones(
+    reglas: ReglasAsistencia, horario_7: Horario, tipos: list[TipoChecada]
+) -> None:
+    horas = dict(zip(SECUENCIA_DIA, dia_completo(LUNES), strict=True))
+    r = _dia([horas[t] for t in tipos], reglas, horario_7, despues_de(LUNES), vacaciones=True)
+    assert estado_momento(r) is EstadoMomento.VACACIONES
+    assert Incidencia.CHECO_EN_VACACIONES in r.incidencias
+    assert not {Incidencia.FALTA, Incidencia.SALIDA_FALTANTE} & r.incidencias
+
+
+@pytest.mark.parametrize("tipos", [[S], [E], [E, SC, RC, S]])
+def test_checadas_fuera_del_periodo_no_son_falta_ni_retardo(
+    reglas: ReglasAsistencia, horario_7: Horario, tipos: list[TipoChecada]
+) -> None:
+    horas = {
+        E: Checada(E, en(LUNES, 8, 0)),
+        SC: Checada(SC, en(LUNES, 12, 0)),
+        RC: Checada(RC, en(LUNES, 13, 0)),
+        S: Checada(S, en(LUNES, 15, 0)),
+    }
+    for alta, baja in [(ALTA, LUNES - timedelta(days=1)), (LUNES + timedelta(days=1), None)]:
+        r = evaluar_dia(
+            LUNES, [horas[t] for t in tipos], horario_7, CDMX, reglas, alta, baja, despues_de(LUNES)
+        )
+        assert r.incidencias - {Incidencia.SECUENCIA_INCOMPLETA} == {Incidencia.FUERA_DEL_PERIODO}
+        assert estado_momento(r) is EstadoMomento.NO_APLICA
+        assert not r.esperado
+
+
+@pytest.mark.parametrize(
+    ("ahora", "estado"),
+    [((7, 15, 59), EstadoMomento.POR_LLEGAR), ((7, 16, 0), EstadoMomento.SIN_ENTRADA)],
+)
+def test_tolerancia_del_estado_por_minuto_de_reloj(
+    reglas: ReglasAsistencia, horario_7: Horario, ahora: tuple[int, int, int], estado: EstadoMomento
+) -> None:
+    r = _dia([], reglas, horario_7, en(LUNES, *ahora))
+    assert estado_momento(r) is estado
+    assert r.esperado is (estado is EstadoMomento.SIN_ENTRADA)
+
+
+def test_comida_con_regreso_antes_de_salir_no_da_duracion(
+    reglas: ReglasAsistencia, horario_7: Horario
+) -> None:
+    checadas = [
+        Checada(E, en(LUNES, 7, 0)),
+        Checada(SC, en(LUNES, 12, 0)),
+        Checada(RC, en(LUNES, 11, 30)),
+    ]
+    r = _dia(checadas, reglas, horario_7, en(LUNES, 13, 0))
+    assert r.minutos_comida is None
+    assert Incidencia.HORAS_DESORDENADAS in r.incidencias
+    assert not {Incidencia.COMIDA_CORTA, Incidencia.COMIDA_LARGA} & r.incidencias
+
+
+def test_checada_sustituida_es_anomalia(reglas: ReglasAsistencia, horario_7: Horario) -> None:
+    c = Checada(E, en(LUNES, 7, 0), corregida=True, sustituyo_otra=True)
+    r = _dia([c], reglas, horario_7, en(LUNES, 9, 0))
+    assert Incidencia.CHECADA_SUSTITUIDA in r.incidencias
+
+
+def test_fuera_del_periodo_conserva_fuera_de_puesto(
+    reglas: ReglasAsistencia, horario_7: Horario
+) -> None:
+    otra = Checada(E, en(LUNES, 8, 0), fuera_de_puesto=True)
+    r = evaluar_dia(
+        LUNES, [otra], horario_7, CDMX, reglas, ALTA, LUNES - timedelta(days=1), despues_de(LUNES)
+    )
+    assert r.incidencias == {Incidencia.FUERA_DEL_PERIODO, Incidencia.FUERA_DE_PUESTO}
