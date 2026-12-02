@@ -14,7 +14,14 @@ donde: Claude Code (terminal)
 - Diseño navegable `diseno/panel-administrador.html`, sin conexión al sistema. Sin código de la aplicación.
 - Se agregan al diseño las tres empresas, vacaciones, revocar celulares y, en `diseno/pantallas-empleado.html`, el botón de duda.
 
+- Diseño aprobado y subido (`32493fd`).
+- Parte 1 programada (sin commit): empresas, zonas y ciudades, datos del empleado, vacaciones y `sembrar_prueba`.
+
 ## Verificación
+
+- Parte 1, revisión independiente: 1 alta (los datos inventados podían correr en producción porque `manage.py` usaba desarrollo por omisión), 2 medias (regla no pedida contra D-081; vacaciones fuera del periodo al mover la baja) y 5 bajas. Corregidas, con prueba; una baja (N+1) no se sostuvo al revisarla.
+- Parte 1 tras las correcciones: pytest 518/518; navegador 267 sin fallos; ruff y mypy sin errores; mutaciones detectadas salvo dos explicadas (una consulta fija y el lote de memoria).
+- Parte 1, primera corrida: pytest 497/497 en Docker; navegador 267 sin fallos; ruff y mypy (caché limpia) sin errores; 14 mutaciones detectadas; migraciones de ida, vuelta y con datos previos probadas en base temporal.
 
 - Navegador local (Chromium): 517 comprobaciones sin fallos en 375, 820 y 1366 px, modos claro y oscuro, y flujos de registro manual, corrección, vacaciones, dudas, incidencias y celulares. Verificador de interfaz en Inicio y Asistencia.
 - Paleta validada en ambos modos; con etiquetas, porque algunos pares quedan cerca del mínimo.
@@ -30,7 +37,7 @@ donde: Claude Code (terminal)
 
 ## Dónde se quedó
 
-- Diseño entregado para aprobación.
+- Parte 1 revisada, corregida y subida a GitHub (2026-12-02).
 
 ## Qué faltó
 

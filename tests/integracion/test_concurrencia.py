@@ -24,11 +24,12 @@ from django.utils import timezone
 from pytest_django import DjangoDbBlocker
 
 from asistencia.auditoria.models import Bitacora
-from asistencia.catalogos.models import Empresa, Estado, Puesto, Servicio
+from asistencia.catalogos.models import Ciudad, Empresa, Puesto, Servicio, Zona
 from asistencia.dispositivos import servicios
 from asistencia.dispositivos.models import Dispositivo
 from asistencia.dominio.jornada import TipoChecada
-from asistencia.personal.models import Empleado
+from asistencia.personal import servicios as vacaciones
+from asistencia.personal.models import CancelacionVacaciones, Empleado, Vacaciones
 from asistencia.registros import servicios as checadas
 from asistencia.registros.models import Checada
 from asistencia.seguridad import cuentas
@@ -64,12 +65,10 @@ def base_clonada(django_db_setup: None, django_db_blocker: DjangoDbBlocker) -> I
 
 @pytest.fixture
 def puesto_real(base_clonada: None) -> Puesto:
-    estado = Estado.objects.create(clave="CON", nombre="Concurrencia")
-    empresa = Empresa.objects.create(nombre="Empresa ficticia")
-    servicio = Servicio.objects.create(empresa=empresa, nombre="Servicio ficticio")
-    return Puesto.objects.create(
-        estado=estado, servicio=servicio, nombre="Puesto", zona_horaria="America/Cancun"
-    )
+    zona = Zona.objects.create(nombre="Concurrencia")
+    ciudad = Ciudad.objects.create(zona=zona, nombre="Ciudad ficticia")
+    servicio = Servicio.objects.create(ciudad=ciudad, nombre="Servicio ficticio")
+    return Puesto.objects.create(servicio=servicio, nombre="Puesto", zona_horaria="America/Cancun")
 
 
 @pytest.fixture
@@ -162,9 +161,11 @@ def _celular(puesto: Puesto, usuario: User) -> Dispositivo:
 
 @pytest.fixture
 def empleado_real(puesto_real: Puesto) -> Empleado:
+    empresa = Empresa.objects.create(nombre="Empresa ficticia")
     return Empleado.objects.create(
         nombre_completo="Persona Ficticia",
         tipo="GUARDIA",
+        empresa=empresa,
         puesto=puesto_real,
         fecha_alta=date(2026, 1, 1),
     )
@@ -202,6 +203,7 @@ def test_misma_solicitud_para_dos_empleados_a_la_vez(
     Empleado.objects.create(
         nombre_completo="Otra Persona",
         tipo="GUARDIA",
+        empresa=empleado_real.empresa,
         puesto=puesto_real,
         fecha_alta=date(2026, 1, 1),
     )
@@ -238,3 +240,37 @@ def test_revocar_y_checar_a_la_vez(
     resultados = _a_la_vez(tareas)
     assert isinstance(resultados[1], checadas.CelularNoValido), resultados
     assert not Checada.objects.exists()
+
+
+def test_vacaciones_cruzadas_a_la_vez_solo_se_registra_una(
+    usuario: User, empleado_real: Empleado
+) -> None:
+    tareas = [
+        partial(
+            vacaciones.registrar_vacaciones,
+            empleado_real.pk,
+            date(2026, 12, d),
+            date(2026, 12, 20),
+            usuario,
+        )
+        for d in range(1, HILOS + 1)
+    ]
+    with patch.object(Vacaciones.objects, "create", _lento(Vacaciones.objects.create)):
+        resultados = _a_la_vez(tareas)
+    assert Vacaciones.objects.count() == 1, resultados
+    assert sum(isinstance(r, vacaciones.VacacionesInvalidas) for r in resultados) == HILOS - 1
+    assert Bitacora.objects.filter(accion="VACACIONES_REGISTRADAS").count() == 1
+
+
+def test_cancelar_vacaciones_a_la_vez_se_audita_una_vez(
+    usuario: User, empleado_real: Empleado
+) -> None:
+    v = vacaciones.registrar_vacaciones(
+        empleado_real.pk, date(2026, 12, 1), date(2026, 12, 5), usuario
+    )
+    crear = CancelacionVacaciones.objects.create
+    with patch.object(CancelacionVacaciones.objects, "create", _lento(crear)):
+        resultados = _a_la_vez([lambda: vacaciones.cancelar_vacaciones(v.pk, usuario)] * HILOS)
+    rechazos = [r for r in resultados if isinstance(r, vacaciones.VacacionesYaCanceladas)]
+    assert len(rechazos) == HILOS - 1, resultados
+    assert Bitacora.objects.filter(accion="VACACIONES_CANCELADAS").count() == 1

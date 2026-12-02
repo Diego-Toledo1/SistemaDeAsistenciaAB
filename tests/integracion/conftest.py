@@ -10,7 +10,7 @@ import pytest
 from django.contrib.auth.models import User
 from django.utils import timezone
 
-from asistencia.catalogos.models import Empresa, Estado, Puesto, Servicio
+from asistencia.catalogos.models import Ciudad, Empresa, Puesto, Servicio, Zona
 from asistencia.dispositivos.models import Dispositivo
 from asistencia.personal.models import Empleado, Horario
 from asistencia.registros.models import Checada
@@ -18,12 +18,17 @@ from asistencia.registros.models import Checada
 
 @pytest.fixture
 def puesto(db: None) -> Puesto:
-    estado = Estado.objects.create(clave="PRB", nombre="Estado de prueba")
-    empresa = Empresa.objects.create(nombre="Empresa ficticia")
-    servicio = Servicio.objects.create(empresa=empresa, nombre="Servicio ficticio")
+    zona = Zona.objects.create(nombre="Zona ficticia")
+    ciudad = Ciudad.objects.create(zona=zona, nombre="Ciudad ficticia")
+    servicio = Servicio.objects.create(ciudad=ciudad, nombre="Servicio ficticio")
     return Puesto.objects.create(
-        estado=estado, servicio=servicio, nombre="Puesto 1", zona_horaria="America/Cancun"
+        servicio=servicio, nombre="Puesto 1", zona_horaria="America/Cancun"
     )
+
+
+@pytest.fixture
+def empresa(db: None) -> Empresa:
+    return Empresa.objects.create(nombre="Empresa ficticia")
 
 
 @pytest.fixture
@@ -32,10 +37,11 @@ def horario(db: None) -> Horario:
 
 
 @pytest.fixture
-def empleado(puesto: Puesto) -> Empleado:
+def empleado(puesto: Puesto, empresa: Empresa) -> Empleado:
     return Empleado.objects.create(
         nombre_completo="Persona Ficticia Uno",
         tipo="GUARDIA",
+        empresa=empresa,
         puesto=puesto,
         fecha_alta=date(2026, 1, 1),
     )

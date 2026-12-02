@@ -208,3 +208,6 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "simple"}},
     "root": {"handlers": ["console"], "level": "INFO"},
 }
+
+# Permite ``sembrar_prueba``. Solo ``dev.py`` lo activa; el comando además exige DEBUG.
+DATOS_DE_PRUEBA = False

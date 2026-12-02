@@ -341,7 +341,7 @@ async function instalable({ navegador, ok, estado }) {
   await identificar("ana gomez gomez");
   ok("homónimo sin resolver", (await texto()).includes("Pide ayuda al administrador"));
   await identificar("juan perez lopez");
-  ok("homónimo con puesto", (await texto()).includes("Caseta Norte (Empresa ficticia / Vigilancia)"));
+  ok("homónimo con puesto", (await texto()).includes("Caseta Norte (Vigilancia / Ciudad de prueba, Zona de prueba)"));
   await foto("homonimo");
   await pulsar('button:text-is("No soy yo")');
   ok("no soy yo limpia", (await p.inputValue("#campo")) === "");
@@ -431,7 +431,7 @@ async function instalable({ navegador, ok, estado }) {
     await p.setViewportSize({ width: w, height: h });
     for (const tipo of [null, "ENTRADA", "SALIDA_COMIDA", "REGRESO_COMIDA", "SALIDA"]) {
       await p.route("**/identificar/", (r) => r.fulfill(tipo
-        ? { json: { nombre: "José Guadalupe Hernández de la Cruz", ficha: "f", puesto: "Caseta Norte (Empresa ficticia / Vigilancia)", siguiente: tipo, reciente: null } }
+        ? { json: { nombre: "José Guadalupe Hernández de la Cruz", ficha: "f", puesto: "Caseta Norte (Vigilancia / Ciudad de prueba, Zona de prueba)", siguiente: tipo, reciente: null } }
         : { status: 422, json: { error: "nombre_no_encontrado" } }));
       await identificar("x");
       const m = await p.evaluate(() => {

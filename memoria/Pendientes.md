@@ -55,7 +55,9 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-11-30, D-053) Playwright instalado solo para desarrollo.
 - [x] (2026-11-30) Commit de las skills, el manual y el diseño.
 - [x] (2026-12-01, D-083) Diseño del panel aprobado por el usuario. → [[P-005 Dashboard del administrador]]
-- [ ] Panel: programar las partes 1 a 9; cada parte se autoriza. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] Cambio de empresa de una persona: hoy se puede editar y los días pasados quedarían en la empresa nueva. Decidir si es baja y alta, o si se guarda historial. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] (2026-12-02) Panel, parte 1 subida a GitHub.
+- [ ] Panel: programar las partes 2 a 9; cada parte se autoriza. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-11-30) Parte 4 de P-015 terminada, revisada y subida a GitHub. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.
 - [ ] Aviso de privacidad antes de pedir la ubicación a personal real. → [[P-012 Ubicación en el reporte]]

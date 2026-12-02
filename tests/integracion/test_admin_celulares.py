@@ -6,6 +6,7 @@ import re
 from importlib import import_module
 
 import pytest
+from django import forms
 from django.conf import settings
 from django.contrib import admin as admin_django
 from django.contrib.auth.models import Permission, User
@@ -151,3 +152,12 @@ def test_seleccionar_todo_tambien_pide_confirmacion(dispositivo: Dispositivo) ->
     assert cliente.post(CELULARES, datos).status_code == 200
     dispositivo.refresh_from_db()
     assert not dispositivo.revocado
+
+
+def test_el_selector_muestra_el_puesto_completo(puesto: Puesto) -> None:
+    from asistencia.dispositivos.admin import GenerarCodigoForm
+
+    campo = GenerarCodigoForm().fields["puesto"]
+    assert isinstance(campo, forms.ModelChoiceField)
+    etiquetas = [campo.label_from_instance(p) for p in Puesto.objects.all()]
+    assert etiquetas == ["Puesto 1 (Servicio ficticio / Ciudad ficticia, Zona ficticia)"]

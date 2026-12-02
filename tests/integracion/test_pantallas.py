@@ -246,6 +246,7 @@ def test_homonimo_por_http(cliente: Client, empleado: Empleado) -> None:
     Empleado.objects.create(
         nombre_completo="Uno Ficticia Persona",
         tipo="GUARDIA",
+        empresa=empleado.empresa,
         puesto=empleado.puesto,
         fecha_alta=date(2026, 1, 1),
     )

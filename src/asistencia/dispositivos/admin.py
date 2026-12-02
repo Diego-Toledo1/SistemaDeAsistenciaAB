@@ -35,9 +35,15 @@ def _actor(request: HttpRequest) -> User:
     return request.user
 
 
+class _PuestoCompleto(forms.ModelChoiceField):  # type: ignore[type-arg]
+    # El nombre del puesto se repite entre servicios: se muestra completo.
+    def label_from_instance(self, obj: Any) -> str:
+        return f"{obj.nombre} ({obj.servicio})"
+
+
 class GenerarCodigoForm(forms.Form):
-    puesto = forms.ModelChoiceField(
-        queryset=Puesto.objects.filter(activo=True).select_related("servicio__empresa")
+    puesto = _PuestoCompleto(
+        queryset=Puesto.objects.filter(activo=True).select_related("servicio__ciudad__zona")
     )
 
 

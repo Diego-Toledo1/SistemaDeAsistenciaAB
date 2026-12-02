@@ -74,7 +74,7 @@ Cada empleado tiene un **horario asignado** (hora de entrada y días de trabajo)
 - **Salida faltante:** entrada sin salida al cierre → incidencia para revisión.
 - [Pendiente] ¿Cuántos retardos equivalen a una falta, si aplica?
 - [Pendiente] Días festivos oficiales: ¿se trabajan o cuentan como descanso?
-- [Decidido] El administrador registra las vacaciones (primer y último día) y esos días no cuentan como falta (D-072). Si alguien checa en vacaciones, se registra y queda como incidencia (D-081). No se capturan incapacidades ni permisos (D-064). Sin construir.
+- [Decidido] El administrador registra las vacaciones (primer y último día) y esos días no cuentan como falta (D-072). Si alguien checa en vacaciones, se registra y queda como incidencia (D-081). No se capturan incapacidades ni permisos (D-064). El registro y la cancelación están construidos, sin pantalla; aún no cambian el cálculo de faltas. Para mover la fecha de ingreso o de baja, antes hay que cancelar las vacaciones que queden fuera.
 - Tolerancia, días laborales y festivos quedan **configurables** desde el panel (no fijos en el código).
 
 ## 5. Organización
@@ -88,8 +88,8 @@ Zona → Ciudad → Servicio → Puesto → Empleado
 
 - Cada celular queda vinculado a un **puesto**.
 - [Decidido] Zona, provisional (D-057): por lo regular zona, ciudad y servicio (zona Morelos, ciudad Cuernavaca, servicio INEGI). [Pendiente] Datos reales de la empresa; mientras, datos de prueba.
-- [Decidido] El sistema atiende a **tres empresas**: A&B, Shalom y Zabdi. La empresa pertenece a la persona: en un mismo lugar puede haber personal de dos (D-078). Zona y ciudad sustituyen a Estado y a la empresa cliente (D-075). Sin construir: el modelo actual aún usa Estado y Empresa. El puesto conserva su zona horaria.
-- Datos del empleado: nombre completo, tipo (guardia / limpieza), puesto, horario, fecha de alta, fecha de baja. [Decidido] Se agregan número personal, fecha de nacimiento, género y foto, con aviso de privacidad (D-071, D-077); ningún documento personal (D-066, sin construir). Activo = sin baja o con baja posterior a la fecha consultada.
+- [Decidido] El sistema atiende a **tres empresas**: A&B, Shalom y Zabdi. La empresa pertenece a la persona: en un mismo lugar puede haber personal de dos (D-078). Zona y ciudad sustituyen a Estado y a la empresa cliente (D-075). El puesto conserva su zona horaria.
+- Datos del empleado: nombre completo, tipo (guardia / limpieza), puesto, horario, fecha de alta, fecha de baja. [Decidido] Además empresa, teléfono (número personal, por confirmar), fecha de nacimiento y género; la foto está sin construir. Con aviso de privacidad (D-071, D-077) y ningún documento personal (D-066). Activo = sin baja o con baja posterior a la fecha consultada.
 - Los cambios de horario y de reglas se guardan con fecha de vigencia: no recalculan los días anteriores.
 
 ## 6. Dashboard del administrador
@@ -164,7 +164,7 @@ Aplica a la exportación manual y al reporte automático:
 ## 11. Pendientes
 
 1. Retardos→falta, días festivos, turnos y días de descanso distintos del domingo.
-2. Catálogos: estados, empresas / servicios, puestos, empleados.
+2. Catálogos: empresas, zonas, ciudades, servicios, puestos, empleados.
 3. Datos reales de zonas, ciudades y servicios (estructura provisional en D-057).
 4. PIN (sí / no). Homónimos: solución provisional en D-029, falta la decisión de la empresa.
 5. Plantilla del reporte, logos y formato de la ubicación.

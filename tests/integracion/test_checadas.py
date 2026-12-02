@@ -10,16 +10,19 @@ from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from importlib import import_module
+from typing import Any
 from unittest.mock import patch
 
 import pytest
 from django.apps import apps
 from django.contrib.auth.models import User
 from django.core import signing
+from django.db import connection
 from django.test import override_settings
+from django.test.utils import CaptureQueriesContext
 
 from asistencia.auditoria.models import Bitacora
-from asistencia.catalogos.models import Puesto, Servicio
+from asistencia.catalogos.models import Empresa, Puesto, Servicio
 from asistencia.configuracion.models import ConfiguracionReglas, SinConfiguracion
 from asistencia.dispositivos import servicios as celulares
 from asistencia.dispositivos.models import Dispositivo
@@ -31,7 +34,7 @@ from asistencia.registros.models import Checada
 
 pytestmark = [pytest.mark.django_db, pytest.mark.integracion]
 
-SERVICIO = "Empresa ficticia / Servicio ficticio"
+SERVICIO = "Servicio ficticio / Ciudad ficticia, Zona ficticia"
 NOMBRE = "persona ficticia uno"
 E, SC, RC, S = SECUENCIA
 # Mediodía del lunes 30 en Cancún (UTC-5).
@@ -72,7 +75,6 @@ def reloj() -> Iterator[Reloj]:
 @pytest.fixture
 def otro_puesto(puesto: Puesto) -> Puesto:
     return Puesto.objects.create(
-        estado=puesto.estado,
         servicio=puesto.servicio,
         nombre="Puesto 2",
         zona_horaria="America/Tijuana",
@@ -126,6 +128,7 @@ def _homonimo(puesto: Puesto) -> Empleado:
     return Empleado.objects.create(
         nombre_completo="Uno Persona Ficticia",
         tipo="LIMPIEZA",
+        empresa=Empresa.objects.get(),
         puesto=puesto,
         fecha_alta=date(2026, 1, 1),
     )
@@ -298,6 +301,7 @@ def test_solicitud_ajena(
     Empleado.objects.create(
         nombre_completo="Persona Ficticia Dos",
         tipo="GUARDIA",
+        empresa=empleado.empresa,
         puesto=empleado.puesto,
         fecha_alta=date(2026, 1, 1),
     )
@@ -538,6 +542,7 @@ def test_tiempo_minimo_no_afecta_a_otros(empleado: Empleado, dispositivo: Dispos
     Empleado.objects.create(
         nombre_completo="Persona Ficticia Dos",
         tipo="GUARDIA",
+        empresa=empleado.empresa,
         puesto=empleado.puesto,
         fecha_alta=date(2026, 1, 1),
     )
@@ -588,7 +593,7 @@ def test_la_zona_queda_fija_en_la_checada(empleado: Empleado, dispositivo: Dispo
 def test_puestos_con_el_mismo_nombre_se_distinguen(
     empleado: Empleado, dispositivo: Dispositivo, otro_puesto: Puesto, otro_celular: Dispositivo
 ) -> None:
-    otro = Servicio.objects.create(empresa=otro_puesto.servicio.empresa, nombre="Otro servicio")
+    otro = Servicio.objects.create(ciudad=otro_puesto.servicio.ciudad, nombre="Otro servicio")
     Puesto.objects.filter(pk=otro_puesto.pk).update(nombre="Puesto 1", servicio=otro)
     _homonimo(otro_puesto)
     otro_celular.refresh_from_db()
@@ -616,3 +621,18 @@ def test_la_migracion_no_inventa_datos_en_checadas_previas(
     _checar(dispositivo, E)
     with pytest.raises(RuntimeError, match="checadas previas"):
         migracion.exigir_tabla_vacia(apps, None)
+
+
+def test_homonimos_no_multiplican_las_consultas(
+    empleado: Empleado,
+    dispositivo: Dispositivo,
+    otro_puesto: Puesto,
+    django_assert_max_num_queries: Any,
+) -> None:
+    _homonimo(otro_puesto)
+    with CaptureQueriesContext(connection) as dos:
+        servicios.identificar(dispositivo, NOMBRE)
+    for _ in range(3):
+        _homonimo(otro_puesto)
+    with django_assert_max_num_queries(len(dos.captured_queries)):
+        assert servicios.identificar(dispositivo, NOMBRE).puesto

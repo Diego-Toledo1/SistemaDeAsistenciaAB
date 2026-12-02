@@ -53,6 +53,14 @@ docker compose run --rm manage -m pytest
 docker compose up web
 ```
 
+## Datos inventados para desarrollo
+
+Solo corre con la configuración de desarrollo (`DATOS_DE_PRUEBA` y `DEBUG`) y en una base sin catálogos ni personal. `manage.py` usa por omisión la configuración de producción, que no lo permite. Las checadas son de solo inserción: para empezar de nuevo hay que usar otra base.
+
+```bash
+docker compose run --rm manage manage.py sembrar_prueba --empleados 64 --dias 30
+```
+
 ## Verificar pantallas en navegador (solo desarrollo)
 
 Playwright no forma parte de la aplicación ni de la imagen de producción.
@@ -72,7 +80,7 @@ tests/navegador/correr.sh
 ## Reglas de diseño
 
 - Las reglas de negocio (tolerancia, días laborales, comida, festivos) viven en la tabla `ConfiguracionReglas`, versionada por `vigente_desde`. Nada está fijo en el código.
-- Checadas, correcciones, configuración y bitácora son **de solo inserción**: Django lo impide, un trigger de PostgreSQL lo impide y el rol de la app no tiene `UPDATE`/`DELETE`.
+- Checadas, correcciones, vacaciones, configuración y bitácora son **de solo inserción**: Django lo impide, un trigger de PostgreSQL lo impide y el rol de la app no tiene `UPDATE`/`DELETE`.
 - La hora de la checada la pone el servidor. Los cálculos se hacen en la zona horaria del puesto.
 - Las pruebas de integración usan transacciones; no uses `transaction=True` en pytest-django: el `TRUNCATE` del reinicio choca con los triggers.
 

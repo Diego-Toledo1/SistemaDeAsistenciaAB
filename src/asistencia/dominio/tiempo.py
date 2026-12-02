@@ -51,3 +51,11 @@ def minutos_entre(inicio: datetime, fin: datetime, zona: ZoneInfo) -> int:
     a = truncar_minuto(a_local(inicio, zona)).astimezone(UTC)
     b = truncar_minuto(a_local(fin, zona)).astimezone(UTC)
     return int((b - a).total_seconds() // 60)
+
+
+def edad_en(nacimiento: date, fecha: date) -> int:
+    """Años cumplidos. Quien nació un 29 de febrero cumple el 1 de marzo en año no bisiesto."""
+    if fecha < nacimiento:
+        raise ValueError("La fecha es anterior al nacimiento.")
+    antes_del_cumple = (fecha.month, fecha.day) < (nacimiento.month, nacimiento.day)
+    return fecha.year - nacimiento.year - antes_del_cumple

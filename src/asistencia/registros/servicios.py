@@ -268,7 +268,7 @@ def identificar(
     hoy = fecha_local(ahora, _zona(dispositivo))
     encontrados = {
         e.pk: e
-        for e in Empleado.objects.select_related("puesto__servicio__empresa").filter(
+        for e in Empleado.objects.select_related("puesto__servicio__ciudad__zona").filter(
             Q(fecha_baja__isnull=True) | Q(fecha_baja__gte=hoy),
             nombre_normalizado=normalizado,
             fecha_alta__lte=hoy,

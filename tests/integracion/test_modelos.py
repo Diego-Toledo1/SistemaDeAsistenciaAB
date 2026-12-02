@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from datetime import date, time
+from typing import Any
 
 import pytest
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.db import DataError, IntegrityError, transaction
 
-from asistencia.catalogos.models import Puesto
+from asistencia.catalogos.models import Ciudad, Empresa, Puesto, Servicio, Zona
 from asistencia.configuracion.models import ConfiguracionReglas, SinConfiguracion, reglas_vigentes
 from asistencia.personal.models import Empleado, Horario
 
@@ -73,3 +74,71 @@ def test_zona_horaria_fuera_de_la_lista_se_rechaza(puesto: Puesto) -> None:
         puesto.full_clean()
     with pytest.raises(IntegrityError), transaction.atomic():
         puesto.save()
+
+
+def test_dos_empresas_en_el_mismo_puesto(empleado: Empleado) -> None:
+    otra = Empresa.objects.create(nombre="Otra empresa ficticia")
+    companero = Empleado.objects.create(
+        nombre_completo="Persona Ficticia Dos",
+        tipo="GUARDIA",
+        empresa=otra,
+        puesto=empleado.puesto,
+        fecha_alta=date(2026, 1, 1),
+    )
+    assert companero.puesto == empleado.puesto
+    assert companero.empresa != empleado.empresa
+
+
+def test_empleado_sin_empresa_se_rechaza(puesto: Puesto) -> None:
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Empleado.objects.create(
+            nombre_completo="Persona Ficticia",
+            tipo="GUARDIA",
+            puesto=puesto,
+            fecha_alta=date(2026, 1, 1),
+        )
+
+
+@pytest.mark.parametrize(
+    ("campo", "valor"),
+    [
+        ("telefono", "55 1234 567"),
+        ("telefono", "555123456"),
+        ("telefono", "55512345678"),
+        ("telefono", "555123456\n"),
+        ("telefono", "٥٥٥١٢٣٤٥٦٧"),
+        ("genero", "OTRO"),
+        ("fecha_nacimiento", date(2026, 1, 1)),
+    ],
+)
+def test_datos_del_empleado_invalidos(empleado: Empleado, campo: str, valor: Any) -> None:
+    setattr(empleado, campo, valor)
+    with pytest.raises(ValidationError):
+        empleado.full_clean()
+    with pytest.raises((IntegrityError, DataError)), transaction.atomic():
+        empleado.save()
+
+
+def test_datos_del_empleado_validos(empleado: Empleado) -> None:
+    assert empleado.edad_en(date(2026, 12, 1)) is None
+    empleado.telefono = "0001234567"
+    empleado.genero = "MUJER"
+    empleado.fecha_nacimiento = date(1970, 12, 2)
+    empleado.full_clean()
+    empleado.save()
+    assert empleado.edad_en(date(2026, 12, 1)) == 55
+
+
+def test_nombres_repetidos_en_catalogos(puesto: Puesto) -> None:
+    ciudad = puesto.servicio.ciudad
+    otra_zona = Zona.objects.create(nombre="Otra zona ficticia")
+    otra = Ciudad.objects.create(zona=otra_zona, nombre=ciudad.nombre)
+    Servicio.objects.create(ciudad=otra, nombre=puesto.servicio.nombre)
+    assert str(otra) != str(ciudad)
+    for crear in (
+        lambda: Zona.objects.create(nombre=otra_zona.nombre),
+        lambda: Ciudad.objects.create(zona=otra_zona, nombre=ciudad.nombre),
+        lambda: Servicio.objects.create(ciudad=otra, nombre=puesto.servicio.nombre),
+    ):
+        with pytest.raises(IntegrityError), transaction.atomic():
+            crear()
