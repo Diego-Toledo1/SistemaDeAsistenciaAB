@@ -1,0 +1,54 @@
+{% load static %}<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block titulo %}Panel{% endblock %} | Asistencia A&amp;B</title>
+  {# Antes de pintar: aplica el modo guardado y evita un destello del otro tema. #}
+  <script src="{% static 'panel/modo.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'panel/panel.css' %}">
+  <script src="{% static 'panel/panel.js' %}" defer></script>
+</head>
+<body>
+<a class="saltar" href="#contenido">Ir al contenido</a>
+<div class="marco">
+  <nav class="lado" id="lado" aria-label="Secciones">
+    <div class="marca">Asistencia A&amp;B<small>Panel administrativo</small></div>
+    <ul>
+      {% for s in menu %}
+      <li{% if s.nuevo_grupo %} class="corte"{% endif %}>
+        {% if s.ruta %}
+        <a href="{% url s.ruta %}"{% if s.clave == seccion %} aria-current="page"{% endif %}>{{ s.texto }}</a>
+        {% else %}
+        <span class="pronto" aria-disabled="true">{{ s.texto }}<small>Próximamente</small></span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </nav>
+  <button class="velo" id="velo" type="button" hidden aria-label="Cerrar menú"></button>
+  <div class="columna">
+    <header class="alto">
+      <button class="boton claro mini menu-movil" id="abrir" type="button" aria-expanded="false" aria-controls="lado">Menú</button>
+      <span class="quien">{{ request.user.get_username }}</span>
+      <div class="der">
+        <label class="vo" for="modo">Apariencia</label>
+        <select id="modo" class="mini-select">
+          <option value="auto">Automático</option>
+          <option value="claro">Claro</option>
+          <option value="oscuro">Oscuro</option>
+        </select>
+        <form method="post" action="{% url 'admin:logout' %}">
+          {% csrf_token %}
+          <button class="boton claro mini" type="submit">Salir</button>
+        </form>
+      </div>
+    </header>
+    <main id="contenido" tabindex="-1">
+      {% block contenido %}{% endblock %}
+    </main>
+  </div>
+</div>
+</body>
+</html>

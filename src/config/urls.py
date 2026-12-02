@@ -6,5 +6,6 @@ import asistencia.dispositivos.admin  # noqa: F401 (registra celulares y código
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("celular/", include("asistencia.celular.urls")),
+    path("panel/", include("asistencia.panel.urls")),
     path(settings.ADMIN_RUTA, admin.site.urls),
 ]

@@ -1,6 +1,6 @@
 ---
 tipo: pendientes
-actualizado: 2026-12-01
+actualizado: 2026-12-02
 ---
 
 # Pendientes
@@ -61,6 +61,8 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-12-02, D-086) Cambio de empresa = baja y alta nueva. Falta impedir en la pantalla que se edite la empresa de alguien con checadas (parte 5). → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-12-02) Panel, parte 1 subida a GitHub.
 - [x] (2026-12-02) Panel, parte 2 subida a GitHub.
+- [x] (2026-12-02) Panel, parte 3 revisada y subida a GitHub.
+- [ ] (D-089) Hoy el administrador entra por la ruta del admin y después abre `/panel/`. Confirmar si basta o si se quiere un enlace al panel en el admin o una entrada propia del panel. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] Panel: programar las partes 3 a 9; cada parte se autoriza. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-11-30) Parte 4 de P-015 terminada, revisada y subida a GitHub. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.

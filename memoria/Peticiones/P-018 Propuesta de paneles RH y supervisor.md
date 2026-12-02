@@ -3,7 +3,7 @@ tipo: peticion
 id: P-018
 estado: en-desarrollo
 creada: 2026-12-01
-actualizada: 2026-12-01
+actualizada: 2026-12-02
 aprobado_jefe: false
 ---
 
@@ -79,6 +79,8 @@ Origen: archivo `dashboard.txt` del usuario, fuera del repositorio. Complementa 
 - **2026-12-01** Cambio: antes una empresa por servicio (supuesto), ahora la empresa va en la persona. D-078 a D-082, aplicadas al diseño.
 - **2026-12-01** El usuario aprueba el diseño y autoriza la parte 1 (D-083).
 - **2026-12-02** El usuario pide que todos los casos aislados del cálculo se puedan corregir desde el panel (D-088).
+- **2026-12-02** Parte 3 (base del panel: acceso con segundo factor y regreso al panel tras entrar, menú con secciones "Próximamente", modo automático, claro y oscuro, cabeceras estrictas en /panel/) programada; la sesión se cortó por apagado de la laptop antes del commit. Al retomar: corregido el menú lateral que cortaba "Próximamente" en escritorio y el mes con mayúscula; prueba nueva de desborde del menú (comprobado que falla sin el arreglo). pytest 599/599, navegador 267 + panel 39 sin fallos, ruff y mypy sin errores. Falta la revisión independiente y el commit (requiere autorización).
+- **2026-12-02** El usuario autoriza revisión y commit. Revisión independiente: sin bypass, open redirect ni CSRF; dos hallazgos medios y dos bajos, corregidos: 404 para quien no es administrador (D-089), el regreso al panel se guarda una sola vez (no alarga la sesión con solo contraseña), se descarta al entrar con respaldo o al configurar la app, menú del celular con el fondo inerte; pruebas nuevas comprobadas con mutaciones. pytest 603/603, navegador 267 + panel 41, ruff y mypy sin errores.
 
 ## Requisito transversal (D-088)
 

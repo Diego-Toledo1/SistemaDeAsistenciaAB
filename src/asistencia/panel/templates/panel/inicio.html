@@ -1,0 +1,14 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<div class="cab">
+  <div>
+    <h1>Hoy</h1>
+    <p>{{ ahora|date:"l j" }} de {{ ahora|date:"F"|lower }}, {{ ahora|date:"g:i" }} {% if ahora.hour < 12 %}a.m.{% else %}p.m.{% endif %}</p>
+  </div>
+</div>
+<section class="caja">
+  <h2>El panel está en construcción</h2>
+  <p class="suave">Ya funcionan la entrada con segundo factor, el menú y la apariencia. Las secciones se activan en el menú a medida que quedan listas; la siguiente es este Inicio con el personal del día.</p>
+</section>
+{% endblock %}

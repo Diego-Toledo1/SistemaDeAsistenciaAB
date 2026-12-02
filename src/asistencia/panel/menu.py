@@ -1,0 +1,33 @@
+"""Secciones del panel, en el orden del diseño aprobado (D-083).
+
+Las que todavía no existen se muestran como "Próximamente", sin enlace.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, slots=True)
+class Seccion:
+    clave: str
+    texto: str
+    ruta: str | None  # nombre de la URL; None = todavía no existe
+    nuevo_grupo: bool = False
+
+
+MENU: tuple[Seccion, ...] = (
+    Seccion("inicio", "Inicio", "panel:inicio"),
+    Seccion("empleados", "Empleados", None),
+    Seccion("asistencia", "Asistencia", None),
+    Seccion("incidencias", "Incidencias", None),
+    Seccion("mensajes", "Mensajes", None),
+    Seccion("manual", "Registro manual", None),
+    Seccion("reportes", "Reportes", None, nuevo_grupo=True),
+    Seccion("horarios", "Horarios", None, nuevo_grupo=True),
+    Seccion("catalogos", "Catálogos", None),
+    Seccion("celulares", "Celulares", None),
+    Seccion("reglas", "Reglas", None),
+    Seccion("bitacora", "Bitácora", None, nuevo_grupo=True),
+    Seccion("administradores", "Administradores", None),
+)

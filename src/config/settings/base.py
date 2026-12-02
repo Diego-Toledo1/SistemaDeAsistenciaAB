@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "asistencia.configuracion",
     "asistencia.auditoria",
     "asistencia.celular",
+    "asistencia.panel",
     "django_otp",
     "django_otp.plugins.otp_totp",
 ]
@@ -65,6 +66,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "asistencia.celular.acceso.CelularMiddleware",
+    "asistencia.panel.acceso.PanelMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"

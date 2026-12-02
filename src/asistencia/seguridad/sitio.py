@@ -44,6 +44,22 @@ from asistencia.seguridad.limites import Intento
 logger = logging.getLogger(__name__)
 
 _APP_PENDIENTE = "app_pendiente"
+# Página del panel a la que se vuelve al terminar de entrar (solo rutas del panel).
+DESPUES_DE_ENTRAR = "despues_de_entrar"
+_PREFIJO_PANEL = "/panel/"
+
+
+def _destino(request: HttpRequest) -> HttpResponse:
+    """Al panel, si de ahí se vino; si no, al índice del admin."""
+    destino = request.session.pop(DESPUES_DE_ENTRAR, None)
+    if (
+        isinstance(destino, str)
+        and destino.startswith(_PREFIJO_PANEL)
+        and "//" not in destino
+        and "\\" not in destino
+    ):
+        return redirect(destino)
+    return redirect("admin:index")
 
 
 def verificado(request: HttpRequest) -> bool:
@@ -240,7 +256,7 @@ class SitioAdmin(admin.AdminSite):
     @_con_contrasena
     def verificar(self, request: HttpRequest, usuario: User) -> HttpResponse:
         if verificado(request):
-            return redirect("admin:index")
+            return _destino(request)
         app = sf.app_de(usuario)
         if app is None:
             return redirect("admin:segundo_factor_configurar")
@@ -257,7 +273,9 @@ class SitioAdmin(admin.AdminSite):
             )
         self._abrir_sesion(request, usuario, app, ip)
         if c.resultado is sf.Resultado.APP:
-            return redirect("admin:index")
+            return _destino(request)
+        # Con código de respaldo se sigue a configurar la app: no se vuelve al panel.
+        request.session.pop(DESPUES_DE_ENTRAR, None)
         quedan = sf.respaldos_restantes(usuario)
         messages.warning(
             request,
@@ -305,6 +323,7 @@ class SitioAdmin(admin.AdminSite):
             messages.error(request, "La app no se cambió: otra sesión la configuró antes.")
             return redirect("admin:segundo_factor")
         self._abrir_sesion(request, usuario, app, ip)
+        request.session.pop(DESPUES_DE_ENTRAR, None)
         return self._pagina(request, "respaldo", codigos=codigos)
 
     @method_decorator(sensitive_variables())

@@ -1,6 +1,6 @@
 # Registro de asistencia para personal de A&B Servicios de Seguridad Privada y Limpieza
 
-Documento vivo de especificación. Estado: **borrador v0.7 (2026-12-01)**. Historial de cambios: `memoria/Decisiones.md`.
+Documento vivo de especificación. Estado: **borrador v0.8 (2026-12-02)**. Historial de cambios: `memoria/Decisiones.md`.
 Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 
 > **Importante:** el proyecto está en cambio constante. **Nada es oficial hasta que lo apruebe el jefe de la empresa.** "Decidido" significa acordado para avanzar, no aprobado. El diseño debe permitir cambiar reglas sin rehacer el sistema.
@@ -111,6 +111,7 @@ Zona → Ciudad → Servicio → Puesto → Empleado
 - Filtros: nombre, zona, día, mes (y empresa, ciudad, servicio y puesto).
 - [Decidido] Los 4 administradores pueden hacer todo. Todas sus acciones quedan en la bitácora (quién, qué y cuándo), con filtros (D-058).
 - [Decidido] Se usa en computadora, tableta y celular (D-060).
+- [Decidido, parte 3 del panel] El panel está en `/panel/` y usa el mismo acceso que el admin de Django: usuario, contraseña, segundo factor y contraseña propia tras la temporal. A quien no es administrador (o no ha puesto su contraseña) el panel le responde "no encontrado", sin revelar la ruta del admin (D-089). Un administrador que ya puso su contraseña y le falta el segundo factor o cambiar la temporal pasa por ese paso y, al entrar con el código de la app, regresa a la página del panel que había pedido (solo rutas del panel). Si entra con un código de respaldo sigue a configurar la app y no regresa al panel. Las secciones que aún no existen aparecen en el menú como "Próximamente", sin enlace. Modo automático, claro u oscuro, guardado en el navegador.
 - Indicadores del día: presentes, en comida, retardos, faltas, salidas faltantes.
 - [Decidido] Diseño fluido y limpio, blanco y grises suaves, modo claro y oscuro (D-050, D-069). Las pantallas del empleado siguen en negro y rojo (D-049).
 - [Decidido] Tablero general y panel del empleado, con su información e historial (D-061).
