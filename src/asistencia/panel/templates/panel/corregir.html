@@ -1,0 +1,57 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Corregir checada{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Corregir checada</h1><p>{{ e.nombre_completo }}, {{ fecha_texto|lower }}. La original se conserva: se guarda la corrección con tu nombre, la fecha y el motivo.</p></div><a class="boton claro" href="{% url 'panel:empleado' e.pk %}?mes={{ fecha|date:'Y-m' }}">Volver sin guardar</a></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% endif %}
+{% if resumen %}
+<form class="caja" method="post" aria-labelledby="t-conf">
+  {% csrf_token %}
+  <h2 id="t-conf">¿Guardar esta corrección?</h2>
+  <dl class="datos">
+    <div><dt>Checada</dt><dd>{{ resumen.checada }}</dd></div>
+    <div><dt>Corrección</dt><dd>{{ resumen.cambio }}</dd></div>
+    <div><dt>Motivo</dt><dd>{{ resumen.motivo }}</dd></div>
+  </dl>
+  {% if resumen.anular %}<p class="aviso">Anular no se puede deshacer. Si fue un error, la hora se repone con un registro manual.{% if resumen.hoy %} La jornada de hoy sigue: el celular no dejará volver a marcar esa checada hoy.{% endif %}</p>{% endif %}
+  <input type="hidden" name="version" value="{{ version }}">
+  {% for campo in form %}<input type="hidden" name="{{ campo.html_name }}" value="{{ campo.value|default_if_none:''|stringformat:'s' }}">{% endfor %}
+  <div class="acciones"><button class="boton claro" type="submit" name="paso" value="editar">Cambiar algo</button><button class="boton" type="submit" name="paso" value="guardar">Guardar corrección</button></div>
+</form>
+{% endif %}
+<section class="caja" aria-labelledby="t-dia">
+  <header><h2 id="t-dia">Checadas del día</h2><span class="suave chico">Cada hora va en la zona donde se checó</span></header>
+  {% if del_dia %}
+  <div class="tabla" tabindex="0" role="region" aria-label="Checadas del día"><table class="apila">
+    <thead><tr><th scope="col">Checada</th><th scope="col">Hora registrada</th><th scope="col">Hora que vale</th><th scope="col">Zona horaria</th></tr></thead>
+    <tbody>{% for c in del_dia %}<tr><td data-t="Checada">{{ c.tipo }}</td><td data-t="Hora registrada"><span class="num">{{ c.original }}</span></td><td data-t="Hora que vale"><span class="num">{{ c.vigente }}</span>{% if c.corregida %}<span class="sub">Corregida</span>{% endif %}</td><td data-t="Zona horaria">{{ c.zona }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="suave">Ese día no tiene checadas registradas desde el celular. Para agregar una hace falta un registro manual.</p>{% endif %}
+</section>
+{% if resumen %}{% elif form.fields.checada.choices %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  <fieldset class="campo todo"{% if form.checada.errors %} aria-describedby="id_checada-e"{% endif %}>
+    <legend>Checada que vas a corregir</legend>
+    {% for op in form.checada %}<label class="opcion"><input type="radio" name="checada" value="{{ op.data.value }}"{% if op.data.selected %} checked{% endif %}{% if form.checada.errors %} aria-invalid="true"{% endif %}> {{ op.choice_label }}</label>{% endfor %}
+    {% with campo=form.checada %}{% include "panel/_error_campo.html" %}{% endwith %}
+  </fieldset>
+  <fieldset class="campo"{% if form.accion.errors %} aria-describedby="id_accion-e"{% endif %}>
+    <legend>Corrección</legend>
+    {% for op in form.accion %}<label class="opcion"><input type="radio" name="accion" value="{{ op.data.value }}"{% if op.data.selected %} checked{% endif %}{% if form.accion.errors %} aria-invalid="true"{% endif %}> {{ op.choice_label }}</label>{% endfor %}
+    {% with campo=form.accion %}{% include "panel/_error_campo.html" %}{% endwith %}
+  </fieldset>
+  <div class="campo">
+    <label for="id_hora">{{ form.hora.label }}</label>
+    <input id="id_hora" name="hora" type="time" value="{{ form.hora.value|default_if_none:''|stringformat:'s'|slice:':5' }}" aria-describedby="id_hora-pista{% if form.hora.errors %} id_hora-e{% endif %}"{% if form.hora.errors %} aria-invalid="true"{% endif %}>
+    {% with campo=form.hora %}{% include "panel/_error_campo.html" %}{% endwith %}
+    <span class="suave chico" id="id_hora-pista">En la zona horaria de la checada elegida (la que aparece junto a ella).</span>
+  </div>
+  <div class="campo todo">
+    <label for="id_motivo">{{ form.motivo.label }}</label>
+    <textarea id="id_motivo" name="motivo" maxlength="300" rows="3"{% if form.motivo.errors %} aria-invalid="true" aria-describedby="id_motivo-e"{% endif %}>{{ form.motivo.value|default_if_none:'' }}</textarea>
+    {% with campo=form.motivo %}{% include "panel/_error_campo.html" %}{% endwith %}
+  </div>
+  <div class="acciones todo"><button class="boton" type="submit" name="paso" value="revisar">Revisar corrección</button></div>
+</form>
+{% else %}<p class="aviso">No quedan checadas que se puedan corregir ese día.</p>{% endif %}
+{% endblock %}

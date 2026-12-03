@@ -1,0 +1,10 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Cancelar vacaciones{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>¿Cancelar estas vacaciones?</h1><p>{{ e.nombre_completo }}, del {{ v.primer_dia|date:"d/m/Y" }} al {{ v.ultimo_dia|date:"d/m/Y" }}.</p></div></div>
+<form class="caja" method="post">
+  {% csrf_token %}
+  <p class="suave">Los días laborales sin entrada volverán a contar como falta. El registro de las vacaciones se conserva y la cancelación queda en la bitácora.</p>
+  <div class="acciones"><a class="boton claro" href="{% url 'panel:empleado' e.pk %}">No cancelar</a><button class="boton" type="submit">Cancelar vacaciones</button></div>
+</form>
+{% endblock %}

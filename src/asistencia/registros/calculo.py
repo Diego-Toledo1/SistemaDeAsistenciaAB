@@ -67,20 +67,10 @@ def hoy_en(zona: str, ahora: datetime | None = None) -> date:
     return fecha_local(ahora or timezone.now(), ZoneInfo(zona))
 
 
-def evaluar_periodo(
-    empleados: Iterable[Empleado], desde: date, hasta: date, ahora: datetime | None = None
-) -> dict[int, list[DiaEmpleado]]:
-    """Días de ``desde`` a ``hasta`` (inclusive) de cada empleado, en la zona de su puesto.
-
-    ``empleados`` debe traer su puesto cargado (``select_related("puesto")``).
-    """
-    if hasta < desde or (hasta - desde).days >= MAX_DIAS:
-        raise PeriodoInvalido(f"El periodo debe ir en orden y durar a lo más {MAX_DIAS} días.")
-    ahora = ahora or timezone.now()
-    lista = list(empleados)
-    ids = [e.pk for e in lista]
-    if not ids:
-        return {}
+def _leer_checadas(
+    ids: list[int], desde: date, hasta: date
+) -> tuple[dict[int, list[ChecadaOriginal]], dict[int, list[CorreccionDato]]]:
+    """Checadas originales y correcciones de ``ids`` que tocan el periodo, con dos consultas."""
     # Un día de margen a cada lado: en otra zona horaria, la fecha cambia.
     margen = (desde - timedelta(days=1), hasta + timedelta(days=1))
     inicio = datetime.combine(margen[0], time.min, tzinfo=UTC)
@@ -132,6 +122,36 @@ def evaluar_periodo(
                 k.instante_corregido,
             )
         )
+    return originales, correcciones
+
+
+def checadas_vigentes(empleado: Empleado, fecha: date) -> list[ChecadaDia]:
+    """Checadas que valen hoy en ``fecha`` (ya con correcciones), sin evaluar el día.
+
+    No depende del horario ni de las reglas: sirve para validar una corrección
+    aun en un día que no se pudo calcular.
+    """
+    originales, correcciones = _leer_checadas([empleado.pk], fecha, fecha)
+    zona = ZoneInfo(empleado.puesto.zona_horaria)
+    por_dia = aplicar_correcciones(originales[empleado.pk], correcciones[empleado.pk], zona)
+    return por_dia.get(fecha, [])
+
+
+def evaluar_periodo(
+    empleados: Iterable[Empleado], desde: date, hasta: date, ahora: datetime | None = None
+) -> dict[int, list[DiaEmpleado]]:
+    """Días de ``desde`` a ``hasta`` (inclusive) de cada empleado, en la zona de su puesto.
+
+    ``empleados`` debe traer su puesto cargado (``select_related("puesto")``).
+    """
+    if hasta < desde or (hasta - desde).days >= MAX_DIAS:
+        raise PeriodoInvalido(f"El periodo debe ir en orden y durar a lo más {MAX_DIAS} días.")
+    ahora = ahora or timezone.now()
+    lista = list(empleados)
+    ids = [e.pk for e in lista]
+    if not ids:
+        return {}
+    originales, correcciones = _leer_checadas(ids, desde, hasta)
     asignaciones: dict[int, list[AsignacionHorario]] = defaultdict(list)
     for a in (
         AsignacionHorario.objects.filter(empleado_id__in=ids, vigente_desde__lte=hasta)

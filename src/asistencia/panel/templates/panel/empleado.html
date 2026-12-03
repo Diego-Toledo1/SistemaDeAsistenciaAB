@@ -14,8 +14,8 @@
   </section>
 </div>
 <section class="caja" aria-labelledby="t-vac">
-  <header><h2 id="t-vac">Vacaciones</h2></header>
-  {% for ini, fin in vacaciones %}<p class="num">Del {{ ini }} al {{ fin }}</p>{% empty %}<p class="suave">Sin vacaciones registradas. Mientras no se registren, los días sin entrada cuentan como falta.</p>{% endfor %}
+  <header><h2 id="t-vac">Vacaciones</h2><a class="boton claro mini" href="{% url 'panel:vacaciones' e.pk %}">Registrar vacaciones</a></header>
+  {% for ini, fin, vid in vacaciones %}<div class="pie"><span class="num">Del {{ ini }} al {{ fin }}</span><a class="boton claro mini" href="{% url 'panel:cancelar_vacaciones' e.pk vid %}" aria-label="Cancelar vacaciones del {{ ini }} al {{ fin }}">Cancelar</a></div>{% empty %}<p class="suave">Sin vacaciones registradas. Mientras no se registren, los días sin entrada cuentan como falta.</p>{% endfor %}
 </section>
 <section class="caja" aria-labelledby="t-hist">
   <header><h2 id="t-hist">Historial de {{ mes_texto|lower }}</h2>
@@ -37,7 +37,7 @@
   <header><h2 id="t-checadas">Checadas de {{ mes_texto|lower }}</h2></header>
   {% if filas %}
   <div class="tabla" tabindex="0" role="region" aria-label="Checadas del mes"><table class="apila">
-    <thead><tr><th scope="col">Fecha</th><th scope="col">Jornada</th><th scope="col">Entrada</th><th scope="col">Comida</th><th scope="col">Salida</th><th scope="col">Incidencias</th></tr></thead>
+    <thead><tr><th scope="col">Fecha</th><th scope="col">Jornada</th><th scope="col">Entrada</th><th scope="col">Comida</th><th scope="col">Salida</th><th scope="col">Incidencias</th><th scope="col">Acciones</th></tr></thead>
     <tbody>{% for f in filas %}<tr>
       <td data-t="Fecha">{{ f.fecha_texto }}</td>
       <td data-t="Jornada">{% include "panel/_jornada.html" %}</td>
@@ -45,6 +45,7 @@
       <td data-t="Comida"><span class="num">{{ f.comida }}{% if f.comida_corregida %}<span class="sub">Corregida</span>{% endif %}</span></td>
       <td data-t="Salida"><span class="num">{% if f.salida %}{{ f.salida.texto }}{% if f.salida.corregida %}<span class="sub">Corregida</span>{% endif %}{% else %}{{ f.falta_texto }}{% endif %}</span></td>
       <td data-t="Incidencias">{% if f.error %}{{ f.error }}{% else %}{{ f.incidencias|join:", "|default:"Ninguna" }}{% endif %}</td>
+      <td data-t="Acciones">{% if f.fecha_iso in corregibles %}<a class="boton claro mini" href="{% url 'panel:corregir' e.pk %}?fecha={{ f.fecha_iso }}" aria-label="Corregir checadas del {{ f.fecha_texto|lower }}">Corregir</a>{% endif %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
   {% else %}<p class="suave">Sin días de trabajo en este mes.</p>{% endif %}

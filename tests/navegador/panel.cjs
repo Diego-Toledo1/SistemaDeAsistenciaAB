@@ -4,11 +4,14 @@ const { chromium } = require("playwright");
 const BASE = "http://localhost:8001/panel/";
 const SESION = process.env.SESION_PANEL;
 const EMPLEADO = process.env.EMPLEADO_PANEL;
+const FECHA = process.env.FECHA_PANEL;
 const PAGINAS = [
   ["inicio", "", "Hoy"],
   ["empleados", "empleados/", "Empleados"],
   ["asistencia", "asistencia/", "Asistencia"],
   ["empleado", `empleados/${EMPLEADO}/`, "Amparo Panel Ficticia"],
+  ["vacaciones", `empleados/${EMPLEADO}/vacaciones/`, "Registrar vacaciones"],
+  ["corregir", `empleados/${EMPLEADO}/corregir/?fecha=${FECHA}`, "Corregir checada"],
 ];
 const CAPTURAS = process.env.CAPTURAS || ".ui-check";
 let bien = 0;
@@ -76,6 +79,37 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     await p.goto(BASE);
     await Promise.all([p.waitForNavigation(), p.click(".leyenda a >> nth=0")]);
     ok("leyenda lleva a asistencia", p.url().includes("/asistencia/?estado="));
+    await p.close();
+  }
+
+  // Parte 5a: registrar y cancelar vacaciones, y corregir una checada.
+  {
+    const p = await nueva({ viewport: { width: 1366, height: 850 } });
+    await p.goto(BASE + `empleados/${EMPLEADO}/`);
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Registrar vacaciones')")]);
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Guardar vacaciones')")]);
+    ok("vacaciones vacías marcan error", (await p.locator("[aria-invalid='true']").count()) === 2);
+    await p.fill("#id_primer_dia", "2099-01-05");
+    await p.fill("#id_ultimo_dia", "2099-01-09");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Guardar vacaciones')")]);
+    ok("vacaciones guardadas", (await p.locator(".avisos").innerText()).includes("Vacaciones guardadas"));
+    await Promise.all([p.waitForNavigation(), p.click("a[aria-label^='Cancelar vacaciones del 5 ene']")]);
+    ok("confirma cancelar", (await p.locator("h1").innerText()) === "¿Cancelar estas vacaciones?");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Cancelar vacaciones')")]);
+    ok("vacaciones canceladas", (await p.locator(".avisos").innerText()).includes("Vacaciones canceladas"));
+
+    await p.goto(BASE + `empleados/${EMPLEADO}/corregir/?fecha=${FECHA}`);
+    await p.check("input[name='checada'] >> nth=0");
+    await p.check("input[name='accion'][value='AJUSTAR_HORA']");
+    await p.fill("#id_hora", "06:55");
+    await p.fill("#id_motivo", "Prueba de navegador");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Revisar corrección')")]);
+    ok("pide confirmar la corrección", (await p.locator("#t-conf").innerText()) === "¿Guardar esta corrección?");
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-corregir-confirmar-1366-light.png`, fullPage: true });
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Guardar corrección')")]);
+    ok("corrección guardada", (await p.locator(".avisos").innerText()).includes("Corrección guardada"));
+    ok("hora corregida en el historial", (await p.locator("tbody").innerText()).includes("6:55 a.m."));
     await p.close();
   }
 

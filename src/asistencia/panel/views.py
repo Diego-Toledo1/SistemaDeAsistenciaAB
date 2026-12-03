@@ -1,4 +1,4 @@
-"""Pantallas del panel (partes 3 y 4). Solo lectura: nada aquí cambia datos."""
+"""Pantallas de consulta del panel (partes 3 y 4). Nada aquí cambia datos: ver ``acciones``."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ from asistencia.panel.menu import MENU
 from asistencia.personal.models import Empleado
 from asistencia.personal.servicios import vigentes as vacaciones_vigentes
 from asistencia.registros.calculo import DiaEmpleado
+from asistencia.registros.models import Checada
 
 POR_PAGINA = 25
 # Días hacia atrás que lee el Inicio para sus gráficas (14 laborales).
@@ -103,6 +104,7 @@ class Fila:
     error: str | None
     fecha_texto: str = ""
     horario: str = ""
+    fecha_iso: str = ""
 
 
 def _fila(
@@ -143,6 +145,7 @@ def _fila(
         jornada_texto=p.jornada_texto(r, zona) if d.error is None else d.error,
         error=d.error,
         fecha_texto=p.fecha_larga(d.fecha) if con_fecha else "",
+        fecha_iso=d.fecha.isoformat() if con_fecha else "",
         horario=p.horario_texto(horario) if horario else "Sin horario",
     )
 
@@ -529,7 +532,16 @@ def empleado(request: HttpRequest, pk: int) -> HttpResponse:
         con_entrada=sum(r.asistio for r in esperados),
         esperados=len(esperados),
         resumen=resumen,
-        vacaciones=[(p.fecha_corta(v.primer_dia), p.fecha_corta(v.ultimo_dia)) for v in vacaciones],
+        vacaciones=[
+            (p.fecha_corta(v.primer_dia), p.fecha_corta(v.ultimo_dia), v.pk) for v in vacaciones
+        ],
+        # Días con checadas del celular: se pueden corregir (parte 5a).
+        corregibles={
+            f.isoformat()
+            for f in Checada.objects.filter(
+                empleado=e, fecha_local__range=(dias_mes[0], dias_mes[-1])
+            ).values_list("fecha_local", flat=True)
+        },
         encabezados=("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"),
         hueco=range(dias_mes[0].weekday()),
         celdas=[_celda(f, evaluados.get(f), f in en_vacaciones) for f in dias_mes],

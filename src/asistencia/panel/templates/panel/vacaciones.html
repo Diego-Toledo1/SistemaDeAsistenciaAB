@@ -1,0 +1,17 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Registrar vacaciones{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Registrar vacaciones</h1><p>{{ e.nombre_completo }}. Esos días no cuentan como falta. Queda en la bitácora.</p></div><a class="boton claro" href="{% url 'panel:empleado' e.pk %}">Volver sin guardar</a></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% endif %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  {% for campo in form %}
+  <div class="campo">
+    <label for="{{ campo.auto_id }}">{{ campo.label }}</label>
+    <input id="{{ campo.auto_id }}" name="{{ campo.html_name }}" type="date" min="2020-01-01" max="2100-12-31" required value="{{ campo.value|default_if_none:''|stringformat:'s' }}"{% if campo.errors %} aria-invalid="true" aria-describedby="{{ campo.auto_id }}-e"{% endif %}>
+    {% include "panel/_error_campo.html" %}
+  </div>
+  {% endfor %}
+  <div class="acciones todo"><button class="boton" type="submit">Guardar vacaciones</button></div>
+</form>
+{% endblock %}

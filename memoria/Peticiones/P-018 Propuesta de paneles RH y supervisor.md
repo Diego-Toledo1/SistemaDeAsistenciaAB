@@ -82,6 +82,9 @@ Origen: archivo `dashboard.txt` del usuario, fuera del repositorio. Complementa 
 - **2026-12-02** Parte 3 (base del panel: acceso con segundo factor y regreso al panel tras entrar, menú con secciones "Próximamente", modo automático, claro y oscuro, cabeceras estrictas en /panel/) programada; la sesión se cortó por apagado de la laptop antes del commit. Al retomar: corregido el menú lateral que cortaba "Próximamente" en escritorio y el mes con mayúscula; prueba nueva de desborde del menú (comprobado que falla sin el arreglo). pytest 599/599, navegador 267 + panel 39 sin fallos, ruff y mypy sin errores. Falta la revisión independiente y el commit (requiere autorización).
 - **2026-12-02** El usuario autoriza revisión y commit. Revisión independiente: sin bypass, open redirect ni CSRF; dos hallazgos medios y dos bajos, corregidos: 404 para quien no es administrador (D-089), el regreso al panel se guarda una sola vez (no alarga la sesión con solo contraseña), se descarta al entrar con respaldo o al configurar la app, menú del celular con el fondo inerte; pruebas nuevas comprobadas con mutaciones. pytest 603/603, navegador 267 + panel 41, ruff y mypy sin errores.
 - **2026-12-03** Revisión independiente de la parte 4 (0 altas, 1 media, 5 bajas). Cambio pedido por el usuario: además de corregir la zona horaria, toda consulta de historial (Inicio, Asistencia, mes del empleado) y toda exportación lleva una nota de que cada día se cuenta y cierra en la hora local de su puesto (D-090). Enlaces del Inicio (D-091); nombre en la URL, pendiente del despliegue (D-092).
+- **2026-12-03** Primera prueba en vivo del usuario (datos inventados). Entró al admin de Django, que solo muestra celulares y no enlaza a `/panel/`. Comentarios: "necesito que sea un solo panel para todo, por empresa, por las zonas como las catalogamos"; "el diseño es muy pobre, muy feo"; le gustó la autenticación. Pendiente: confirmar si lo dijo del admin de Django o también de `/panel/`.
+- **2026-12-03** El usuario abre `/panel/`: "me gusta lo que veo en ese panel, continuemos". Lo feo era el admin de Django. Pide documentar en Obsidian todo lo que se hace, corrige y cambia.
+- **2026-12-03** Parte 5a escrita: registrar y cancelar vacaciones y corregir checadas del celular (ajustar u anular) desde el panel del empleado, con confirmación y bitácora (D-095). Corrección propia durante el desarrollo: el motivo se validaba contando letras y la base exige 3 seguidas; un motivo como "a b c" habría dado error 500. Verificación: pytest 732/732, navegador 267 + panel 213, ruff y mypy sin errores. Revisión independiente: 0 altas, 5 medias, 7 bajas; corregidas las medias y 3 bajas (D-096). Verificación final: pytest 743/743, navegador 267 + panel 213, ruff y mypy sin errores. Commit local.
 
 ## Requisito transversal (D-088)
 
@@ -101,3 +104,12 @@ Cada caso aislado que el cálculo marque debe poder resolverlo el administrador 
 7. Catálogos, celulares, reglas, horarios, bitácora y administradores.
 8. Fotos (Pillow).
 9. Reportes cifrados.
+
+## Parte 5: plan aprobado (2026-12-03, D-094)
+
+- 5a. Panel del empleado: registrar y cancelar vacaciones; corregir una checada (ajustar la hora o anular) con motivo, sin tocar la original.
+- 5b. Registro manual (D-051, D-067): pantalla propia y botón en el Inicio y en el panel del empleado. El modelo `Correccion` necesita puesto, zona horaria y ubicación en texto, y poder corregir un registro manual (D-088): migración.
+- 5c. Incidencias: lista de varios días con filtros y "Marcar revisada" con comentario (modelo nuevo, solo inserción). Revisar no cambia la checada.
+- Todo con confirmación antes de guardar, bitácora (D-058), formularios del servidor que funcionan sin JavaScript (la CSP prohíbe código incrustado) y una revisión independiente y un commit por subparte.
+- Fuera de la parte 5: historial de puesto y días sin horario (D-088) van con Horarios y Catálogos (parte 7).
+

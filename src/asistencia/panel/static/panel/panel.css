@@ -156,3 +156,10 @@ svg.jornada { display: block; overflow: hidden; }
   td .jornada { min-width: 0; }
 }
 @media (forced-colors: active) { .tira-svg, .col-svg, .pista-svg, svg.jornada { forced-color-adjust: none; } }
+/* Formularios de la parte 5a. */
+fieldset.campo { border: 0; padding: 0; margin: 0; } fieldset.campo legend { font-size: 14px; font-weight: 550; padding: 0; margin-bottom: 5px; }
+.opcion { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 6px 12px; border: 1px solid var(--linea); border-radius: 12px; cursor: pointer; } .opcion + .opcion { margin-top: 6px; }
+.opcion input { width: 20px; height: 20px; min-height: 0; padding: 0; flex: none; accent-color: var(--accion); }
+.avisos { display: grid; gap: 8px; }
+.caja.form .acciones, .caja > .acciones { margin-top: 4px; }
+

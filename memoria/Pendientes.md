@@ -64,9 +64,15 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-12-02) Panel, parte 3 revisada y subida a GitHub.
 - [ ] Rendimiento del Inicio: 1.7 s con 1,000 empleados (lee 20 días para las gráficas). Si molesta, guardar el resultado unos minutos. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-12-02, D-089) Entrar por la ruta del admin y después abrir `/panel/`: el usuario confirma que así está bien. → [[P-018 Propuesta de paneles RH y supervisor]]
-- [ ] Panel, parte 4: dos revisiones y commit local (2026-12-03); falta autorización para subirla. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] (2026-12-03) Panel, parte 4 revisada dos veces y subida a GitHub (`20d290b`). → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] (D-092) Al desplegar: desactivar o filtrar el registro de consultas de `/panel/` en el proxy (el nombre buscado va en la URL). → [[P-010 Infraestructura y acceso privado]]
 - [ ] (D-090) Reportes: incluir la nota de zona horaria en cada exportación (parte 9). → [[P-006 Exportación cifrada Excel y PDF]]
+- [x] (2026-12-03) Diseño: lo feo era el admin de Django; `/panel/` le gusta al usuario. Un solo panel para todo: el panel absorbe lo del admin de Django (parte 7).
+- [ ] Propuesta sin respuesta: al terminar de entrar, mandar directo a `/panel/` en vez del admin de Django (D-094: el admin se queda como está).
+- [x] (2026-12-03) Panel, parte 5a: escrita, revisada (D-096) y en commit local. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] (D-096) ¿Las vacaciones tienen una duración máxima? Hoy no hay tope (regla de negocio para el jefe). → [[P-004 Faltas y retardos]]
+- [ ] (D-096) Anular una checada de la jornada en curso: hoy se permite con aviso; ¿se bloquea? → [[P-001 Registro de entrada, comida y salida]]
+- [ ] (D-096, parte 5b) Corregir registros manuales y no ofrecer como vigente una checada sustituida por uno; mensaje claro en el doble envío de vacaciones. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] Panel: programar las partes 5 a 9; cada parte se autoriza. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-11-30) Parte 4 de P-015 terminada, revisada y subida a GitHub. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.

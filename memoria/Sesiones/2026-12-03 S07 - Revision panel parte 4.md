@@ -30,11 +30,23 @@ donde: Claude Code (terminal)
 - Especificación a v0.9.
 - Segunda revisión independiente (de las correcciones, pedida por el usuario): sin altas ni medias, 5 bajas. Atendidas: docstring de `leer_fecha`, título "Vacaciones, checó en vacaciones" en el calendario, prueba que documenta el 403 por CSRF. Aceptadas y documentadas en D-093: 403 por CSRF, empleado dado de baja en otra zona (gráficas conservadoras), comparación de Asistencia con la semana del centro.
 - Verificación final: pytest 693/693; ruff y mypy sin errores; navegador 267 + panel 146 sin fallos.
-- Commit de la parte 4 autorizado por el usuario ("haz la revisión y después haz el commit"); la subida a GitHub no se pidió.
+- A petición del usuario, para ver el panel en vivo: migraciones aplicadas a la base de desarrollo (faltaban `catalogos.0002` y `personal.0002`), datos inventados con `sembrar_prueba` (64 empleados, 6355 checadas; irreversibles salvo recreando la base de desarrollo) y servidor de desarrollo en `http://localhost:8000`. El administrador lo crea el usuario con `crear_administrador` (la contraseña temporal no se anota).
+- Commit de la parte 4 autorizado por el usuario ("haz la revisión y después haz el commit"); después el usuario autorizó la subida: `20d290b` en GitHub.
+
+- Primera prueba en vivo del usuario: entró al admin de Django (lo feo); `/panel/` le gusta. Pide documentar en Obsidian todo lo que se hace, corrige y cambia.
+- Parte 5 aprobada (D-094). Parte 5a escrita:
+  - Servicio `registros/correcciones.py` (ajustar y anular, con candado por empleado y bitácora) y reglas puras en `dominio/correcciones.py` (`validar_ajuste`, `validar_anulacion`).
+  - `calculo.checadas_vigentes` (lectura extraída de `evaluar_periodo` a `_leer_checadas`, sin cambiar su comportamiento).
+  - Pantallas: registrar vacaciones, cancelar vacaciones, corregir checada (con paso de confirmación); avisos de éxito en la plantilla base; botones en el panel del empleado.
+  - Corrección propia: el motivo se validaba contando letras; la base exige 3 seguidas ("a b c" habría dado error 500). Ajustado, con prueba.
+  - Ajuste de diseño: la confirmación de la corrección va arriba de la tabla (en celular quedaba oculta abajo).
+  - Pruebas: 6 de dominio y 39 de integración nuevas; prueba de navegador con el flujo completo y capturas. pytest 732/732, navegador 267 + panel 213, ruff y mypy sin errores. Especificación v0.10.
+
+- Revisión independiente de la 5a: 0 altas, 5 medias, 7 bajas. Corregidas (D-096): doble envío y confirmación desactualizada (huella del día), horario de verano, zona de cada checada, días con varios desórdenes, motivo con caracteres invisibles, candado sobre el puesto, aviso al anular en la jornada en curso. 11 pruebas nuevas. pytest 743/743, navegador 267 + panel 213, ruff y mypy sin errores. Commit local de la 5a (autorizado en el plan D-094); la subida espera autorización.
 
 ## Decisiones
 
-- D-090 nota y manejo de la zona horaria; D-091 enlaces del Inicio; D-092 nombre en la URL; D-093 riesgos aceptados de la segunda revisión.
+- D-090 nota y manejo de la zona horaria; D-091 enlaces del Inicio; D-092 nombre en la URL; D-093 riesgos aceptados de la segunda revisión; D-094 plan de la parte 5; D-095 criterios de la parte 5a; D-096 correcciones de su revisión y preguntas abiertas.
 
 ## Peticiones tocadas
 
@@ -43,13 +55,15 @@ donde: Claude Code (terminal)
 
 ## Dónde se quedó
 
-- Parte 4 revisada dos veces y en commit local; falta subirla a GitHub (requiere autorización).
+- Parte 4 revisada dos veces y en GitHub (`20d290b`).
 
 ## Qué faltó
 
-- Subida a GitHub de la parte 4.
+- Subir la 5a a GitHub (espera autorización).
+- Respuestas: tope de vacaciones y bloqueo de anular en jornada en curso (D-096).
 
 ## Próxima sesión
 
-1. Con autorización: subir la parte 4.
-2. Parte 5: registro manual, correcciones, incidencias y vacaciones.
+1. Parte 5b: registro manual (incluye corregir registros manuales).
+2. Parte 5c: incidencias.
+3. Parte 5: registro manual, correcciones, incidencias y vacaciones.

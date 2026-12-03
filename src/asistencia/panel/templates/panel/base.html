@@ -46,6 +46,7 @@
       </div>
     </header>
     <main id="contenido" tabindex="-1">
+      {% if messages %}<div class="avisos" role="status">{% for m in messages %}<p class="aviso">{{ m }}</p>{% endfor %}</div>{% endif %}
       {% block contenido %}{% endblock %}
     </main>
   </div>

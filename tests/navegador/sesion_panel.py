@@ -126,4 +126,7 @@ sesion[BACKEND_SESSION_KEY] = "django.contrib.auth.backends.ModelBackend"
 sesion[HASH_SESSION_KEY] = usuario.get_session_auth_hash()
 sesion[DEVICE_ID_SESSION_KEY] = app.persistent_id
 sesion.create()
-print(f"{sesion.session_key} {Empleado.objects.get(nombre_completo=nombres[0]).pk}")
+amparo = Empleado.objects.get(nombre_completo=nombres[0])
+# Un día con checadas de Amparo, para la pantalla de corregir (parte 5a).
+con_checadas = Checada.objects.filter(empleado=amparo).latest("fecha_local").fecha_local
+print(f"{sesion.session_key} {amparo.pk} {con_checadas.isoformat()}")

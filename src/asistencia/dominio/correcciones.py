@@ -13,7 +13,7 @@ from enum import StrEnum
 from zoneinfo import ZoneInfo
 
 from asistencia.dominio.evaluacion import Checada
-from asistencia.dominio.jornada import TipoChecada
+from asistencia.dominio.jornada import SECUENCIA, TipoChecada
 from asistencia.dominio.tiempo import fecha_local
 
 
@@ -94,3 +94,42 @@ def aplicar_correcciones(
 
 def _dia(c: Checada, zona: ZoneInfo) -> date:
     return fecha_local(c.instante, c.zona or zona)
+
+
+# Validación de una corrección desde el panel (parte 5a). Mensajes para el
+# administrador; ``None`` = se puede guardar.
+
+ORDEN_INCORRECTO = "No respeta el orden de las otras checadas del día."
+HORA_FUTURA = "Esa hora todavía no llega."
+HAY_POSTERIORES = "Hay checadas posteriores ese día; anúlalas o corrígelas primero."
+
+
+def _inversiones(horas: dict[TipoChecada, list[datetime]]) -> int:
+    """Pares de checadas del día que están fuera del orden de la jornada."""
+    lista = [h for tipo in SECUENCIA for h in sorted(horas.get(tipo, []))]
+    return sum(1 for i, a in enumerate(lista) for b in lista[i + 1 :] if b <= a)
+
+
+def validar_ajuste(
+    vigentes: Iterable[Checada], tipo: TipoChecada, nueva: datetime, ahora: datetime
+) -> str | None:
+    """La hora nueva de la checada ``tipo`` no puede ser futura ni desordenar el día.
+
+    Si el día ya estaba desordenado (p. ej. un reloj atrasado), se acepta un ajuste
+    que lo deja menos desordenado: así se arregla paso a paso (D-088).
+    """
+    if nueva > ahora:
+        return HORA_FUTURA
+    antes: dict[TipoChecada, list[datetime]] = {}
+    for c in vigentes:
+        antes.setdefault(c.tipo, []).append(c.instante)
+    despues = {t: hs for t, hs in antes.items() if t is not tipo}
+    despues[tipo] = [nueva]
+    inv = _inversiones(despues)
+    return None if inv == 0 or inv < _inversiones(antes) else ORDEN_INCORRECTO
+
+
+def validar_anulacion(vigentes: Iterable[Checada], tipo: TipoChecada) -> str | None:
+    """No se anula una checada si quedan otras posteriores en la secuencia del día."""
+    despues = SECUENCIA[SECUENCIA.index(tipo) + 1 :]
+    return HAY_POSTERIORES if any(c.tipo in despues for c in vigentes) else None
