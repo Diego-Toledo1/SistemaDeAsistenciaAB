@@ -43,10 +43,13 @@ donde: Claude Code (terminal)
   - Pruebas: 6 de dominio y 39 de integración nuevas; prueba de navegador con el flujo completo y capturas. pytest 732/732, navegador 267 + panel 213, ruff y mypy sin errores. Especificación v0.10.
 
 - Revisión independiente de la 5a: 0 altas, 5 medias, 7 bajas. Corregidas (D-096): doble envío y confirmación desactualizada (huella del día), horario de verano, zona de cada checada, días con varios desórdenes, motivo con caracteres invisibles, candado sobre el puesto, aviso al anular en la jornada en curso. 11 pruebas nuevas. pytest 743/743, navegador 267 + panel 213, ruff y mypy sin errores. Commit local de la 5a (autorizado en el plan D-094); la subida espera autorización.
+- Subida de la 5a autorizada por el usuario: `d193055` en GitHub.
+- Parte 5b escrita (D-097): registro manual completo (puesto, zona, fuera de puesto, ubicación; migración `registros.0004`), corrección de registros manuales, pantalla con confirmación y datos de la persona, botones en Inicio y en el panel del empleado. Hallazgo propio: la restricción dejaba pasar zona o tipo nulos (`NULL IN (...)`); corregido. Doble envío de vacaciones con aviso claro. pytest 791/791, navegador 267 + panel 251, ruff y mypy sin errores. Especificación v0.11.
+- Revisión independiente de la 5b: 1 alta (el celular no contaba los registros manuales), 2 medias, 4 bajas. Corregidas 6, una aceptada (D-098). Petición del usuario: probar anomalías mínimas (doble registro, registro distinto, números en lugar de letras); 46 pruebas nuevas (40 de anomalías) y el motivo y la ubicación exigen letras. Se comprobó que las pruebas del hallazgo alto fallan sin el arreglo. pytest 837/837, navegador 267 + panel 251, ruff y mypy sin errores. Commit y subida autorizados por el usuario.
 
 ## Decisiones
 
-- D-090 nota y manejo de la zona horaria; D-091 enlaces del Inicio; D-092 nombre en la URL; D-093 riesgos aceptados de la segunda revisión; D-094 plan de la parte 5; D-095 criterios de la parte 5a; D-096 correcciones de su revisión y preguntas abiertas.
+- D-090 nota y manejo de la zona horaria; D-091 enlaces del Inicio; D-092 nombre en la URL; D-093 riesgos aceptados de la segunda revisión; D-094 plan de la parte 5; D-095 criterios de la parte 5a; D-096 correcciones de su revisión y preguntas abiertas; D-097 criterios de la parte 5b; D-098 correcciones de su revisión.
 
 ## Peticiones tocadas
 
@@ -55,11 +58,10 @@ donde: Claude Code (terminal)
 
 ## Dónde se quedó
 
-- Parte 4 revisada dos veces y en GitHub (`20d290b`).
+- Parte 4 (`20d290b`) y 5a (`d193055`) en GitHub. 5b revisada, corregida y subida.
 
 ## Qué faltó
 
-- Subir la 5a a GitHub (espera autorización).
 - Respuestas: tope de vacaciones y bloqueo de anular en jornada en curso (D-096).
 
 ## Próxima sesión

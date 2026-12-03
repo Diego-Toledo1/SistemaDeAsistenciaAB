@@ -101,25 +101,32 @@ def _leer_checadas(
             )
         )
     correcciones: dict[int, list[CorreccionDato]] = defaultdict(list)
+    # Registros manuales del periodo (una subconsulta, no una lista de ids).
+    manuales = Correccion.objects.filter(
+        empleado_id__in=ids,
+        accion=AccionCorreccion.AGREGAR,
+        instante_corregido__range=(inicio, fin),
+    ).values("id")
     for k in Correccion.objects.annotate(
-        # El dueño es el de la checada corregida, no el que se haya escrito.
-        dueno=Coalesce("checada__empleado_id", "empleado_id")
+        # El dueño es el de lo corregido, no el que se haya escrito.
+        dueno=Coalesce("checada__empleado_id", "correccion_corregida__empleado_id", "empleado_id")
     ).filter(
         Q(checada__empleado_id__in=ids, checada__fecha_local__range=margen)
         | Q(checada__in=traidas)
-        | Q(
-            empleado_id__in=ids,
-            accion=AccionCorreccion.AGREGAR,
-            instante_corregido__range=(inicio, fin),
-        )
+        | Q(pk__in=manuales)
+        | Q(correccion_corregida__in=manuales)
     ):
+        corregida = k.checada_id or k.correccion_corregida_id
         correcciones[k.dueno].append(
             CorreccionDato(
                 AccionCorreccion(k.accion),
                 k.creada_en,
-                None if k.checada_id is None else str(k.checada_id),
+                None if corregida is None else str(corregida),
                 None if k.tipo is None else TipoChecada(k.tipo),
                 k.instante_corregido,
+                id=str(k.pk),
+                zona=None if k.zona_horaria is None else ZoneInfo(k.zona_horaria),
+                fuera_de_puesto=bool(k.fuera_de_puesto),
             )
         )
     return originales, correcciones

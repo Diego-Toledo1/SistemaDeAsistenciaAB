@@ -125,3 +125,22 @@ def test_ninguna_sustitucion_es_silenciosa() -> None:
 def test_sin_choque_no_se_marca() -> None:
     [c] = aplicar_correcciones([ENTRADA], [], CDMX)[LUNES]
     assert not c.sustituyo_otra
+
+
+def test_registro_manual_con_su_zona_y_que_se_corrige() -> None:
+    manual = CorreccionDato(
+        AG,
+        cuando(1),
+        tipo=E,
+        instante=en(6, zona=TIJUANA),
+        id="m1",
+        zona=TIJUANA,
+        fuera_de_puesto=True,
+    )
+    [c] = aplicar_correcciones([], [manual], CDMX)[LUNES]
+    assert (c.zona, c.fuera_de_puesto, c.corregida) == (TIJUANA, True, True)
+    ajuste = CorreccionDato(AJ, cuando(2), "m1", instante=en(6, 30, zona=TIJUANA))
+    [c] = aplicar_correcciones([], [manual, ajuste], CDMX)[LUNES]
+    assert c.instante == en(6, 30, zona=TIJUANA)
+    anulacion = CorreccionDato(AN, cuando(3), "m1")
+    assert aplicar_correcciones([], [manual, anulacion], CDMX) == {}

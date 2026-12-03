@@ -65,3 +65,21 @@ def test_dia_desordenado_se_arregla_paso_a_paso() -> None:
     assert validar_ajuste(arreglado, T.SALIDA, h(15), AHORA) is None
     # Uno que no mejora nada sigue rechazado.
     assert validar_ajuste(dia, T.ENTRADA, h(7, 30), AHORA) == ORDEN_INCORRECTO
+
+
+def test_agregado_valido() -> None:
+    from asistencia.dominio.correcciones import validar_agregado
+
+    assert validar_agregado([], T.ENTRADA, h(7), AHORA) is None
+    assert validar_agregado(DIA[:2], T.REGRESO_COMIDA, h(13), AHORA) is None
+
+
+def test_agregado_rechazado() -> None:
+    from asistencia.dominio.correcciones import FALTAN_PREVIAS, YA_EXISTE, validar_agregado
+
+    assert validar_agregado(DIA, T.ENTRADA, h(6), AHORA) == YA_EXISTE
+    assert validar_agregado([], T.SALIDA, h(15), AHORA) == FALTAN_PREVIAS.format(
+        "entrada, salida a comer, regreso de comer"
+    )
+    assert validar_agregado(DIA[:2], T.REGRESO_COMIDA, h(11), AHORA) == ORDEN_INCORRECTO
+    assert validar_agregado([], T.ENTRADA, h(23, 30), AHORA) == HORA_FUTURA

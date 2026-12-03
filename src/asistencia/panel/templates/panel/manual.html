@@ -1,0 +1,71 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Registro manual{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Registro manual</h1><p>Queda marcado como manual, con tu nombre y el motivo. Nunca cambia una checada existente.</p></div></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% endif %}
+{% if resumen %}
+<form class="caja" method="post" aria-labelledby="t-conf">
+  {% csrf_token %}
+  <h2 id="t-conf">¿Guardar este registro?</h2>
+  <div class="dos">
+    <dl class="datos">
+      <div><dt>Registro</dt><dd>{{ resumen.tipo }}, {{ resumen.fecha|lower }}, {{ resumen.hora }}</dd></div>
+      <div><dt>Puesto</dt><dd>{{ resumen.puesto }}{% if resumen.fuera %}<span class="sub">No es su puesto: queda como fuera de su puesto.</span>{% endif %}</dd></div>
+      <div><dt>Ubicación</dt><dd>{{ resumen.ubicacion }}</dd></div>
+      <div><dt>Motivo</dt><dd>{{ resumen.motivo }}</dd></div>
+    </dl>
+    <section aria-labelledby="t-persona"><h3 id="t-persona">Datos de la persona</h3>
+      <dl class="datos">{% for t, v in resumen.ficha %}<div><dt>{{ t }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>
+    </section>
+  </div>
+  {% if resumen.vacaciones %}<p class="aviso">Ese día está de vacaciones. Se guarda y queda como incidencia.</p>{% endif %}
+  <input type="hidden" name="version" value="{{ resumen.version }}">
+  {% for campo in form %}<input type="hidden" name="{{ campo.html_name }}" value="{{ campo.value|default_if_none:''|stringformat:'s' }}">{% endfor %}
+  <div class="acciones"><button class="boton claro" type="submit" name="paso" value="editar">Cambiar algo</button><button class="boton" type="submit" name="paso" value="guardar">Guardar registro</button></div>
+</form>
+{% else %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  <div class="campo todo">
+    <label for="id_empleado">Empleado</label>
+    <input id="id_empleado" name="empleado" list="l-emp" maxlength="400" value="{{ form.empleado.value|default_if_none:'' }}" aria-describedby="id_empleado-pista{% if form.empleado.errors %} id_empleado-e{% endif %}"{% if form.empleado.errors %} aria-invalid="true"{% endif %}>
+    <datalist id="l-emp">{% for x in lista %}<option value="{{ x }}"></option>{% endfor %}</datalist>
+    {% with campo=form.empleado %}{% include "panel/_error_campo.html" %}{% endwith %}
+    <span class="suave chico" id="id_empleado-pista">Escribe el nombre y elige de la lista. Antes de guardar se muestran sus datos para confirmar.</span>
+  </div>
+  <div class="campo">
+    <label for="id_fecha">Fecha</label>
+    <input id="id_fecha" name="fecha" type="date" min="2020-01-01" max="{{ hoy|date:'Y-m-d' }}" value="{{ form.fecha.value|default_if_none:''|stringformat:'s' }}"{% if form.fecha.errors %} aria-invalid="true" aria-describedby="id_fecha-e"{% endif %}>
+    {% with campo=form.fecha %}{% include "panel/_error_campo.html" %}{% endwith %}
+  </div>
+  <div class="campo">
+    <label for="id_tipo">Tipo</label>
+    <select id="id_tipo" name="tipo"{% if form.tipo.errors %} aria-invalid="true" aria-describedby="id_tipo-e"{% endif %}><option value="">Elige</option>{% for v, t in form.fields.tipo.choices %}<option value="{{ v }}"{% if v == form.tipo.value %} selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+    {% with campo=form.tipo %}{% include "panel/_error_campo.html" %}{% endwith %}
+  </div>
+  <div class="campo">
+    <label for="id_hora">Hora</label>
+    <input id="id_hora" name="hora" type="time" value="{{ form.hora.value|default_if_none:''|stringformat:'s'|slice:':5' }}" aria-describedby="id_hora-pista{% if form.hora.errors %} id_hora-e{% endif %}"{% if form.hora.errors %} aria-invalid="true"{% endif %}>
+    {% with campo=form.hora %}{% include "panel/_error_campo.html" %}{% endwith %}
+    <span class="suave chico" id="id_hora-pista">En la zona horaria del puesto elegido.</span>
+  </div>
+  <div class="campo">
+    <label for="id_puesto">Puesto</label>
+    <select id="id_puesto" name="puesto"{% if form.puesto.errors %} aria-invalid="true" aria-describedby="id_puesto-e"{% endif %}><option value="">Elige</option>{% for v, t in form.fields.puesto.choices %}<option value="{{ v }}"{% if v|stringformat:'s' == form.puesto.value|stringformat:'s' %} selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+    {% with campo=form.puesto %}{% include "panel/_error_campo.html" %}{% endwith %}
+  </div>
+  <div class="campo todo">
+    <label for="id_ubicacion">Ubicación</label>
+    <input id="id_ubicacion" name="ubicacion" maxlength="300" value="{{ form.ubicacion.value|default_if_none:'' }}"{% if form.ubicacion.errors %} aria-invalid="true" aria-describedby="id_ubicacion-e"{% endif %}>
+    {% with campo=form.ubicacion %}{% include "panel/_error_campo.html" %}{% endwith %}
+  </div>
+  <div class="campo todo">
+    <label for="id_motivo">Motivo</label>
+    <textarea id="id_motivo" name="motivo" maxlength="300" rows="3"{% if form.motivo.errors %} aria-invalid="true" aria-describedby="id_motivo-e"{% endif %}>{{ form.motivo.value|default_if_none:'' }}</textarea>
+    {% with campo=form.motivo %}{% include "panel/_error_campo.html" %}{% endwith %}
+  </div>
+  <div class="acciones todo"><button class="boton" type="submit" name="paso" value="revisar">Revisar registro</button></div>
+</form>
+{% endif %}
+{% include "panel/_nota_zona.html" with extra="La hora del registro manual va en la zona del puesto elegido." %}
+{% endblock %}

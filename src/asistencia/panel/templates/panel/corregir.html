@@ -1,7 +1,7 @@
 {% extends "panel/base.html" %}
 {% block titulo %}Corregir checada{% endblock %}
 {% block contenido %}
-<div class="cab"><div><h1>Corregir checada</h1><p>{{ e.nombre_completo }}, {{ fecha_texto|lower }}. La original se conserva: se guarda la corrección con tu nombre, la fecha y el motivo.</p></div><a class="boton claro" href="{% url 'panel:empleado' e.pk %}?mes={{ fecha|date:'Y-m' }}">Volver sin guardar</a></div>
+<div class="cab"><div><h1>Corregir checada</h1><p>{{ e.nombre_completo }}, {{ fecha_texto|lower }}. La original se conserva: se guarda la corrección con tu nombre, la fecha y el motivo.</p></div><div class="acciones"><a class="boton claro" href="{% url 'panel:empleado' e.pk %}?mes={{ fecha|date:'Y-m' }}">Volver sin guardar</a><a class="boton claro" href="{% url 'panel:manual' %}?empleado={{ e.pk }}&amp;fecha={{ fecha|date:'Y-m-d' }}">Registro manual</a></div></div>
 {% if error %}<p class="aviso" role="alert">{{ error }}</p>{% endif %}
 {% if resumen %}
 <form class="caja" method="post" aria-labelledby="t-conf">
@@ -12,7 +12,7 @@
     <div><dt>Corrección</dt><dd>{{ resumen.cambio }}</dd></div>
     <div><dt>Motivo</dt><dd>{{ resumen.motivo }}</dd></div>
   </dl>
-  {% if resumen.anular %}<p class="aviso">Anular no se puede deshacer. Si fue un error, la hora se repone con un registro manual.{% if resumen.hoy %} La jornada de hoy sigue: el celular no dejará volver a marcar esa checada hoy.{% endif %}</p>{% endif %}
+  {% if resumen.anular %}<p class="aviso">Anular no se puede deshacer. Si fue un error, la hora se repone con un registro manual.{% if resumen.hoy %}{% if resumen.manual %} La jornada de hoy sigue: el celular volverá a ofrecer esa checada.{% else %} La jornada de hoy sigue: el celular no dejará volver a marcar esa checada hoy.{% endif %}{% endif %}</p>{% endif %}
   <input type="hidden" name="version" value="{{ version }}">
   {% for campo in form %}<input type="hidden" name="{{ campo.html_name }}" value="{{ campo.value|default_if_none:''|stringformat:'s' }}">{% endfor %}
   <div class="acciones"><button class="boton claro" type="submit" name="paso" value="editar">Cambiar algo</button><button class="boton" type="submit" name="paso" value="guardar">Guardar corrección</button></div>
@@ -23,9 +23,9 @@
   {% if del_dia %}
   <div class="tabla" tabindex="0" role="region" aria-label="Checadas del día"><table class="apila">
     <thead><tr><th scope="col">Checada</th><th scope="col">Hora registrada</th><th scope="col">Hora que vale</th><th scope="col">Zona horaria</th></tr></thead>
-    <tbody>{% for c in del_dia %}<tr><td data-t="Checada">{{ c.tipo }}</td><td data-t="Hora registrada"><span class="num">{{ c.original }}</span></td><td data-t="Hora que vale"><span class="num">{{ c.vigente }}</span>{% if c.corregida %}<span class="sub">Corregida</span>{% endif %}</td><td data-t="Zona horaria">{{ c.zona }}</td></tr>{% endfor %}</tbody>
+    <tbody>{% for c in del_dia %}<tr><td data-t="Checada">{{ c.tipo }}{% if c.manual %}<span class="sub">Registro manual</span>{% endif %}{% if c.repetida %}<span class="sub">Hay dos de este tipo: anula la que no vale</span>{% endif %}</td><td data-t="Hora registrada"><span class="num">{{ c.original }}</span></td><td data-t="Hora que vale"><span class="num">{{ c.vigente }}</span>{% if c.corregida %}<span class="sub">Corregida</span>{% endif %}</td><td data-t="Zona horaria">{{ c.zona }}</td></tr>{% endfor %}</tbody>
   </table></div>
-  {% else %}<p class="suave">Ese día no tiene checadas registradas desde el celular. Para agregar una hace falta un registro manual.</p>{% endif %}
+  {% else %}<p class="suave">Ese día no tiene checadas ni registros manuales.</p>{% endif %}
 </section>
 {% if resumen %}{% elif form.fields.checada.choices %}
 <form class="caja form" method="post" novalidate autocomplete="off">

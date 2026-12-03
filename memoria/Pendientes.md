@@ -69,10 +69,14 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] (D-090) Reportes: incluir la nota de zona horaria en cada exportación (parte 9). → [[P-006 Exportación cifrada Excel y PDF]]
 - [x] (2026-12-03) Diseño: lo feo era el admin de Django; `/panel/` le gusta al usuario. Un solo panel para todo: el panel absorbe lo del admin de Django (parte 7).
 - [ ] Propuesta sin respuesta: al terminar de entrar, mandar directo a `/panel/` en vez del admin de Django (D-094: el admin se queda como está).
-- [x] (2026-12-03) Panel, parte 5a: escrita, revisada (D-096) y en commit local. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] (2026-12-03) Panel, parte 5a: escrita, revisada (D-096) y subida a GitHub (`d193055`). → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] (D-096) ¿Las vacaciones tienen una duración máxima? Hoy no hay tope (regla de negocio para el jefe). → [[P-004 Faltas y retardos]]
 - [ ] (D-096) Anular una checada de la jornada en curso: hoy se permite con aviso; ¿se bloquea? → [[P-001 Registro de entrada, comida y salida]]
-- [ ] (D-096, parte 5b) Corregir registros manuales y no ofrecer como vigente una checada sustituida por uno; mensaje claro en el doble envío de vacaciones. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] (2026-12-03, parte 5b) Corregir registros manuales (ajustar o anular, D-097); el panel no deja registrar un tipo que ya existe ese día (no se sustituye); si quedan dos del mismo tipo se marcan y solo se puede anular; doble envío de vacaciones avisa "ya estaban guardadas". → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] (D-098) Registro manual: exige la secuencia completa igual que el celular (no hay salida sin comida). Si el empleado no marcó comida y olvidó la salida, ¿se permite registrar la salida sin comida? Regla de negocio para el jefe. → [[P-017 Registro manual desde el panel]]
+- [ ] (D-098) Una checada del celular posterior a un registro manual del mismo tipo lo sustituye (especificación 4). Con D-098 el celular ya no la ofrece; ¿se mantiene la regla para otros casos? → [[P-017 Registro manual desde el panel]]
+- [ ] (D-098) Lista de personas del registro manual: incluye bajas de hasta 366 días; ¿alcance correcto? → [[P-017 Registro manual desde el panel]]
+- [ ] (D-098) Pantalla de corregir: con dos checadas del mismo tipo, indicar cuál usa el cálculo. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] Panel: programar las partes 5 a 9; cada parte se autoriza. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-11-30) Parte 4 de P-015 terminada, revisada y subida a GitHub. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.

@@ -36,9 +36,15 @@ class ChecadaOriginal:
 class CorreccionDato:
     accion: AccionCorreccion
     creada_en: datetime
+    # Al ajustar o anular: la checada original o el registro manual que se corrige.
     checada_id: str | None = None
     tipo: TipoChecada | None = None
     instante: datetime | None = None
+    # Registro manual (AGREGAR): su id, para poder corregirlo, y su zona y si fue
+    # fuera de su puesto (parte 5b).
+    id: str | None = None
+    zona: ZoneInfo | None = None
+    fuera_de_puesto: bool = False
 
 
 def aplicar_correcciones(
@@ -52,7 +58,9 @@ def aplicar_correcciones(
 
     - Ajustar cambia la hora de una checada.
     - Anular la quita; una checada anulada ya no se ajusta.
-    - Agregar pone una checada en la zona del puesto del empleado.
+    - Agregar pone una checada en la zona del registro manual (o, si no la
+      trae, en la del puesto del empleado). Un registro manual se ajusta o se
+      anula igual que una original, con su id.
     - Si en un día quedan varias del mismo tipo y alguna es agregada, vale la
       más reciente en una sola escala de tiempo: una original cuenta desde que
       se registró o desde su último ajuste; una agregada, desde que se agregó.
@@ -77,8 +85,14 @@ def aplicar_correcciones(
                 ajustada = replace(previa, instante=c.instante, corregida=True)
                 vigentes[c.checada_id] = (ajustada, c.creada_en, agregada)
         elif c.accion is AccionCorreccion.AGREGAR and c.tipo is not None and c.instante:
-            nueva = Checada(c.tipo, c.instante, zona=zona_agregadas, corregida=True)
-            vigentes[f"agregada-{n}"] = (nueva, c.creada_en, True)
+            nueva = Checada(
+                c.tipo,
+                c.instante,
+                c.fuera_de_puesto,
+                zona=c.zona or zona_agregadas,
+                corregida=True,
+            )
+            vigentes[c.id or f"agregada-{n}"] = (nueva, c.creada_en, True)
     grupos: dict[tuple[date, TipoChecada], list[tuple[Checada, datetime, bool]]] = {}
     for item in vigentes.values():
         grupos.setdefault((_dia(item[0], zona_agregadas), item[0].tipo), []).append(item)
@@ -127,6 +141,34 @@ def validar_ajuste(
     despues[tipo] = [nueva]
     inv = _inversiones(despues)
     return None if inv == 0 or inv < _inversiones(antes) else ORDEN_INCORRECTO
+
+
+YA_EXISTE = "Ya existe esa checada ese día; corrígela desde su historial."
+FALTAN_PREVIAS = "Antes falta registrar: {}."
+NOMBRES = {
+    TipoChecada.ENTRADA: "entrada",
+    TipoChecada.SALIDA_COMIDA: "salida a comer",
+    TipoChecada.REGRESO_COMIDA: "regreso de comer",
+    TipoChecada.SALIDA: "salida",
+}
+
+
+def validar_agregado(
+    vigentes: Iterable[Checada], tipo: TipoChecada, instante: datetime, ahora: datetime
+) -> str | None:
+    """Un registro manual no repite un tipo, no salta pasos, no es futuro ni desordena."""
+    if instante > ahora:
+        return HORA_FUTURA
+    antes: dict[TipoChecada, list[datetime]] = {}
+    for c in vigentes:
+        antes.setdefault(c.tipo, []).append(c.instante)
+    if tipo in antes:
+        return YA_EXISTE
+    faltan = [t for t in SECUENCIA[: SECUENCIA.index(tipo)] if t not in antes]
+    if faltan:
+        return FALTAN_PREVIAS.format(", ".join(NOMBRES[t] for t in faltan))
+    despues = {**antes, tipo: [instante]}
+    return ORDEN_INCORRECTO if _inversiones(despues) > _inversiones(antes) else None
 
 
 def validar_anulacion(vigentes: Iterable[Checada], tipo: TipoChecada) -> str | None:

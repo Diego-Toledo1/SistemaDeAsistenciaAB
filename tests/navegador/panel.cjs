@@ -12,7 +12,10 @@ const PAGINAS = [
   ["empleado", `empleados/${EMPLEADO}/`, "Amparo Panel Ficticia"],
   ["vacaciones", `empleados/${EMPLEADO}/vacaciones/`, "Registrar vacaciones"],
   ["corregir", `empleados/${EMPLEADO}/corregir/?fecha=${FECHA}`, "Corregir checada"],
+  ["manual", `manual/?empleado=${EMPLEADO}`, "Registro manual"],
 ];
+// Un día sin checadas de Amparo (las sembradas son de los últimos 14 días).
+const SIN_CHECADAS = new Date(Date.parse(FECHA + "T12:00:00Z") - 20 * 86400000).toISOString().slice(0, 10);
 const CAPTURAS = process.env.CAPTURAS || ".ui-check";
 let bien = 0;
 const mal = [];
@@ -110,6 +113,33 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     await Promise.all([p.waitForNavigation(), p.click("button:has-text('Guardar corrección')")]);
     ok("corrección guardada", (await p.locator(".avisos").innerText()).includes("Corrección guardada"));
     ok("hora corregida en el historial", (await p.locator("tbody").innerText()).includes("6:55 a.m."));
+    await p.close();
+  }
+
+  // Parte 5b: registro manual desde el panel del empleado, y corregirlo.
+  {
+    const p = await nueva({ viewport: { width: 375, height: 740 } });
+    await p.goto(BASE + `manual/?empleado=${EMPLEADO}&fecha=${SIN_CHECADAS}`);
+    ok("manual trae a la persona", (await p.inputValue("#id_empleado")).startsWith("Amparo Panel Ficticia ("));
+    ok("manual trae el puesto", (await p.inputValue("#id_ubicacion")).startsWith("Acceso, Servicio panel"));
+    await p.selectOption("#id_tipo", "SALIDA");
+    await p.fill("#id_hora", "15:00");
+    await p.fill("#id_motivo", "Prueba de navegador");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Revisar registro')")]);
+    ok("manual sin entrada se rechaza", (await p.locator(".aviso[role='alert']").innerText()).includes("Antes falta registrar: entrada"));
+    await p.selectOption("#id_tipo", "ENTRADA");
+    await p.fill("#id_hora", "07:10");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Revisar registro')")]);
+    ok("manual pide confirmar", (await p.locator("#t-conf").innerText()) === "¿Guardar este registro?");
+    ok("manual muestra la ficha", (await p.locator("#t-persona").count()) === 1);
+    const desborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    ok("manual confirmar sin desborde 375", desborde <= 0);
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-manual-confirmar-375-light.png`, fullPage: true });
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Guardar registro')")]);
+    ok("manual guardado", (await p.locator(".avisos").innerText()).includes("Registro manual guardado"));
+    await p.goto(BASE + `empleados/${EMPLEADO}/corregir/?fecha=${SIN_CHECADAS}`);
+    ok("manual se puede corregir", (await p.locator("label.opcion").first().innerText()).includes("Entrada (registro manual): 7:10 a.m."));
     await p.close();
   }
 

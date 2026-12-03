@@ -178,6 +178,79 @@ def test_correccion_incompleta_se_rechaza(
         )
 
 
+def _manual_completo(checada: Checada) -> dict[str, object]:
+    from datetime import UTC, datetime
+
+    return {
+        "accion": "AGREGAR",
+        "tipo": "ENTRADA",
+        "instante_corregido": datetime(2026, 11, 23, 13, tzinfo=UTC),
+        "puesto": checada.puesto,
+        "zona_horaria": "America/Mexico_City",
+        "fuera_de_puesto": False,
+        "ubicacion_texto": "Caseta ficticia",
+        "motivo": "Registro manual de prueba",
+    }
+
+
+def test_registro_manual_completo_se_guarda(checada: Checada, admin: User) -> None:
+    Correccion.objects.create(empleado=checada.empleado, autor=admin, **_manual_completo(checada))
+
+
+@pytest.mark.parametrize(
+    "cambio",
+    [
+        {"puesto": None},
+        {"zona_horaria": None},
+        {"tipo": None},
+        {"zona_horaria": "Europe/Madrid"},
+        {"fuera_de_puesto": None},
+        {"ubicacion_texto": ""},
+        {"ubicacion_texto": "a b"},
+    ],
+)
+def test_registro_manual_incompleto_se_rechaza(
+    checada: Checada, admin: User, cambio: dict[str, object]
+) -> None:
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Correccion.objects.create(
+            empleado=checada.empleado, autor=admin, **{**_manual_completo(checada), **cambio}
+        )
+
+
+@pytest.mark.parametrize(
+    "datos",
+    [
+        # Apunta a la checada y al registro manual a la vez.
+        {"accion": "ANULAR", "con_checada": True, "con_manual": True},
+        # Ni a una ni a otro.
+        {"accion": "ANULAR"},
+        # Un ajuste no lleva datos de registro manual.
+        {"accion": "AJUSTAR_HORA", "con_manual": True, "ubicacion_texto": "Caseta ficticia"},
+        {"accion": "ANULAR", "con_manual": True, "fuera_de_puesto": False},
+        {"accion": "ANULAR", "con_manual": True, "zona_horaria": "America/Mexico_City"},
+    ],
+)
+def test_correccion_de_registro_manual_mal_formada(
+    checada: Checada, admin: User, datos: dict[str, object]
+) -> None:
+    from datetime import UTC, datetime
+
+    manual = Correccion.objects.create(
+        empleado=checada.empleado, autor=admin, **_manual_completo(checada)
+    )
+    datos = dict(datos)
+    extra: dict[str, object] = {"motivo": "Corrección de prueba"}
+    if datos.pop("con_checada", False):
+        extra["checada"] = checada
+    if datos.pop("con_manual", False):
+        extra["correccion_corregida"] = manual
+    if datos["accion"] == "AJUSTAR_HORA":
+        extra["instante_corregido"] = datetime(2026, 11, 23, 13, 5, tzinfo=UTC)
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Correccion.objects.create(empleado=checada.empleado, autor=admin, **datos, **extra)
+
+
 def test_configuracion_incoherente_no_se_guarda() -> None:
     from asistencia.dominio.reglas import ReglasInvalidas
 

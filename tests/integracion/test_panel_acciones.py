@@ -219,6 +219,15 @@ def test_vacaciones_cruzadas(cliente: Client, ana: Empleado, jefe: User) -> None
     assert Vacaciones.objects.count() == 1
 
 
+def test_doble_envio_de_vacaciones(cliente: Client, ana: Empleado) -> None:
+    datos = {"primer_dia": "2026-12-01", "ultimo_dia": "2026-12-05"}
+    ruta = f"/panel/empleados/{ana.pk}/vacaciones/"
+    cliente.post(ruta, datos)
+    html = cliente.post(ruta, datos, follow=True).content.decode()
+    assert "Esas vacaciones ya estaban guardadas" in html
+    assert "Se cruzan" not in html and Vacaciones.objects.count() == 1
+
+
 def test_cancelar_vacaciones(cliente: Client, ana: Empleado, jefe: User) -> None:
     v = registrar_vacaciones(ana.pk, date(2026, 12, 1), date(2026, 12, 5), jefe)
     ruta = f"/panel/empleados/{ana.pk}/vacaciones/{v.pk}/cancelar/"

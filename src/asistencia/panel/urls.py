@@ -16,4 +16,5 @@ urlpatterns: list[URLPattern] = [
         name="cancelar_vacaciones",
     ),
     path("empleados/<int:pk>/corregir/", acciones.corregir, name="corregir"),
+    path("manual/", acciones.manual, name="manual"),
 ]

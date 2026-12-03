@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -40,7 +40,7 @@ from asistencia.dominio.jornada import (
 from asistencia.dominio.reglas import ReglasInvalidas
 from asistencia.dominio.tiempo import a_local, fecha_local
 from asistencia.personal.models import Empleado
-from asistencia.registros.models import Checada
+from asistencia.registros.models import AccionCorreccion, Checada, Correccion
 from asistencia.seguridad import limites
 from asistencia.seguridad.limites import Intento
 
@@ -175,15 +175,34 @@ def _zona(dispositivo: Dispositivo) -> ZoneInfo:
     return ZoneInfo(dispositivo.puesto.zona_horaria)
 
 
+def _tipos_manuales(empleado_id: int, fecha: date) -> set[str]:
+    """Tipos de los registros manuales vigentes (no anulados) del día, cada uno en su zona."""
+    inicio = datetime.combine(fecha - timedelta(days=1), time.min, tzinfo=UTC)
+    fin = datetime.combine(fecha + timedelta(days=2), time.min, tzinfo=UTC)
+    return {
+        tipo
+        for tipo, instante, zona in Correccion.objects.filter(
+            empleado_id=empleado_id,
+            accion=AccionCorreccion.AGREGAR,
+            instante_corregido__range=(inicio, fin),
+        )
+        .exclude(correcciones__accion=AccionCorreccion.ANULAR)
+        .values_list("tipo", "instante_corregido", "zona_horaria")
+        if tipo and instante and zona and fecha_local(instante, ZoneInfo(zona)) == fecha
+    }
+
+
 def _siguiente(empleado_id: int, fecha: date) -> TipoChecada | None:
     # Hay a lo más una por tipo y día: se ordenan por la secuencia y no por la
     # hora, para que un ajuste del reloj del servidor no deje trabado al empleado.
+    # Cuentan también los registros manuales del panel (parte 5b): si el
+    # administrador registró la entrada, el celular ofrece lo que sigue.
+    del_celular = Checada.objects.filter(empleado_id=empleado_id, fecha_local=fecha)
     tipos = sorted(
         (
             TipoChecada(t)
-            for t in Checada.objects.filter(empleado_id=empleado_id, fecha_local=fecha).values_list(
-                "tipo", flat=True
-            )
+            for t in set(del_celular.values_list("tipo", flat=True))
+            | _tipos_manuales(empleado_id, fecha)
         ),
         key=SECUENCIA.index,
     )

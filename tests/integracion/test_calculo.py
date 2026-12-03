@@ -120,10 +120,20 @@ def test_correcciones_se_aplican_sin_tocar_el_original(
     assert _un_dia(con_horario, LUNES).estado is EstadoMomento.FALTA
 
 
+def _manual(e: Empleado) -> dict[str, object]:
+    return {
+        "puesto": e.puesto,
+        "zona_horaria": e.puesto.zona_horaria,
+        "fuera_de_puesto": False,
+        "ubicacion_texto": "Puesto ficticio",
+    }
+
+
 def test_registro_manual_cuenta(con_horario: Empleado, admin: User) -> None:
     Correccion.objects.create(
         accion="AGREGAR",
         empleado=con_horario,
+        **_manual(con_horario),
         tipo="ENTRADA",
         instante_corregido=datetime.combine(LUNES, time(6, 58), tzinfo=CANCUN),
         motivo="Registro manual",
@@ -309,6 +319,7 @@ def test_agregado_de_noche_en_el_ultimo_dia(con_horario: Empleado, admin: User) 
     Correccion.objects.create(
         accion="AGREGAR",
         empleado=con_horario,
+        **_manual(con_horario),
         tipo="ENTRADA",
         motivo="Registro manual",
         instante_corregido=datetime.combine(LUNES, time(21), tzinfo=CANCUN),
@@ -337,6 +348,7 @@ def test_checada_real_despues_de_un_registro_manual(
     Correccion.objects.create(
         accion="AGREGAR",
         empleado=con_horario,
+        **_manual(con_horario),
         tipo="ENTRADA",
         motivo="Registro manual",
         instante_corregido=datetime.combine(LUNES, time(7), tzinfo=CANCUN),

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, replace
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
@@ -25,6 +25,7 @@ from asistencia.dominio.evaluacion import (
     porcentaje_asistencia,
 )
 from asistencia.dominio.jornada import TipoChecada
+from asistencia.dominio.tiempo import fecha_local
 from asistencia.panel import consultas as q
 from asistencia.panel import presentacion as p
 from asistencia.panel.acceso import solo_administradores
@@ -32,7 +33,7 @@ from asistencia.panel.menu import MENU
 from asistencia.personal.models import Empleado
 from asistencia.personal.servicios import vigentes as vacaciones_vigentes
 from asistencia.registros.calculo import DiaEmpleado
-from asistencia.registros.models import Checada
+from asistencia.registros.models import AccionCorreccion, Checada, Correccion
 
 POR_PAGINA = 25
 # Días hacia atrás que lee el Inicio para sus gráficas (14 laborales).
@@ -456,6 +457,49 @@ def _celda(f: date, d: DiaEmpleado | None, vacaciones: bool) -> Celda:
     return Celda(f.day, texto, color, titulo)
 
 
+def _corregibles(e: Empleado, desde: date, hasta: date) -> set[str]:
+    dias = set(
+        Checada.objects.filter(empleado=e, fecha_local__range=(desde, hasta)).values_list(
+            "fecha_local", flat=True
+        )
+    )
+    margen = (
+        datetime.combine(desde - timedelta(days=1), datetime.min.time(), tzinfo=UTC),
+        datetime.combine(hasta + timedelta(days=2), datetime.min.time(), tzinfo=UTC),
+    )
+    for instante, zona in Correccion.objects.filter(
+        empleado=e, accion=AccionCorreccion.AGREGAR, instante_corregido__range=margen
+    ).values_list("instante_corregido", "zona_horaria"):
+        if instante is not None and zona:
+            dias.add(fecha_local(instante, ZoneInfo(zona)))
+    return {d.isoformat() for d in dias if desde <= d <= hasta}
+
+
+def ficha_de(e: Empleado, hoy: date, horario: Horario | None = None) -> list[tuple[str, str]]:
+    """Datos de la persona (D-066), para su panel y para el registro manual (D-067)."""
+    ficha = [
+        ("Empresa", e.empresa.nombre),
+        ("Tipo", e.get_tipo_display()),
+        ("Teléfono personal", p.telefono_texto(e.telefono) or "Sin registrar"),
+        (
+            "Nacimiento",
+            f"{e.fecha_nacimiento:%d/%m/%Y} ({e.edad_en(hoy)} años)"
+            if e.fecha_nacimiento
+            else "Sin registrar",
+        ),
+        ("Género", e.get_genero_display()),
+        ("Zona", e.puesto.servicio.ciudad.zona.nombre),
+        ("Ciudad", e.puesto.servicio.ciudad.nombre),
+        ("Servicio", e.puesto.servicio.nombre),
+        ("Puesto", e.puesto.nombre),
+        ("Horario", p.horario_texto(horario) if horario else "Sin horario"),
+        ("Ingreso", f"{e.fecha_alta:%d/%m/%Y}"),
+    ]
+    if e.fecha_baja:
+        ficha.append(("Baja", f"{e.fecha_baja:%d/%m/%Y}"))
+    return ficha
+
+
 @solo_administradores
 @require_GET
 def empleado(request: HttpRequest, pk: int) -> HttpResponse:
@@ -496,26 +540,7 @@ def empleado(request: HttpRequest, pk: int) -> HttpResponse:
     ]
     previo = dias_mes[0] - timedelta(days=1)
     siguiente = dias_mes[-1] + timedelta(days=1)
-    ficha = [
-        ("Empresa", e.empresa.nombre),
-        ("Tipo", e.get_tipo_display()),
-        ("Teléfono personal", p.telefono_texto(e.telefono) or "Sin registrar"),
-        (
-            "Nacimiento",
-            f"{e.fecha_nacimiento:%d/%m/%Y} ({e.edad_en(hoy)} años)"
-            if e.fecha_nacimiento
-            else "Sin registrar",
-        ),
-        ("Género", e.get_genero_display()),
-        ("Zona", e.puesto.servicio.ciudad.zona.nombre),
-        ("Ciudad", e.puesto.servicio.ciudad.nombre),
-        ("Servicio", e.puesto.servicio.nombre),
-        ("Puesto", e.puesto.nombre),
-        ("Horario", p.horario_texto(horario) if horario else "Sin horario"),
-        ("Ingreso", f"{e.fecha_alta:%d/%m/%Y}"),
-    ]
-    if e.fecha_baja:
-        ficha.append(("Baja", f"{e.fecha_baja:%d/%m/%Y}"))
+    ficha = ficha_de(e, hoy, horario)
     iniciales = "".join(x[0] for x in e.nombre_completo.split()[:2]).upper()
     return _pagina(
         request,
@@ -535,12 +560,13 @@ def empleado(request: HttpRequest, pk: int) -> HttpResponse:
         vacaciones=[
             (p.fecha_corta(v.primer_dia), p.fecha_corta(v.ultimo_dia), v.pk) for v in vacaciones
         ],
-        # Días con checadas del celular: se pueden corregir (parte 5a).
-        corregibles={
+        # Días con checadas del celular o registros manuales: se pueden corregir.
+        corregibles=_corregibles(e, dias_mes[0], dias_mes[-1]),
+        # Días en que se puede hacer un registro manual: hasta hoy y en su periodo.
+        registrables={
             f.isoformat()
-            for f in Checada.objects.filter(
-                empleado=e, fecha_local__range=(dias_mes[0], dias_mes[-1])
-            ).values_list("fecha_local", flat=True)
+            for f in dias_mes
+            if e.fecha_alta <= f <= hoy and (e.fecha_baja is None or f <= e.fecha_baja)
         },
         encabezados=("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"),
         hueco=range(dias_mes[0].weekday()),

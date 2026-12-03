@@ -92,3 +92,65 @@ class CorreccionForm(forms.Form):
         if datos.get("accion") == AccionCorreccion.AJUSTAR_HORA and not datos.get("hora"):
             self.add_error("hora", "pon la hora correcta.")
         return datos
+
+
+TIPOS = [
+    ("ENTRADA", "Entrada"),
+    ("SALIDA_COMIDA", "Salida a comer"),
+    ("REGRESO_COMIDA", "Regreso de comer"),
+    ("SALIDA", "Salida"),
+]
+
+
+class ManualForm(forms.Form):
+    """Registro manual (D-067). El empleado se elige de la lista por su número."""
+
+    empleado = forms.CharField(
+        label="Empleado",
+        max_length=400,
+        error_messages={
+            "required": "elige a la persona de la lista.",
+            "max_length": "elige a la persona de la lista.",
+        },
+    )
+    fecha = _Fecha(label="Fecha", error_messages={"required": "pon la fecha."})
+    tipo = forms.ChoiceField(
+        label="Tipo",
+        choices=TIPOS,
+        error_messages={"required": "elige el tipo.", "invalid_choice": "elige el tipo."},
+    )
+    hora = forms.TimeField(
+        label="Hora",
+        input_formats=["%H:%M"],
+        error_messages={"required": "pon la hora.", "invalid": "la hora no es válida."},
+    )
+    puesto = forms.TypedChoiceField(
+        label="Puesto",
+        coerce=int,
+        error_messages={
+            "required": "elige el puesto.",
+            "invalid_choice": "elige un puesto de la lista.",
+        },
+    )
+    ubicacion = forms.CharField(
+        label="Ubicación",
+        max_length=300,
+        error_messages={
+            "required": "escribe la ubicación.",
+            "max_length": "la ubicación debe tener a lo más 300 caracteres.",
+        },
+    )
+    motivo = forms.CharField(
+        label="Motivo",
+        max_length=MOTIVO_MAXIMO,
+        error_messages={
+            "required": "explica el motivo.",
+            "max_length": f"el motivo debe tener a lo más {MOTIVO_MAXIMO} caracteres.",
+        },
+    )
+
+    def __init__(self, *args: Any, puestos: list[tuple[int, str]], **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        campo = self.fields["puesto"]
+        if isinstance(campo, forms.ChoiceField):
+            campo.choices = puestos

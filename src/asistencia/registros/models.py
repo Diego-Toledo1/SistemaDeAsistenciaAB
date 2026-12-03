@@ -80,6 +80,20 @@ class AccionCorreccion(models.TextChoices):
     ANULAR = "ANULAR", "Anular checada"
 
 
+# Ajustar o anular apuntan a una checada original o a un registro manual, nunca a
+# las dos, y no llevan los datos propios de un registro manual.
+_CORRIGE_UNA = (
+    models.Q(checada__isnull=False, correccion_corregida__isnull=True)
+    | models.Q(checada__isnull=True, correccion_corregida__isnull=False)
+) & models.Q(
+    tipo__isnull=True,
+    puesto__isnull=True,
+    zona_horaria__isnull=True,
+    fuera_de_puesto__isnull=True,
+    ubicacion_texto="",
+)
+
+
 class Correccion(SoloInsercion):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     accion = models.CharField(max_length=20, choices=AccionCorreccion.choices)
@@ -89,6 +103,20 @@ class Correccion(SoloInsercion):
     )
     tipo = models.CharField(max_length=20, choices=TIPOS_CHECADA, null=True, blank=True)  # noqa: DJ001 (NULL = no aplica, lo exige la restricción)
     instante_corregido = models.DateTimeField(null=True, blank=True)
+    # Al ajustar o anular un registro manual (D-088): el AGREGAR que se corrige.
+    correccion_corregida = models.ForeignKey(
+        "self", on_delete=models.PROTECT, null=True, blank=True, related_name="correcciones"
+    )
+    # Registro manual (D-051, D-067): dónde, en qué zona y si fue fuera de su
+    # puesto, para el cálculo y los reportes. Solo en AGREGAR.
+    puesto = models.ForeignKey(
+        Puesto, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    zona_horaria = models.CharField(  # noqa: DJ001 (NULL = no aplica, lo exige la restricción)
+        max_length=40, choices=ZONAS_HORARIAS_MX, null=True, blank=True
+    )
+    fuera_de_puesto = models.BooleanField(null=True, blank=True)
+    ubicacion_texto = models.CharField(max_length=300, blank=True, default="")
     motivo = models.TextField()
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     creada_en = models.DateTimeField(default=timezone.now, editable=False)
@@ -107,22 +135,28 @@ class Correccion(SoloInsercion):
                 condition=(
                     models.Q(
                         accion=AccionCorreccion.AJUSTAR_HORA,
-                        checada__isnull=False,
                         instante_corregido__isnull=False,
-                        tipo__isnull=True,
                     )
+                    & _CORRIGE_UNA
                     | models.Q(
                         accion=AccionCorreccion.AGREGAR,
                         checada__isnull=True,
+                        correccion_corregida__isnull=True,
                         instante_corregido__isnull=False,
+                        # ``__in`` con NULL da NULL y el CHECK lo dejaría pasar.
+                        tipo__isnull=False,
                         tipo__in=VALORES_CHECADA,
+                        puesto__isnull=False,
+                        zona_horaria__isnull=False,
+                        zona_horaria__in=[z for z, _ in ZONAS_HORARIAS_MX],
+                        fuera_de_puesto__isnull=False,
+                        ubicacion_texto__regex=r"\S{3,}",
                     )
                     | models.Q(
                         accion=AccionCorreccion.ANULAR,
-                        checada__isnull=False,
                         instante_corregido__isnull=True,
-                        tipo__isnull=True,
                     )
+                    & _CORRIGE_UNA
                 ),
                 name="correccion_campos_segun_accion",
             ),

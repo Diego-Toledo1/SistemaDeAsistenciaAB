@@ -1,4 +1,5 @@
-"""Acciones del panel que guardan datos (parte 5a): vacaciones y correcciones.
+"""Acciones del panel que guardan datos (partes 5a y 5b): vacaciones, correcciones y
+registro manual.
 
 Nada aquí edita ni borra un registro: las vacaciones se cancelan con un registro
 aparte y las checadas se corrigen con una corrección aparte, con autor, motivo y
@@ -9,7 +10,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
@@ -22,14 +23,16 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from asistencia.catalogos.models import ZONAS_HORARIAS_MX
+from asistencia.catalogos.models import ZONAS_HORARIAS_MX, Puesto
 from asistencia.comun.ip import ip_cliente
+from asistencia.dominio.identificacion import normalizar_nombre
+from asistencia.dominio.jornada import TipoChecada
 from asistencia.dominio.tiempo import a_local
 from asistencia.panel import consultas as q
 from asistencia.panel import presentacion as p
 from asistencia.panel.acceso import solo_administradores
-from asistencia.panel.formularios import CorreccionForm, VacacionesForm
-from asistencia.panel.views import _pagina
+from asistencia.panel.formularios import TIPOS, CorreccionForm, ManualForm, VacacionesForm
+from asistencia.panel.views import _pagina, ficha_de
 from asistencia.personal.models import Empleado, Vacaciones
 from asistencia.personal.servicios import (
     VacacionesInvalidas,
@@ -44,12 +47,14 @@ from asistencia.registros.correcciones import (
     ajustar_hora,
     anular,
     checadas_del_dia,
+    hora_local,
     revisar_ajuste,
     revisar_anulacion,
     revisar_motivo,
     version_del_dia,
 )
-from asistencia.registros.models import AccionCorreccion
+from asistencia.registros.manual import registrar_manual, revisar_registro
+from asistencia.registros.models import AccionCorreccion, Correccion
 
 _FECHA = re.compile(r"\A\d{4}-\d{2}-\d{2}\Z")
 NOMBRES_TIPO = {
@@ -92,7 +97,11 @@ def vacaciones(request: HttpRequest, pk: int) -> HttpResponse:
         try:
             registrar_vacaciones(e.pk, a, b, _autor(request), ip_cliente(request))
         except VacacionesInvalidas as ex:
-            error = str(ex)
+            if not vigentes().filter(empleado=e, primer_dia=a, ultimo_dia=b).exists():
+                error = str(ex)
+            else:  # doble envío: ya se guardaron con el primero
+                messages.info(request, "Esas vacaciones ya estaban guardadas.")
+                return _volver(e, a)
         else:
             messages.success(
                 request, f"Vacaciones guardadas: del {p.fecha_corta(a)} al {p.fecha_corta(b)}."
@@ -131,12 +140,17 @@ def _hora(instante: Any, zona: ZoneInfo) -> str:
 _ZONAS = dict(ZONAS_HORARIAS_MX)
 
 
+def _nombre_zona(zona: ZoneInfo) -> str:
+    return _ZONAS.get(str(zona), str(zona))
+
+
 def _zona(c: ChecadaDelDia) -> str:
-    return _ZONAS.get(str(c.zona), str(c.zona))
+    return _nombre_zona(c.zona)
 
 
 def _opcion(c: ChecadaDelDia) -> str:
-    texto = f"{NOMBRES_TIPO[c.tipo]}: {_hora(c.vigente, c.zona)}"
+    texto = f"{NOMBRES_TIPO[c.tipo]}{' (registro manual)' if c.manual else ''}: "
+    texto += _hora(c.vigente, c.zona)
     if c.corregida:
         texto += f" (corregida; original {_hora(c.original, c.zona)})"
     return f"{texto}, hora de {_zona(c)}"
@@ -202,8 +216,10 @@ def corregir(request: HttpRequest, pk: int) -> HttpResponse:
                 "cambio": cambio,
                 "motivo": motivo,
                 "anular": d["accion"] == AccionCorreccion.ANULAR,
-                # La jornada sigue: el celular no deja volver a marcar ese tipo hoy.
+                # La jornada sigue: el celular no deja volver a marcar una checada
+                # suya anulada; un registro manual anulado sí lo vuelve a ofrecer.
                 "hoy": fecha == q.hoy_en_zona(e.puesto.zona_horaria, ahora),
+                "manual": actual.manual,
             }
         except CorreccionInvalida as ex:
             error = str(ex)
@@ -221,6 +237,8 @@ def corregir(request: HttpRequest, pk: int) -> HttpResponse:
                 "vigente": "Anulada" if c.vigente is None else _hora(c.vigente, c.zona),
                 "corregida": c.corregida,
                 "zona": _zona(c),
+                "manual": c.manual,
+                "repetida": c.repetida and c.vigente is not None,
             }
             for c in del_dia
         ],
@@ -228,4 +246,143 @@ def corregir(request: HttpRequest, pk: int) -> HttpResponse:
         error=error,
         resumen=resumen,
         version=version,
+    )
+
+
+# Registro manual (parte 5b)
+
+_NUM = re.compile(r"núm\. ([1-9][0-9]{0,8})\)\Z")
+
+
+def etiqueta(e: Empleado) -> str:
+    """Cómo aparece la persona en la lista: el número evita confundir homónimos."""
+    return f"{e.nombre_completo} ({e.puesto.servicio.nombre}, {e.puesto.nombre}, núm. {e.pk})"
+
+
+def _elegido(texto: str) -> Empleado | None:
+    """La persona elegida de la lista, o la única con ese nombre exacto."""
+    texto = " ".join(texto.split())
+    m = _NUM.search(texto)
+    if m:
+        e = q.base().filter(pk=int(m[1])).first()
+        return e if e is not None and etiqueta(e) == texto else None
+    iguales = list(q.base().filter(nombre_normalizado=normalizar_nombre(texto))[:2])
+    return iguales[0] if len(iguales) == 1 else None
+
+
+def _ya_guardado(e: Empleado, d: dict[str, Any], zonas: dict[int, str]) -> bool:
+    """Doble envío: ya existe un registro manual vigente idéntico al que se envió."""
+    zona = zonas.get(d["puesto"])
+    if zona is None:
+        return False
+    try:
+        instante = hora_local(d["fecha"], d["hora"], ZoneInfo(zona))
+    except CorreccionInvalida:
+        return False
+    return (
+        Correccion.objects.filter(
+            empleado=e,
+            accion=AccionCorreccion.AGREGAR,
+            tipo=d["tipo"],
+            instante_corregido=instante,
+            puesto_id=d["puesto"],
+        )
+        .exclude(correcciones__accion=AccionCorreccion.ANULAR)
+        .exists()
+    )
+
+
+def _texto_puesto(pu: Puesto) -> str:
+    c = pu.servicio.ciudad
+    return f"{pu.nombre}, {pu.servicio.nombre}, {c.nombre} ({c.zona.nombre})"
+
+
+@solo_administradores
+@require_http_methods(["GET", "POST"])
+def manual(request: HttpRequest) -> HttpResponse:
+    ahora = timezone.now()
+    hoy = q.hoy_panel(ahora)
+    puestos = list(Puesto.objects.filter(activo=True).select_related("servicio__ciudad__zona"))
+    opciones = [(pu.pk, _texto_puesto(pu)) for pu in puestos]
+    opciones_zona = {pu.pk: pu.zona_horaria for pu in puestos}
+    paso = request.POST.get("paso", "") if request.method == "POST" else ""
+    if paso in ("revisar", "guardar"):
+        form = ManualForm(request.POST, puestos=opciones)
+    elif paso:
+        # "Cambiar algo": vuelve con lo escrito, sin marcar errores.
+        campos = ("empleado", "fecha", "tipo", "hora", "puesto", "ubicacion", "motivo")
+        form = ManualForm(initial={k: request.POST.get(k, "") for k in campos}, puestos=opciones)
+    else:
+        inicial: dict[str, Any] = {}
+        pre = (
+            q.base().filter(pk=int(v)).first()
+            if (v := request.GET.get("empleado", "")) and v.isdigit() and len(v) < 10
+            else None
+        )
+        if pre is not None:
+            inicial = {
+                "empleado": etiqueta(pre),
+                "puesto": pre.puesto_id,
+                "ubicacion": _texto_puesto(pre.puesto),
+            }
+        f = request.GET.get("fecha", "")
+        if _FECHA.match(f):
+            inicial["fecha"] = f
+        form = ManualForm(initial=inicial, puestos=opciones)
+    error, previa, e = "", None, None
+    if paso in ("revisar", "guardar") and form.is_valid():
+        d = form.cleaned_data
+        e = _elegido(d["empleado"])
+        if e is None:
+            form.add_error("empleado", "elige a la persona de la lista.")
+        else:
+            vista = request.POST.get("version", "") if paso == "guardar" else None
+            datos = (
+                e.pk,
+                d["puesto"],
+                d["fecha"],
+                TipoChecada(d["tipo"]),
+                d["hora"],
+                d["ubicacion"],
+            )
+            try:
+                motivo = revisar_motivo(d["motivo"])
+                previa = revisar_registro(*datos, ahora, version=vista)
+                if paso == "guardar":
+                    registrar_manual(
+                        *datos, motivo, _autor(request), ahora, ip_cliente(request), version=vista
+                    )
+                    messages.success(
+                        request, "Registro manual guardado. Queda con tu nombre y el motivo."
+                    )
+                    return _volver(e, d["fecha"])
+            except CorreccionInvalida as ex:
+                if paso == "guardar" and _ya_guardado(e, d, opciones_zona):
+                    messages.info(request, "Ese registro manual ya estaba guardado.")
+                    return _volver(e, d["fecha"])
+                error, previa = str(ex), None
+    resumen = None
+    if previa is not None and e is not None:
+        resumen = {
+            "tipo": dict(TIPOS)[previa.tipo],
+            "fecha": p.fecha_larga(previa.instante.astimezone(previa.zona).date()),
+            "hora": f"{_hora(previa.instante, previa.zona)}, hora de {_nombre_zona(previa.zona)}",
+            "puesto": _texto_puesto(previa.puesto),
+            "fuera": previa.fuera_de_puesto,
+            "ubicacion": previa.ubicacion,
+            "motivo": revisar_motivo(form.cleaned_data["motivo"]),
+            "vacaciones": previa.en_vacaciones,
+            "version": previa.version,
+            "ficha": [("Nombre", e.nombre_completo), *ficha_de(e, hoy)],
+        }
+    activos = q.base().exclude(fecha_baja__lt=hoy - timedelta(days=366)).order_by("nombre_completo")
+    return _pagina(
+        request,
+        "panel/manual.html",
+        "manual",
+        form=form,
+        error=error,
+        resumen=resumen,
+        lista=[etiqueta(x) for x in activos],
+        hoy=hoy,
     )

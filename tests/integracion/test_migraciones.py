@@ -15,6 +15,7 @@ pytestmark = [pytest.mark.django_db, pytest.mark.integracion]
 
 CATALOGOS = importlib.import_module("asistencia.catalogos.migrations.0002_zonas_y_ciudades")
 PERSONAL = importlib.import_module("asistencia.personal.migrations.0002_empresa_datos_y_vacaciones")
+MANUAL = importlib.import_module("asistencia.registros.migrations.0004_registro_manual")
 
 
 def _estado(app: str, migracion: str) -> Any:
@@ -67,3 +68,26 @@ def test_personal_se_detiene_si_hay_empleados(empleado: Any) -> None:
 
 def test_personal_sin_empleados_sigue() -> None:
     PERSONAL.exigir_sin_empleados(_estado("personal", "0002_empresa_datos_y_vacaciones"), None)
+
+
+def test_registro_manual_tiene_guardas_de_ida_y_vuelta() -> None:
+    primera, ultima = MANUAL.Migration.operations[0], MANUAL.Migration.operations[-1]
+    assert isinstance(primera, RunPython) and isinstance(ultima, RunPython)
+    # De ida, antes de cambiar nada; de vuelta, antes de borrar columnas.
+    assert primera.code is MANUAL.exigir_sin_registros_manuales
+    assert ultima.reverse_code is MANUAL.exigir_sin_registros_manuales
+
+
+def test_registro_manual_se_detiene_si_hay_registros_manuales() -> None:
+    class _Correcciones:
+        def __init__(self, hay: bool) -> None:
+            self.hay = hay
+
+        def get_model(self, app: str, nombre: str) -> Any:
+            hay = self.hay
+            filtro = SimpleNamespace(exists=lambda: hay)
+            return SimpleNamespace(objects=SimpleNamespace(filter=lambda **_: filtro))
+
+    MANUAL.exigir_sin_registros_manuales(_Correcciones(False), None)
+    with pytest.raises(RuntimeError, match="registros manuales"):
+        MANUAL.exigir_sin_registros_manuales(_Correcciones(True), None)
