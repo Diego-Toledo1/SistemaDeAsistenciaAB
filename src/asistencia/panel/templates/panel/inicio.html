@@ -1,14 +1,44 @@
-{% extends "panel/base.html" %}
+{% extends "panel/base.html" %}{% load l10n %}
 {% block titulo %}Inicio{% endblock %}
 {% block contenido %}
 <div class="cab">
   <div>
     <h1>Hoy</h1>
-    <p>{{ ahora|date:"l j" }} de {{ ahora|date:"F"|lower }}, {{ ahora|date:"g:i" }} {% if ahora.hour < 12 %}a.m.{% else %}p.m.{% endif %}</p>
+    <p>{{ ahora_texto }}</p>
   </div>
 </div>
-<section class="caja">
-  <h2>El panel está en construcción</h2>
-  <p class="suave">Ya funcionan la entrada con segundo factor, el menú y la apariencia. Las secciones se activan en el menú a medida que quedan listas; la siguiente es este Inicio con el personal del día.</p>
-</section>
+<div class="dos">
+  <section class="caja" aria-labelledby="t-momento">
+    <header><h2 id="t-momento">Personal en este momento</h2><span class="suave num">{{ total }} con día de trabajo hoy</span></header>
+    {% if tira %}<svg class="tira-svg" role="group" aria-label="Personal por estado">{% for s in tira %}
+      <a href="{{ s.href }}" aria-label="{{ s.texto }}: {{ s.n }}"><title>{{ s.texto }}: {{ s.n }}</title><rect class="c-{{ s.color }}" x="{{ s.x|unlocalize }}%" y="0" width="{{ s.ancho|unlocalize }}%" height="100%" rx="8"/></a>{% endfor %}
+    </svg>{% else %}<p class="suave">No hay personal con día de trabajo hoy.</p>{% endif %}
+    <ul class="leyenda">{% for s in estados %}
+      <li><a href="{{ s.href }}">{% include "panel/_estado.html" with color=s.color texto=s.texto %}<b>{{ s.n }}</b></a></li>{% endfor %}
+    </ul>
+    <dl class="datos">
+      <div><dt>Asistencia de quienes ya debían llegar</dt><dd class="num"><a href="{{ pct_href }}">{{ pct }}</a></dd></div>
+      <div><dt>Retardos de hoy</dt><dd class="num"><a href="{{ retardos_href }}">{{ retardos }}</a></dd></div>
+    </dl>
+  </section>
+  <section class="caja" aria-labelledby="t-atencion">
+    <header><h2 id="t-atencion">Atención inmediata</h2></header>
+    <ul class="atencion">{% for n, titulo, detalle, href in atencion %}
+      <li><a href="{{ href }}"><b>{{ n }}</b><span>{{ titulo }}<span>{{ detalle }}</span></span></a></li>{% endfor %}
+    </ul>
+  </section>
+</div>
+<div class="dos iguales">
+  <section class="caja"><header><h2>Faltas por día</h2><span class="suave chico">{{ laborales }} días laborales</span></header>
+    {% include "panel/_columnas.html" with columnas=faltas color="sin" titulo="Faltas por día" %}</section>
+  <section class="caja"><header><h2>Retardos por día</h2><span class="suave chico">{{ laborales }} días laborales</span></header>
+    {% include "panel/_columnas.html" with columnas=retardos_cols color="comida" titulo="Retardos por día" %}</section>
+  <section class="caja"><header><h2>Asistencia de hoy por zona</h2></header>
+    {% include "panel/_barras.html" with barras=por_zona %}</section>
+  <section class="caja"><header><h2>Servicios con más faltas</h2><span class="suave chico">{{ dias_semana }} días laborales</span></header>
+    {% if por_servicio %}{% include "panel/_barras.html" with barras=por_servicio %}{% else %}<p class="suave">Sin faltas en esos días.</p>{% endif %}</section>
+</div>
+<section class="caja"><header><h2>Incidencias de los últimos {{ dias_semana }} días laborales</h2></header>
+  {% include "panel/_barras.html" with barras=por_incidencia %}</section>
+{% include "panel/_nota_zona.html" with extra="Las gráficas de días anteriores solo incluyen días que ya cerraron en todos los puestos." %}
 {% endblock %}

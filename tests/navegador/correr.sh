@@ -38,7 +38,7 @@ CODIGO=$(docker compose run --rm -T -e DB_NAME=$BASE manage tests/navegador/semb
 docker compose run -d --rm --name asistencia-navegador -p 127.0.0.1:8001:8000 -e DB_NAME=$BASE web >/dev/null
 for _ in $(seq 40); do curl -fs -o /dev/null http://localhost:8001/celular/activar/ && break; sleep 0.5; done
 curl -fs -o /dev/null http://localhost:8001/celular/activar/ || { echo "El servidor no arrancó."; docker logs asistencia-navegador; exit 1; }
-SESION=$(docker compose run --rm -T -e DB_NAME=$BASE manage tests/navegador/sesion_panel.py | tail -1)
-[[ "$SESION" =~ ^[a-z0-9]{32}$ ]] || { echo "No se pudo crear la sesión del panel."; exit 1; }
+read -r SESION EMPLEADO < <(docker compose run --rm -T -e DB_NAME=$BASE manage tests/navegador/sesion_panel.py | tail -1)
+[[ "$SESION" =~ ^[a-z0-9]{32}$ && "$EMPLEADO" =~ ^[0-9]+$ ]] || { echo "No se pudo crear la sesión del panel."; exit 1; }
 CODIGO="$CODIGO" CAPTURAS="$CAPTURAS" node tests/navegador/pantallas.cjs
-SESION_PANEL="$SESION" CAPTURAS="$CAPTURAS" node tests/navegador/panel.cjs
+SESION_PANEL="$SESION" EMPLEADO_PANEL="$EMPLEADO" CAPTURAS="$CAPTURAS" node tests/navegador/panel.cjs

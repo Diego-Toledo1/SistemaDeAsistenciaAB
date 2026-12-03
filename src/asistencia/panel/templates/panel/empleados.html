@@ -1,0 +1,30 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Empleados{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Empleados</h1><p>Abre un nombre para ver su información y su historial.</p></div></div>
+<form class="caja filtros" method="get" role="search" autocomplete="off">
+  <div class="campo"><label for="f-nombre">Nombre</label><input id="f-nombre" name="nombre" type="search" maxlength="200" value="{{ filtros.nombre }}"></div>
+  <div class="campo"><label for="f-tipo">Tipo</label><select id="f-tipo" name="tipo"><option value="">Todos</option>{% for v, t in opciones.tipos %}<option value="{{ v }}"{% if v == filtros.tipo %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  {% include "panel/_lugar.html" %}
+  <div class="acciones-filtro"><button class="boton" type="submit">Filtrar</button>{% if not filtros.vacios %}<a class="boton claro" href="{% url 'panel:empleados' %}">Quitar filtros</a>{% endif %}</div>
+</form>
+<section class="caja" aria-labelledby="t-lista">
+  <h2 id="t-lista" class="vo">Lista de empleados</h2>
+  {% if filas %}
+  <div class="tabla" tabindex="0" role="region" aria-label="Empleados"><table class="apila">
+    <thead><tr><th scope="col">Nombre</th><th scope="col">Zona</th><th scope="col">Ciudad</th><th scope="col">Puesto</th><th scope="col">Horario</th><th scope="col">Hoy</th></tr></thead>
+    <tbody>{% for f in filas %}<tr>
+      {% include "panel/_quien.html" %}
+      <td data-t="Zona">{{ f.empleado.puesto.servicio.ciudad.zona.nombre }}</td>
+      <td data-t="Ciudad">{{ f.empleado.puesto.servicio.ciudad.nombre }}</td>
+      <td data-t="Puesto">{{ f.empleado.puesto.nombre }}</td>
+      <td data-t="Horario"><span class="num">{{ f.horario }}</span></td>
+      <td data-t="Hoy">{% include "panel/_estado.html" with color=f.color texto=f.estado_texto %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% include "panel/_paginacion.html" %}
+  {% else %}
+  <div class="vacio"><h2>Ningún empleado coincide</h2>{% if not filtros.vacios %}<p class="suave">Cambia o quita los filtros para ver más.</p><a class="boton claro" href="{% url 'panel:empleados' %}">Quitar filtros</a>{% else %}<p class="suave">Todavía no hay empleados registrados.</p>{% endif %}</div>
+  {% endif %}
+</section>
+{% endblock %}

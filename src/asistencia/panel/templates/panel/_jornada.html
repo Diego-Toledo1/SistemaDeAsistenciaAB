@@ -1,0 +1,1 @@
+{% load l10n %}<svg class="jornada" role="img" aria-label="{{ f.jornada_texto }}"><title>{{ f.jornada_texto }}</title>{% for t in f.tramos %}<rect class="t-{{ t.color }}" x="{{ t.x|unlocalize }}%" y="0" width="{{ t.ancho|unlocalize }}%" height="100%" rx="6"/>{% endfor %}</svg>

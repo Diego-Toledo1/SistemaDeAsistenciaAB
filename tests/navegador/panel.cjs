@@ -3,6 +3,13 @@ const { chromium } = require("playwright");
 
 const BASE = "http://localhost:8001/panel/";
 const SESION = process.env.SESION_PANEL;
+const EMPLEADO = process.env.EMPLEADO_PANEL;
+const PAGINAS = [
+  ["inicio", "", "Hoy"],
+  ["empleados", "empleados/", "Empleados"],
+  ["asistencia", "asistencia/", "Asistencia"],
+  ["empleado", `empleados/${EMPLEADO}/`, "Amparo Panel Ficticia"],
+];
 const CAPTURAS = process.env.CAPTURAS || ".ui-check";
 let bien = 0;
 const mal = [];
@@ -24,18 +31,52 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
   for (const [ancho, alto] of [[375, 740], [820, 1100], [1366, 850]]) {
     for (const esquema of ["light", "dark"]) {
       const p = await nueva({ viewport: { width: ancho, height: alto }, colorScheme: esquema });
-      await p.goto(BASE);
-      ok(`carga ${ancho} ${esquema}`, (await p.locator("h1").innerText()) === "Hoy");
-      const desborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      ok(`sin desborde ${ancho} ${esquema}`, desborde <= 0);
-      const fondo = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      ok(`modo del equipo ${ancho} ${esquema}`, esquema === "dark" ? fondo === "rgb(25, 27, 31)" : fondo === "rgb(241, 242, 244)");
-      const menu = await p.evaluate(() => { const l = document.getElementById("lado"); return l.scrollWidth - l.clientWidth; });
-      ok(`menú sin desborde ${ancho} ${esquema}`, menu <= 0);
-      await p.waitForTimeout(350); // termina la animación de entrada antes de la captura
-      await p.screenshot({ path: `${CAPTURAS}/panel-${ancho}-${esquema}.png`, fullPage: true });
+      for (const [nombre, ruta, titulo] of PAGINAS) {
+        const r = await p.goto(BASE + ruta);
+        const id = `${nombre} ${ancho} ${esquema}`;
+        ok(`carga ${id}`, r.status() === 200 && (await p.locator("h1").innerText()) === titulo);
+        const desborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        ok(`sin desborde ${id}`, desborde <= 0);
+        const fondo = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+        ok(`modo del equipo ${id}`, esquema === "dark" ? fondo === "rgb(25, 27, 31)" : fondo === "rgb(241, 242, 244)");
+        const menu = await p.evaluate(() => { const l = document.getElementById("lado"); return l.scrollWidth - l.clientWidth; });
+        ok(`menú sin desborde ${id}`, menu <= 0);
+        // Las gráficas y barras se ven (la CSP no bloqueó sus colores).
+        const pintadas = await p.evaluate(() => [...document.querySelectorAll("svg rect[class^='c-'], svg.jornada rect")]
+          .filter((r) => r.getBoundingClientRect().width > 0).every((r) => getComputedStyle(r).fill !== "rgb(0, 0, 0)"));
+        ok(`colores de gráficas ${id}`, pintadas);
+        await p.waitForTimeout(350); // termina la animación de entrada antes de la captura
+        await p.screenshot({ path: `${CAPTURAS}/panel-${nombre}-${ancho}-${esquema}.png`, fullPage: true });
+      }
       await p.close();
     }
+  }
+
+  // Filtros, enlaces de las gráficas y navegación entre pantallas.
+  {
+    const p = await nueva({ viewport: { width: 1366, height: 850 } });
+    await p.goto(BASE + "empleados/");
+    const filas = () => p.locator("tbody tr").count();
+    ok("lista de empleados", (await filas()) >= 6);
+    await p.fill("#f-nombre", "amparo");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Filtrar')")]);
+    ok("filtro por nombre", (await filas()) === 1 && p.url().includes("nombre=amparo"));
+    await Promise.all([p.waitForNavigation(), p.click("a.nombre")]);
+    ok("abre la ficha", (await p.locator("h1").innerText()) === "Amparo Panel Ficticia");
+    ok("calendario del mes", (await p.locator(".mes .dia").count()) >= 28);
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Mes anterior')")]);
+    ok("mes anterior", p.url().includes("mes="));
+    await p.goto(BASE + "asistencia/?estado=ERROR&nombre=panel");
+    ok("filtro por estado", (await filas()) === 1 && (await p.locator("tbody").innerText()).includes("Fermín"));
+    await p.goto(BASE);
+    const columna = p.locator(".col-svg a").first();
+    ok("gráfica con enlaces", (await columna.count()) === 1);
+    await Promise.all([p.waitForNavigation(), columna.click()]);
+    ok("columna lleva a asistencia", p.url().includes("/asistencia/?fecha="));
+    await p.goto(BASE);
+    await Promise.all([p.waitForNavigation(), p.click(".leyenda a >> nth=0")]);
+    ok("leyenda lleva a asistencia", p.url().includes("/asistencia/?estado="));
+    await p.close();
   }
 
   // Modo elegido: se aplica, se recuerda y gana sobre el del equipo.

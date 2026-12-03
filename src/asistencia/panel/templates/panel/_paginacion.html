@@ -1,0 +1,7 @@
+{% if pagina.paginator.count %}<nav class="pie" aria-label="Páginas">
+  <span class="suave num">{{ pagina.start_index }} a {{ pagina.end_index }} de {{ pagina.paginator.count }}</span>
+  <div>
+    {% if pagina.has_previous %}<a class="boton claro mini" href="?{% if resto %}{{ resto }}&amp;{% endif %}p={{ pagina.previous_page_number }}">Anterior</a>{% else %}<span class="boton claro mini" aria-disabled="true">Anterior</span>{% endif %}
+    {% if pagina.has_next %}<a class="boton claro mini" href="?{% if resto %}{{ resto }}&amp;{% endif %}p={{ pagina.next_page_number }}">Siguiente</a>{% else %}<span class="boton claro mini" aria-disabled="true">Siguiente</span>{% endif %}
+  </div>
+</nav>{% endif %}

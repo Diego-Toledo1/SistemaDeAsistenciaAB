@@ -1,6 +1,6 @@
 # Registro de asistencia para personal de A&B Servicios de Seguridad Privada y Limpieza
 
-Documento vivo de especificación. Estado: **borrador v0.8 (2026-12-02)**. Historial de cambios: `memoria/Decisiones.md`.
+Documento vivo de especificación. Estado: **borrador v0.9 (2026-12-03)**. Historial de cambios: `memoria/Decisiones.md`.
 Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 
 > **Importante:** el proyecto está en cambio constante. **Nada es oficial hasta que lo apruebe el jefe de la empresa.** "Decidido" significa acordado para avanzar, no aprobado. El diseño debe permitir cambiar reglas sin rehacer el sistema.
@@ -115,6 +115,13 @@ Zona → Ciudad → Servicio → Puesto → Empleado
 - Indicadores del día: presentes, en comida, retardos, faltas, salidas faltantes.
 - [Decidido] Diseño fluido y limpio, blanco y grises suaves, modo claro y oscuro (D-050, D-069). Las pantallas del empleado siguen en negro y rojo (D-049).
 - [Decidido] Tablero general y panel del empleado, con su información e historial (D-061).
+- [Decidido, parte 4 del panel] Pantallas de consulta, sin cambiar datos:
+  - **Inicio:** personal en este momento por estado, porcentaje de asistencia de quienes ya debían llegar, retardos de hoy; atención inmediata (sin entrada, sin salida el último día laboral, fuera de su puesto, días que no se pudieron calcular); faltas y retardos de los últimos 14 días laborales; asistencia de hoy por zona; servicios con más faltas e incidencias de los últimos 6 días laborales. Cada número de hoy y de cada día lleva a Asistencia ya filtrada; los de varios días (servicios con más faltas, incidencias de la semana) no llevan enlace mientras no haya una pantalla de varios días (Incidencias, parte 5). Las gráficas de días anteriores solo incluyen días que ya cerraron en el puesto de todos.
+  - **Empleados:** lista con filtros por nombre (sin acentos ni orden de palabras), tipo, empresa, zona, ciudad y servicio, con su horario y su estado de hoy.
+  - **Panel del empleado:** datos, resumen del mes, vacaciones, calendario del mes e historial de checadas; las horas corregidas se marcan.
+  - **Asistencia:** un día (hoy en cada puesto, o una fecha elegida, que se muestra tal cual y puede llegar hasta el día más adelantado entre las zonas) con la jornada de cada persona, filtros por estado e incidencia, y comparación con el mismo día de la semana anterior.
+  - "Hoy" es el día de cada puesto en su zona horaria; cada hora se muestra en la zona en que se registró. Un día sin horario o sin reglas aparece como "No se pudo calcular".
+  - Nota de zona horaria (D-090): Inicio, Asistencia y el historial del empleado (y toda consulta de días anteriores) llevan una nota que explica que cada día se cuenta en la hora local de su puesto y cierra a su medianoche, y que la fecha de arriba es la del centro del país.
 - [Decidido] Mensajes de duda o asistencia enviados desde el celular después de la entrada (D-063). Se aclaran llamando desde el número de la empresa (D-073). Sin construir.
 - [Decidido] **Registro manual (D-051):** el administrador puede registrar desde el panel la hora de un guardia; aparece en los reportes con su zona. Pide empleado, puesto, fecha, tipo, hora y motivo, y lleva ubicación en texto (D-067).
 - Correcciones: **nunca se borra el registro original**; la corrección se guarda aparte con autor, fecha y motivo.
@@ -129,6 +136,7 @@ Zona → Ciudad → Servicio → Puesto → Empleado
 - [Decidido] Contraseña **una por mes**, generada por el sistema. Se muestra al administrador para que la guarde en un lugar seguro fuera del sistema.
   - [Propuesta] El sistema **no guarda** la contraseña en texto plano. Si se pierde, los archivos ya exportados no se pueden abrir, pero se pueden volver a generar desde los datos mientras sigan dentro del periodo de conservación.
 - [Decidido] Incluye la ubicación en texto, en un apartado de la plantilla (D-068; D-074; [Pendiente] confirmar que es la dirección del puesto).
+- [Decidido] Cada exportación lleva la nota de zona horaria: los días se cuentan y cierran en la hora local de cada puesto (D-090).
 - [Pendiente] Plantilla y logos (los proporciona la empresa).
 
 ### 7.1 Verificación obligatoria antes de exportar [Decidido]

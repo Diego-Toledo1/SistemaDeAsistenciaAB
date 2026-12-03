@@ -1,0 +1,52 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{{ e.nombre_completo }}{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>{{ e.nombre_completo }}</h1><p>{{ e.get_tipo_display }}, {{ e.puesto.servicio.nombre }}</p></div><a class="boton claro" href="{% url 'panel:empleados' %}">Volver a empleados</a></div>
+<div class="dos">
+  <section class="caja" aria-labelledby="t-datos"><h2 id="t-datos" class="vo">Datos</h2>
+    <div class="ficha"><div class="foto" role="img" aria-label="Fotografía pendiente">{{ iniciales }}</div>
+      <dl>{% for t, v in ficha %}<div><dt>{{ t }}</dt><dd class="num">{{ v }}</dd></div>{% endfor %}</dl>
+    </div>
+  </section>
+  <section class="caja" aria-labelledby="t-resumen">
+    <header><h2 id="t-resumen">Resumen de {{ mes_texto|lower }}</h2><span class="suave num">{{ con_entrada }} de {{ esperados }} días con entrada</span></header>
+    {% include "panel/_barras.html" with barras=resumen %}
+  </section>
+</div>
+<section class="caja" aria-labelledby="t-vac">
+  <header><h2 id="t-vac">Vacaciones</h2></header>
+  {% for ini, fin in vacaciones %}<p class="num">Del {{ ini }} al {{ fin }}</p>{% empty %}<p class="suave">Sin vacaciones registradas. Mientras no se registren, los días sin entrada cuentan como falta.</p>{% endfor %}
+</section>
+<section class="caja" aria-labelledby="t-hist">
+  <header><h2 id="t-hist">Historial de {{ mes_texto|lower }}</h2>
+    <form class="mes-form" method="get"><label for="f-mes">Mes</label><input id="f-mes" name="mes" type="month" min="2020-01" max="{{ mes_max }}" value="{{ mes_valor }}"><button class="boton claro mini" type="submit">Ver</button></form>
+  </header>
+  <nav class="pie" aria-label="Meses">
+    {% if mes_previo %}<a class="boton claro mini" href="?mes={{ mes_previo }}">Mes anterior</a>{% else %}<span></span>{% endif %}
+    {% if mes_siguiente %}<a class="boton claro mini" href="?mes={{ mes_siguiente }}">Mes siguiente</a>{% endif %}
+  </nav>
+  <div class="mes" role="list" aria-label="Días de {{ mes_texto|lower }}">
+    {% for d in encabezados %}<span aria-hidden="true">{{ d }}</span>{% endfor %}
+    {% for _ in hueco %}<span aria-hidden="true"></span>{% endfor %}
+    {% for c in celdas %}<div class="dia c-{{ c.color }}" role="listitem" title="{{ c.titulo }}"><span class="num">{{ c.dia }}</span><small>{{ c.texto }}</small><span class="vo">{{ c.titulo }}</span></div>{% endfor %}
+  </div>
+  <p class="chico suave">Zona horaria del puesto: {{ zona_texto }}.</p>
+  {% include "panel/_nota_zona.html" with extra="Las horas de cada checada van en la zona donde se hizo." %}
+</section>
+<section class="caja" aria-labelledby="t-checadas">
+  <header><h2 id="t-checadas">Checadas de {{ mes_texto|lower }}</h2></header>
+  {% if filas %}
+  <div class="tabla" tabindex="0" role="region" aria-label="Checadas del mes"><table class="apila">
+    <thead><tr><th scope="col">Fecha</th><th scope="col">Jornada</th><th scope="col">Entrada</th><th scope="col">Comida</th><th scope="col">Salida</th><th scope="col">Incidencias</th></tr></thead>
+    <tbody>{% for f in filas %}<tr>
+      <td data-t="Fecha">{{ f.fecha_texto }}</td>
+      <td data-t="Jornada">{% include "panel/_jornada.html" %}</td>
+      <td data-t="Entrada"><span class="num">{% if f.entrada %}{{ f.entrada.texto }}{% if f.entrada.corregida %}<span class="sub">Corregida</span>{% endif %}{% else %}{{ f.entrada_falta }}{% endif %}</span></td>
+      <td data-t="Comida"><span class="num">{{ f.comida }}{% if f.comida_corregida %}<span class="sub">Corregida</span>{% endif %}</span></td>
+      <td data-t="Salida"><span class="num">{% if f.salida %}{{ f.salida.texto }}{% if f.salida.corregida %}<span class="sub">Corregida</span>{% endif %}{% else %}{{ f.falta_texto }}{% endif %}</span></td>
+      <td data-t="Incidencias">{% if f.error %}{{ f.error }}{% else %}{{ f.incidencias|join:", "|default:"Ninguna" }}{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="suave">Sin días de trabajo en este mes.</p>{% endif %}
+</section>
+{% endblock %}

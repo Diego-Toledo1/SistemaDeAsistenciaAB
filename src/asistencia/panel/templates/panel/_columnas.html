@@ -1,0 +1,8 @@
+{% load l10n %}{% if columnas %}<svg class="col-svg" role="group" aria-label="{{ titulo }}">{% for c in columnas %}
+  <a href="{{ c.href }}" aria-label="{{ c.texto }}"><title>{{ c.texto }}</title>
+    <rect class="hit" x="{{ c.x|unlocalize }}%" y="0" width="{{ c.ancho|unlocalize }}%" height="100%"/>
+    <rect class="c-{{ color }}" x="{{ c.x|unlocalize }}%" y="{{ c.y|unlocalize }}%" width="{{ c.ancho|unlocalize }}%" height="{{ c.alto|unlocalize }}%" rx="5"/>
+  </a>{% endfor %}
+</svg>
+<div class="ejes" aria-hidden="true">{% for c in columnas %}<span>{{ c.fecha.day }}</span>{% endfor %}</div>
+{% else %}<p class="suave">Todavía no hay días laborales anteriores.</p>{% endif %}

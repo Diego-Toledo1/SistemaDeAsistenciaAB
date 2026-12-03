@@ -3,7 +3,7 @@ tipo: peticion
 id: P-018
 estado: en-desarrollo
 creada: 2026-12-01
-actualizada: 2026-12-02
+actualizada: 2026-12-03
 aprobado_jefe: false
 ---
 
@@ -81,10 +81,14 @@ Origen: archivo `dashboard.txt` del usuario, fuera del repositorio. Complementa 
 - **2026-12-02** El usuario pide que todos los casos aislados del cálculo se puedan corregir desde el panel (D-088).
 - **2026-12-02** Parte 3 (base del panel: acceso con segundo factor y regreso al panel tras entrar, menú con secciones "Próximamente", modo automático, claro y oscuro, cabeceras estrictas en /panel/) programada; la sesión se cortó por apagado de la laptop antes del commit. Al retomar: corregido el menú lateral que cortaba "Próximamente" en escritorio y el mes con mayúscula; prueba nueva de desborde del menú (comprobado que falla sin el arreglo). pytest 599/599, navegador 267 + panel 39 sin fallos, ruff y mypy sin errores. Falta la revisión independiente y el commit (requiere autorización).
 - **2026-12-02** El usuario autoriza revisión y commit. Revisión independiente: sin bypass, open redirect ni CSRF; dos hallazgos medios y dos bajos, corregidos: 404 para quien no es administrador (D-089), el regreso al panel se guarda una sola vez (no alarga la sesión con solo contraseña), se descarta al entrar con respaldo o al configurar la app, menú del celular con el fondo inerte; pruebas nuevas comprobadas con mutaciones. pytest 603/603, navegador 267 + panel 41, ruff y mypy sin errores.
+- **2026-12-03** Revisión independiente de la parte 4 (0 altas, 1 media, 5 bajas). Cambio pedido por el usuario: además de corregir la zona horaria, toda consulta de historial (Inicio, Asistencia, mes del empleado) y toda exportación lleva una nota de que cada día se cuenta y cierra en la hora local de su puesto (D-090). Enlaces del Inicio (D-091); nombre en la URL, pendiente del despliegue (D-092).
 
 ## Requisito transversal (D-088)
 
 Cada caso aislado que el cálculo marque debe poder resolverlo el administrador desde el panel, con corrección auditada.
+
+- **2026-12-02** El usuario confirma D-089 ("así está bien") y autoriza la parte 4 ("sigue con la parte 4"). Alcance: Inicio, Empleados, panel del empleado y Asistencia, de solo consulta; los botones de partes posteriores (registro manual, vacaciones, corregir, mensajes, incidencias por revisar) no se muestran hasta su parte.
+- **2026-12-02** Parte 4 escrita: Inicio, Empleados, panel del empleado y Asistencia; gráficas en SVG con colores por clase (la CSP prohíbe estilos incrustados). Verificación: pytest 676/676, navegador 267 + panel 146, ruff y mypy sin errores. Medición con 1,000 empleados: Inicio 1.7 s, Asistencia 0.5 s, Empleados 0.07 s, ficha 0.02 s. La revisión independiente no se completó (se cayó el internet); commit pendiente.
 
 ## Plan de programación
 

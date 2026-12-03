@@ -1,0 +1,12 @@
+<div class="campo"><label for="f-empresa">Empresa</label><select id="f-empresa" name="empresa">
+  <option value="">Todas</option>{% for o in opciones.empresas %}<option value="{{ o.pk }}"{% if o.pk == filtros.empresa %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}
+</select></div>
+<div class="campo"><label for="f-zona">Zona</label><select id="f-zona" name="zona">
+  <option value="">Todas</option>{% for o in opciones.zonas %}<option value="{{ o.pk }}"{% if o.pk == filtros.zona %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}
+</select></div>
+<div class="campo"><label for="f-ciudad">Ciudad</label><select id="f-ciudad" name="ciudad">
+  <option value="">Todas</option>{% regroup opciones.ciudades by zona as grupos %}{% for g in grupos %}<optgroup label="{{ g.grouper.nombre }}">{% for o in g.list %}<option value="{{ o.pk }}"{% if o.pk == filtros.ciudad %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}</optgroup>{% endfor %}
+</select></div>
+<div class="campo"><label for="f-servicio">Servicio</label><select id="f-servicio" name="servicio">
+  <option value="">Todos</option>{% regroup opciones.servicios by ciudad as grupos %}{% for g in grupos %}<optgroup label="{{ g.grouper.nombre }}, {{ g.grouper.zona.nombre }}">{% for o in g.list %}<option value="{{ o.pk }}"{% if o.pk == filtros.servicio %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}</optgroup>{% endfor %}
+</select></div>

@@ -18,8 +18,8 @@ class Seccion:
 
 MENU: tuple[Seccion, ...] = (
     Seccion("inicio", "Inicio", "panel:inicio"),
-    Seccion("empleados", "Empleados", None),
-    Seccion("asistencia", "Asistencia", None),
+    Seccion("empleados", "Empleados", "panel:empleados"),
+    Seccion("asistencia", "Asistencia", "panel:asistencia"),
     Seccion("incidencias", "Incidencias", None),
     Seccion("mensajes", "Mensajes", None),
     Seccion("manual", "Registro manual", None),

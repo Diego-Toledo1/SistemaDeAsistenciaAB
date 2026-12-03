@@ -126,3 +126,33 @@ details > summary { cursor: pointer; min-height: 32px; } .arbol { padding-left: 
 .mini-select { min-height: 36px; padding: 4px 10px; width: auto; }
 .der form { margin: 0; }
 .caja p + p, .caja h2 + p { margin-top: 8px; }
+
+/* Parte 4: colores por clase (la CSP no permite estilos incrustados) y gráficas en SVG. */
+.c-presente { --c: var(--presente); } .c-comida { --c: var(--comida); } .c-termino { --c: var(--termino); }
+.c-sin { --c: var(--sin); } .c-espera { --c: var(--espera); } .c-vac { --c: var(--vac); } .c-linea { --c: var(--linea); }
+.c-error { --c: var(--borde); }
+svg rect[class^="c-"] { fill: var(--c); }
+.tira-svg { display: block; width: 100%; height: 28px; overflow: visible; }
+.tira-svg a:hover rect, .tira-svg a:focus-visible rect, .col-svg a:hover rect:not(.hit), .col-svg a:focus-visible rect:not(.hit) { filter: brightness(1.12); }
+.tira-svg a:focus-visible, .col-svg a:focus-visible { outline: 3px solid var(--foco); }
+.col-svg { display: block; width: 100%; height: 150px; border-bottom: 1px solid var(--linea); overflow: visible; }
+.col-svg .hit { fill: transparent; }
+.barras .fila { display: grid; grid-template-columns: minmax(96px, 190px) minmax(0, 1fr) 76px; gap: 12px; align-items: center; text-decoration: none; min-height: 30px; border-radius: 8px; }
+.barras a.fila:hover { background: var(--hundido); }
+.barras .fila > span { overflow-wrap: break-word; min-width: 0; }
+.pista-svg { display: block; width: 100%; height: 18px; background: var(--hundido); border-radius: 8px; }
+.barras b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+svg.jornada { display: block; overflow: hidden; }
+.jornada .t-presente { fill: var(--presente); } .jornada .t-comida { fill: var(--comida); }
+.jornada .t-plan { fill: none; stroke: var(--borde); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.acciones-filtro { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.boton[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.mes-form { display: flex; gap: 8px; align-items: center; } .mes-form input { width: auto; min-height: 36px; }
+.dia { border-top-color: var(--c); }
+.ficha dl > div { min-width: 0; }
+@media (max-width: 640px) {
+  .barras .fila { grid-template-columns: minmax(0, 1fr) 64px; gap: 4px 12px; padding: 4px 0; } .barras .fila > span:first-child { grid-column: 1 / -1; }
+  .mes-form { flex-wrap: wrap; }
+  td .jornada { min-width: 0; }
+}
+@media (forced-colors: active) { .tira-svg, .col-svg, .pista-svg, svg.jornada { forced-color-adjust: none; } }

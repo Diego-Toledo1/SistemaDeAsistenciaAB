@@ -1,6 +1,6 @@
 ---
 tipo: pendientes
-actualizado: 2026-12-02
+actualizado: 2026-12-03
 ---
 
 # Pendientes
@@ -62,8 +62,12 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-12-02) Panel, parte 1 subida a GitHub.
 - [x] (2026-12-02) Panel, parte 2 subida a GitHub.
 - [x] (2026-12-02) Panel, parte 3 revisada y subida a GitHub.
-- [ ] (D-089) Hoy el administrador entra por la ruta del admin y después abre `/panel/`. Confirmar si basta o si se quiere un enlace al panel en el admin o una entrada propia del panel. → [[P-018 Propuesta de paneles RH y supervisor]]
-- [ ] Panel: programar las partes 3 a 9; cada parte se autoriza. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] Rendimiento del Inicio: 1.7 s con 1,000 empleados (lee 20 días para las gráficas). Si molesta, guardar el resultado unos minutos. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] (2026-12-02, D-089) Entrar por la ruta del admin y después abrir `/panel/`: el usuario confirma que así está bien. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] Panel, parte 4: dos revisiones y commit local (2026-12-03); falta autorización para subirla. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] (D-092) Al desplegar: desactivar o filtrar el registro de consultas de `/panel/` en el proxy (el nombre buscado va en la URL). → [[P-010 Infraestructura y acceso privado]]
+- [ ] (D-090) Reportes: incluir la nota de zona horaria en cada exportación (parte 9). → [[P-006 Exportación cifrada Excel y PDF]]
+- [ ] Panel: programar las partes 5 a 9; cada parte se autoriza. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-11-30) Parte 4 de P-015 terminada, revisada y subida a GitHub. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.
 - [ ] Aviso de privacidad antes de pedir la ubicación a personal real. → [[P-012 Ubicación en el reporte]]

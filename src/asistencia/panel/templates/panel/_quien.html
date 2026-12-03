@@ -1,0 +1,1 @@
+<td><a class="nombre" href="{% url 'panel:empleado' f.empleado.pk %}">{{ f.empleado.nombre_completo }}</a><span class="sub">{{ f.empleado.get_tipo_display }}, {{ f.empleado.empresa.nombre }}, {{ f.empleado.puesto.servicio.nombre }}</span></td>
