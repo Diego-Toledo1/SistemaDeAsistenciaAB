@@ -164,3 +164,57 @@ class Correccion(SoloInsercion):
 
     def __str__(self) -> str:
         return f"{self.accion} por {self.autor_id} el {self.creada_en:%Y-%m-%d}"
+
+
+# Revisión de incidencias (parte 5c). Valores fijos: la migración los copia.
+INCIDENCIAS_REVISABLES = [
+    "FALTA",
+    "RETARDO",
+    "SALIDA_FALTANTE",
+    "COMIDA_SIN_MARCAR",
+    "COMIDA_SIN_REGRESO",
+    "COMIDA_CORTA",
+    "COMIDA_LARGA",
+    "FUERA_DE_PUESTO",
+    "CHECO_EN_VACACIONES",
+    "SECUENCIA_INCOMPLETA",
+    "HORAS_DESORDENADAS",
+    "FUERA_DEL_PERIODO",
+    "CHECADA_SUSTITUIDA",
+]
+COMENTARIO_MAXIMO = 200
+
+
+class RevisionIncidencia(SoloInsercion):
+    """Un administrador revisó una incidencia que el sistema calculó.
+
+    Revisar no cambia ninguna checada ni el cálculo: solo deja constancia de
+    quién la revisó, cuándo y con qué comentario. Una por incidencia y día.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="+")
+    fecha = models.DateField()  # día local del empleado, en la zona de su puesto
+    incidencia = models.CharField(max_length=30)
+    comentario = models.CharField(max_length=COMENTARIO_MAXIMO)
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    creada_en = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        ordering = ["-fecha"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["empleado", "fecha", "incidencia"], name="revision_una_por_incidencia"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(incidencia__in=INCIDENCIAS_REVISABLES),
+                name="revision_incidencia_conocida",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(comentario__regex=r"\S{3,}"),
+                name="revision_comentario_obligatorio",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.incidencia} {self.fecha} revisada por {self.autor_id}"

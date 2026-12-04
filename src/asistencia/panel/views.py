@@ -29,6 +29,12 @@ from asistencia.dominio.tiempo import fecha_local
 from asistencia.panel import consultas as q
 from asistencia.panel import presentacion as p
 from asistencia.panel.acceso import solo_administradores
+from asistencia.panel.datos_incidencias import (
+    DIAS_POR_OMISION,
+    empleados_del_periodo,
+    periodo_por_omision,
+    renglones,
+)
 from asistencia.panel.menu import MENU
 from asistencia.personal.models import Empleado
 from asistencia.personal.servicios import vigentes as vacaciones_vigentes
@@ -214,6 +220,16 @@ def inicio(request: HttpRequest) -> HttpResponse:
         if d.fecha == ultimo and d.estado is EstadoMomento.SALIDA_FALTANTE:
             salidas_ultimo += 1
 
+    # Los días de la semana de las gráficas, para la lista de Incidencias.
+    rango = {"desde": min(semana), "hasta": max(semana)} if semana else {}
+    # Incidencias por revisar: las mismas que la lista de Incidencias por omisión.
+    rev_desde, rev_hasta = periodo_por_omision(hoy)
+    por_revisar = sum(
+        r.revision is None
+        for r in renglones(
+            empleados_del_periodo(q.base(), rev_desde, rev_hasta), rev_desde, rev_hasta, ahora
+        )
+    )
     servicios = {e.puesto.servicio_id: e.puesto.servicio for e in empleados}
     zonas: dict[int, list[ResultadoDia]] = {}
     nombres_zona: dict[int, str] = {}
@@ -264,6 +280,9 @@ def inicio(request: HttpRequest) -> HttpResponse:
         pct_href=_url("panel:asistencia"),
         retardos=retardos,
         retardos_href=_url("panel:asistencia", incidencia=Incidencia.RETARDO),
+        por_revisar=por_revisar,
+        por_revisar_href=_url("panel:incidencias", revision="pendiente"),
+        dias_por_revisar=DIAS_POR_OMISION,
         atencion=atencion,
         laborales=len(laborales),
         faltas=p.columnas(
@@ -298,12 +317,25 @@ def inicio(request: HttpRequest) -> HttpResponse:
         ),
         por_servicio=p.barras(
             [
-                (f"{servicios[s].nombre}, {servicios[s].ciudad.nombre}", n, "sin", None)
+                (
+                    f"{servicios[s].nombre}, {servicios[s].ciudad.nombre}",
+                    n,
+                    "sin",
+                    _url("panel:incidencias", incidencia=Incidencia.FALTA, servicio=s, **rango),
+                )
                 for s, n in faltas_servicio.most_common(5)
             ]
         ),
         por_incidencia=p.barras(
-            [(p.INCIDENCIAS[i], incid_semana[i], "espera", None) for i in _INCIDENCIAS_INICIO]
+            [
+                (
+                    p.INCIDENCIAS[i],
+                    incid_semana[i],
+                    "espera",
+                    _url("panel:incidencias", incidencia=i, **rango) if rango else None,
+                )
+                for i in _INCIDENCIAS_INICIO
+            ]
         ),
         dias_semana=len(semana),
     )

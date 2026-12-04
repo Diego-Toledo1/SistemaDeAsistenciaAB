@@ -274,3 +274,41 @@ def test_cancelar_vacaciones_a_la_vez_se_audita_una_vez(
     rechazos = [r for r in resultados if isinstance(r, vacaciones.VacacionesYaCanceladas)]
     assert len(rechazos) == HILOS - 1, resultados
     assert Bitacora.objects.filter(accion="VACACIONES_CANCELADAS").count() == 1
+
+
+def test_revisar_la_misma_incidencia_a_la_vez_guarda_una(
+    usuario: User, empleado_real: Empleado
+) -> None:
+    from datetime import UTC, datetime
+    from datetime import time as hora
+
+    from asistencia.personal.models import AsignacionHorario, Horario
+    from asistencia.registros import incidencias
+    from asistencia.registros.models import RevisionIncidencia
+
+    horario = Horario.objects.create(
+        nombre="Concurrencia 7", hora_entrada=hora(7), duracion_min=480
+    )
+    AsignacionHorario.objects.create(
+        empleado=empleado_real, horario=horario, vigente_desde=date(2026, 1, 1)
+    )
+    lunes, ahora = date(2026, 11, 23), datetime(2026, 11, 25, 21, tzinfo=UTC)  # falta el lunes
+    tareas = [
+        partial(
+            incidencias.marcar_revisada,
+            empleado_real.pk,
+            lunes,
+            "FALTA",
+            f"Revisado por el hilo {n}",
+            usuario,
+            ahora,
+        )
+        for n in range(HILOS)
+    ]
+    crear = RevisionIncidencia.objects.create
+    with patch.object(RevisionIncidencia.objects, "create", _lento(crear)):
+        resultados = _a_la_vez(tareas)
+    assert RevisionIncidencia.objects.count() == 1, resultados
+    rechazos = [r for r in resultados if isinstance(r, incidencias.IncidenciaYaRevisada)]
+    assert len(rechazos) == HILOS - 1, resultados
+    assert Bitacora.objects.filter(accion="INCIDENCIA_REVISADA").count() == 1

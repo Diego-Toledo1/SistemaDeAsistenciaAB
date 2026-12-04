@@ -77,6 +77,8 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] (D-098) Una checada del celular posterior a un registro manual del mismo tipo lo sustituye (especificación 4). Con D-098 el celular ya no la ofrece; ¿se mantiene la regla para otros casos? → [[P-017 Registro manual desde el panel]]
 - [ ] (D-098) Lista de personas del registro manual: incluye bajas de hasta 366 días; ¿alcance correcto? → [[P-017 Registro manual desde el panel]]
 - [ ] (D-098) Pantalla de corregir: con dos checadas del mismo tipo, indicar cuál usa el cálculo. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] (D-100) Incidencias: confirmar periodo por omisión (7 días naturales; el diseño decía 6 laborales y hoy), las 13 incidencias en el filtro y que los días que no se pudieron calcular no aparezcan como incidencias. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] Prueba de navegador: una corrida de 4 se cortó por una espera de 30 s antes de imprimir resultados (probablemente la del celular, sin cambios en esta parte); las otras 3 pasaron. Vigilar si se repite.
 - [ ] Panel: programar las partes 5 a 9; cada parte se autoriza. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-11-30) Parte 4 de P-015 terminada, revisada y subida a GitHub. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.

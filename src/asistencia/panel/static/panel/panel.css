@@ -89,7 +89,7 @@ input:not([type=checkbox]), select, textarea { width: 100%; min-height: 44px; pa
 .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .form .todo { grid-column: 1 / -1; }
 
 .tabla { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } th { text-align: left; font-size: 14px; font-weight: 550; color: var(--suave); padding: 8px 10px; white-space: nowrap; } td { padding: 11px 10px; border-top: 1px solid var(--linea); vertical-align: middle; overflow-wrap: break-word; } tbody tr { transition: background-color .2s ease; } tbody tr:hover { background: var(--hundido); }
-td a.nombre { font-weight: 600; text-decoration: none; } td a.nombre:hover { text-decoration: underline; } td .sub { display: block; font-size: 14px; color: var(--suave); }
+td a.nombre { font-weight: 600; text-decoration: none; } td a.nombre:hover { text-decoration: underline; } td .sub, dd .sub, p .sub { display: block; font-size: 14px; color: var(--suave); }
 .jornada { position: relative; display: block; width: 100%; min-width: 190px; height: 16px; border-radius: 8px; background: var(--hundido); } .jornada i { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--c); } .jornada i.plan { background: none; border: 1px dashed var(--borde); }
 .pie { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-top: 14px; } .pie div { display: flex; gap: 8px; }
 .vacio { padding: 34px 16px; text-align: center; display: grid; gap: 12px; justify-items: center; } .hueso { height: 46px; border-radius: 12px; background: var(--hundido); margin-bottom: 10px; animation: late 1.4s ease infinite alternate; } @keyframes late { to { opacity: .45; } }
@@ -111,7 +111,7 @@ details > summary { cursor: pointer; min-height: 32px; } .arbol { padding-left: 
 @media (min-width: 861px) { .velo { display: none; } }
 @media (max-width: 640px) {
   .iguales, .form { grid-template-columns: minmax(0, 1fr); } .caja { padding: 16px; } .ficha { grid-template-columns: minmax(0, 1fr); } .foto { width: 104px; }
-  .filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } .filtros .campo:first-child { grid-column: 1 / -1; }
+  .filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } .filtros .campo:first-child { grid-column: 1 / -1; } .filtros .acciones-filtro { grid-column: 1 / -1; }
   table.apila thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } table.apila, table.apila tbody, table.apila tr, table.apila td { display: block; } table.apila tr { border-top: 1px solid var(--linea); padding: 10px 0; } table.apila td { border: 0; padding: 4px 0; } table.apila td[data-t]::before { content: attr(data-t); display: block; color: var(--suave); font-size: 14px; } .mensaje { grid-template-columns: minmax(0, 1fr); }
   .columnas, .ejes { gap: 4px; } .ejes span:nth-child(even) { visibility: hidden; } .dia small { display: none; } .dia { min-height: 44px; } .barras a { grid-template-columns: 92px minmax(0, 1fr) 54px; } .alto .ficticio span { display: none; } .alto { flex-wrap: nowrap; } .leyenda { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

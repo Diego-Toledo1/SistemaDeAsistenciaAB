@@ -1,0 +1,33 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Marcar incidencia revisada{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Marcar incidencia revisada</h1><p>Revisarla no cambia la checada ni el cálculo. Queda con tu nombre y tu comentario.</p></div><a class="boton claro" href="{{ a_la_lista }}">Volver sin guardar</a></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% endif %}
+<section class="caja" aria-labelledby="t-inc">
+  <h2 id="t-inc">{{ incidencia_texto }}</h2>
+  <dl class="datos">
+    <div><dt>Persona</dt><dd><a href="{% url 'panel:empleado' e.pk %}?mes={{ mes }}">{{ e.nombre_completo }}</a><span class="sub">{{ e.get_tipo_display }}, {{ e.empresa.nombre }}, {{ e.puesto.servicio.nombre }}, {{ e.puesto.nombre }}</span></dd></div>
+    <div><dt>Día</dt><dd>{{ fecha_texto }}</dd></div>
+  </dl>
+</section>
+{% if hecha %}
+<section class="caja"><p>Ya está revisada: {{ hecha.comentario }}<span class="sub">{{ hecha.autor.get_username }}, {{ hecha.creada_en|date:'d/m/Y' }}</span></p></section>
+{% elif not vigente %}
+<p class="aviso" role="status">Esa incidencia ya no aparece en ese día (quizá se corrigió una checada). No hay nada que revisar.</p>
+{% else %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  <input type="hidden" name="empleado" value="{{ e.pk }}">
+  <input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+  <input type="hidden" name="incidencia" value="{{ incidencia }}">
+  <input type="hidden" name="volver" value="{{ volver }}">
+  <div class="campo todo">
+    <label for="id_comentario">Comentario</label>
+    <textarea id="id_comentario" name="comentario" maxlength="{{ maximo_comentario }}" rows="3" aria-describedby="{% if error %}id_comentario-e {% endif %}id_comentario-pista"{% if error %} aria-invalid="true" autofocus{% endif %}>{{ comentario }}</textarea>
+    {% if error %}<span class="error" id="id_comentario-e">{{ error }}</span>{% endif %}
+    <span class="suave chico" id="id_comentario-pista">Qué se revisó o qué se habló con la persona. A lo más {{ maximo_comentario }} caracteres.</span>
+  </div>
+  <div class="acciones todo"><a class="boton claro" href="{% url 'panel:corregir' e.pk %}?fecha={{ fecha|date:'Y-m-d' }}">Corregir checadas de ese día</a><button class="boton" type="submit">Marcar revisada</button></div>
+</form>
+{% endif %}
+{% endblock %}

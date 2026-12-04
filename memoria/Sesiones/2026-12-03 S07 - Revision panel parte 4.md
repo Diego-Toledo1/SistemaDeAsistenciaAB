@@ -58,7 +58,7 @@ donde: Claude Code (terminal)
 
 ## Dónde se quedó
 
-- Parte 4 (`20d290b`) y 5a (`d193055`) en GitHub. 5b revisada, corregida y subida.
+- Parte 4 (`20d290b`) y 5a (`d193055`) en GitHub. 5b revisada, corregida y subida (`02bba77`).
 
 ## Qué faltó
 

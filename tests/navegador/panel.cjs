@@ -13,6 +13,7 @@ const PAGINAS = [
   ["vacaciones", `empleados/${EMPLEADO}/vacaciones/`, "Registrar vacaciones"],
   ["corregir", `empleados/${EMPLEADO}/corregir/?fecha=${FECHA}`, "Corregir checada"],
   ["manual", `manual/?empleado=${EMPLEADO}`, "Registro manual"],
+  ["incidencias", "incidencias/", "Incidencias"],
 ];
 // Un día sin checadas de Amparo (las sembradas son de los últimos 14 días).
 const SIN_CHECADAS = new Date(Date.parse(FECHA + "T12:00:00Z") - 20 * 86400000).toISOString().slice(0, 10);
@@ -140,6 +141,32 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     ok("manual guardado", (await p.locator(".avisos").innerText()).includes("Registro manual guardado"));
     await p.goto(BASE + `empleados/${EMPLEADO}/corregir/?fecha=${SIN_CHECADAS}`);
     ok("manual se puede corregir", (await p.locator("label.opcion").first().innerText()).includes("Entrada (registro manual): 7:10 a.m."));
+    await p.close();
+  }
+
+  // Parte 5c: lista de incidencias, filtro y "Marcar revisada".
+  {
+    const p = await nueva({ viewport: { width: 375, height: 740 } });
+    await p.goto(BASE);
+    const enlace = p.locator("a[href*='/panel/incidencias/?incidencia=RETARDO']").first();
+    ok("inicio enlaza a incidencias", (await enlace.count()) === 1);
+    await p.goto(BASE + "incidencias/?revision=pendiente&tipo=GUARDIA");
+    const pendientes = async () => Number((await p.locator(".cab p").innerText()).match(/(\d+) pendiente/)[1]);
+    const antes = await pendientes();
+    ok("incidencias pendientes", antes >= 1 && (await p.locator("tbody tr").count()) >= 1);
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Marcar revisada') >> nth=0")]);
+    ok("pantalla de revisar", (await p.locator("h1").innerText()) === "Marcar incidencia revisada");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Marcar revisada')")]);
+    ok("comentario vacío marca error", (await p.locator(".aviso[role='alert']").innerText()).includes("Escribe un comentario"));
+    await p.fill("#id_comentario", "Revisado en la prueba de navegador");
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-revisar-incidencia-375-light.png`, fullPage: true });
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Marcar revisada')")]);
+    ok("incidencia revisada", (await p.locator(".avisos").innerText()).includes("Incidencia revisada"));
+    ok("vuelve a la lista filtrada", p.url().includes("revision=pendiente") && p.url().includes("tipo=GUARDIA"));
+    ok("queda una pendiente menos", (await pendientes()) === antes - 1);
+    const desborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    ok("incidencias sin desborde 375", desborde <= 0);
     await p.close();
   }
 

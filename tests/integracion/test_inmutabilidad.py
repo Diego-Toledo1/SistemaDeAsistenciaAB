@@ -24,6 +24,7 @@ TABLAS = [
     "configuracion_configuracionreglas",
     "personal_vacaciones",
     "personal_cancelacionvacaciones",
+    "registros_revisionincidencia",
 ]
 
 
