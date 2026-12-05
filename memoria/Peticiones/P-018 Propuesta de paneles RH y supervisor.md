@@ -90,6 +90,7 @@ Origen: archivo `dashboard.txt` del usuario, fuera del repositorio. Complementa 
 - **2026-12-03** Revisión independiente de la 5b y correcciones (D-098), con batería de anomalías pedida por el usuario (doble registro, registro distinto, números en lugar de letras). pytest 837/837, navegador 267 + panel 251, ruff y mypy sin errores. Commit y subida autorizados.
 - **2026-12-04** El usuario autoriza la 5c ("sí, sigue con la 5c"). Parte 5c escrita (D-099): lista de incidencias con filtros, "Marcar revisada" con comentario (tabla nueva de solo inserción, migración `registros.0005`), enlaces del Inicio. Pruebas: 76 nuevas, con anomalías (comentarios de puros números, signos o invisibles, fechas y datos manipulados, doble envío, regreso a sitios externos). pytest 913/913, navegador 267 + panel 289, ruff y mypy sin errores. Falta la revisión independiente.
 - **2026-12-04** Revisión independiente de la 5c (0 altas, 1 media, 4 bajas), corregida (D-100); "Incidencias por revisar" en el Inicio. pytest 924/924, navegador 267 + panel 289, ruff y mypy sin errores. Commit local.
+- **2026-12-04** El usuario autoriza la subida: `f0fe1de` en GitHub. Parte 5 completa.
 
 ## Requisito transversal (D-088)
 
