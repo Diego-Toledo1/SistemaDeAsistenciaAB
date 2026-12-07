@@ -1,0 +1,25 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{% if activo %}Desactivar{% else %}Reactivar{% endif %} {{ obj.nombre }}{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>¿{% if activo %}Desactivar{% else %}Reactivar{% endif %} {{ nivel.singular }} {{ obj.nombre }}?</h1>{% if ruta %}<p>En {{ ruta }}.</p>{% endif %}</div></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% endif %}
+<form class="caja" method="post">
+  {% csrf_token %}
+  <input type="hidden" name="activo" value="{% if activo %}0{% else %}1{% endif %}">
+  {% if activo %}
+    <ul class="lista-efectos">
+      <li>Deja de aparecer en las opciones para lo nuevo. Lo que ya está registrado no cambia.</li>
+      {% if nivel.clave == "puesto" %}
+      <li><b>{{ impacto.celulares }} celular{{ impacto.celulares|pluralize:"es" }}</b> de este puesto {% if impacto.celulares == 1 %}deja{% else %}dejan{% endif %} de checar hasta que lo reactives.</li>
+      <li><b>{{ impacto.personas }} persona{{ impacto.personas|pluralize }}</b> {% if impacto.personas == 1 %}sigue asignada{% else %}siguen asignadas{% endif %} a este puesto{% if impacto.personas %}: sin celular, sus días contarán como falta mientras sigan en este puesto{% endif %}.</li>
+      {% elif nivel.clave == "empresa" %}
+      <li><b>{{ impacto.personas }} persona{{ impacto.personas|pluralize }}</b> de esta empresa {% if impacto.personas == 1 %}sigue{% else %}siguen{% endif %} checando igual; solo no se podrá elegir para altas nuevas.</li>
+      {% endif %}
+      <li>Se puede reactivar después. Queda en la bitácora.</li>
+    </ul>
+  {% else %}
+    <p class="suave">Vuelve a aparecer en las opciones{% if nivel.clave == "puesto" %} y sus celulares no revocados vuelven a checar{% endif %}. Queda en la bitácora.</p>
+  {% endif %}
+  <div class="acciones"><a class="boton claro" href="{{ volver }}">No {% if activo %}desactivar{% else %}reactivar{% endif %}</a><button class="boton" type="submit"{% if error %} disabled{% endif %}>{% if activo %}Desactivar{% else %}Reactivar{% endif %}</button></div>
+</form>
+{% endblock %}

@@ -586,3 +586,9 @@ def test_boton_por_dia_solo_en_dias_validos(cliente: Client, ana: Empleado) -> N
     html = cliente.get(f"/panel/empleados/{ana.pk}/", {"mes": "2026-11"}).content.decode()
     assert f"{RUTA}?empleado={ana.pk}&amp;fecha=2026-11-20" in html
     assert f"{RUTA}?empleado={ana.pk}&amp;fecha=2026-11-21" not in html
+
+
+@pytest.mark.parametrize("valor", ["²", "\u0661", "abc", "-1", "9" * 20])
+def test_empleado_raro_en_la_direccion_no_rompe(cliente: Client, valor: str) -> None:
+    # "²" pasa isdigit() pero int() lo rechaza: antes daba error 500.
+    assert cliente.get(RUTA, {"empleado": valor}).status_code == 200

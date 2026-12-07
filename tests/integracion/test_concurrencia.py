@@ -408,3 +408,30 @@ def test_atender_el_mismo_mensaje_a_la_vez_guarda_uno(
     rechazos = [r for r in resultados if isinstance(r, mensajes.MensajeYaAtendido)]
     assert len(rechazos) == HILOS - 1, resultados
     assert Bitacora.objects.filter(accion="MENSAJE_ATENDIDO").count() == 1
+
+
+def test_crear_el_mismo_lugar_a_la_vez_guarda_uno(puesto_real: Puesto) -> None:
+    # Administradores distintos y el nombre escrito distinto: sin el candado,
+    # la base solo frenaría los nombres idénticos ("Caseta Sur" y "caseta sur").
+    from asistencia.catalogos import servicios as cat
+
+    admins = [User.objects.create_user(username=f"cat_{n}", password=None) for n in range(HILOS)]
+    nombres = ["Caseta Sur", "caseta sur", "CASETA SUR", "Caseta Súr", "caseta Sur", "Caseta SUR"]
+    tareas = [
+        partial(
+            cat.crear,
+            cat.NIVELES["puesto"],
+            puesto_real.servicio_id,
+            nombres[n],
+            "America/Cancun",
+            admins[n],
+        )
+        for n in range(HILOS)
+    ]
+    with patch.object(cat, "_repetido", _lento(cat._repetido)):
+        resultados = _a_la_vez(tareas)
+    hermanos = Puesto.objects.filter(servicio_id=puesto_real.servicio_id).exclude(pk=puesto_real.pk)
+    assert hermanos.count() == 1, resultados
+    rechazos = [r for r in resultados if isinstance(r, cat.CatalogoInvalido)]
+    assert len(rechazos) == HILOS - 1, resultados
+    assert Bitacora.objects.filter(accion="CATALOGO_CREADO").count() == 1

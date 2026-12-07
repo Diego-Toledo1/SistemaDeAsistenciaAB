@@ -25,7 +25,7 @@ MENU: tuple[Seccion, ...] = (
     Seccion("manual", "Registro manual", "panel:manual"),
     Seccion("reportes", "Reportes", None, nuevo_grupo=True),
     Seccion("horarios", "Horarios", None, nuevo_grupo=True),
-    Seccion("catalogos", "Catálogos", None),
+    Seccion("catalogos", "Catálogos", "panel:catalogos"),
     Seccion("celulares", "Celulares", None),
     Seccion("reglas", "Reglas", None),
     Seccion("bitacora", "Bitácora", None, nuevo_grupo=True),

@@ -15,6 +15,7 @@ const PAGINAS = [
   ["manual", `manual/?empleado=${EMPLEADO}`, "Registro manual"],
   ["incidencias", "incidencias/", "Incidencias"],
   ["mensajes", "mensajes/", "Mensajes"],
+  ["catalogos", "catalogos/", "Catálogos"],
 ];
 // Un día sin checadas de Amparo (las sembradas son de los últimos 14 días).
 const SIN_CHECADAS = new Date(Date.parse(FECHA + "T12:00:00Z") - 20 * 86400000).toISOString().slice(0, 10);
@@ -203,6 +204,60 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     ok("aparece atendido", (await p.locator("article.mensaje").count()) === 1 && (await p.locator("article.mensaje").innerText()).includes("Se le llamó en la prueba"));
     const desborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok("mensajes sin desborde 375", desborde <= 0);
+    await p.close();
+  }
+
+  // Parte 7a: Catálogos. Agregar, error de nombre, doble envío, cambiar y desactivar.
+  {
+    const p = await nueva({ viewport: { width: 375, height: 740 } });
+    await p.goto(BASE + "catalogos/");
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Agregar zona')")]);
+    ok("pantalla agregar zona", (await p.locator("h1").innerText()) === "Agregar zona");
+    await p.fill("#id_nombre", "123");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Guardar')")]);
+    ok("zona con números marca error", (await p.locator("#id_nombre-e").innerText()).includes("al menos una letra"));
+    ok("error ligado al nombre", (await p.getAttribute("#id_nombre", "aria-invalid")) === "true");
+    await p.fill("#id_nombre", "Zona del navegador");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Guardar')")]);
+    ok("zona guardada", (await p.locator(".avisos").innerText()).includes("Guardado: Zona del navegador"));
+    ok("lista filtrada en la zona nueva", /zona=\d+/.test(p.url()));
+    await Promise.all([p.waitForNavigation(), p.getByRole("link", { name: "Agregar ciudad en Zona del navegador" }).click()]);
+    await p.fill("#id_nombre", "Ciudad del navegador");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Guardar')")]);
+    await Promise.all([p.waitForNavigation(), p.getByRole("link", { name: "Agregar servicio en Ciudad del navegador" }).click()]);
+    await p.fill("#id_nombre", "Servicio del navegador");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Guardar')")]);
+    await Promise.all([p.waitForNavigation(), p.getByRole("link", { name: "Agregar puesto en Servicio del navegador" }).click()]);
+    ok("ruta del padre", (await p.locator(".cab p").innerText()).includes("Zona del navegador › Ciudad del navegador › Servicio del navegador"));
+    await p.fill("#id_nombre", "Caseta del navegador");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Guardar')")]);
+    ok("puesto sin zona horaria marca error", (await p.locator("#id_zona_horaria-e").innerText()).includes("zona horaria"));
+    await p.selectOption("#id_zona_horaria", "America/Cancun");
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-catalogo-form-375-light.png`, fullPage: true });
+    // Doble clic: un solo puesto.
+    await Promise.all([p.waitForNavigation(), p.locator("button:has-text('Guardar')").dblclick()]);
+    await p.waitForLoadState();
+    ok("puesto guardado una vez", (await p.locator("[id^='puesto-']:has-text('Caseta del navegador')").count()) === 1);
+    ok("doble clic regresa al puesto", /zona=\d+/.test(p.url()) && /#puesto-\d+$/.test(p.url()));
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-catalogos-zona-375-light.png`, fullPage: true });
+    // El servicio tiene un puesto activo: no se puede desactivar.
+    await Promise.all([p.waitForNavigation(), p.getByRole("link", { name: "Desactivar Servicio del navegador" }).click()]);
+    ok("servicio con puesto activo no se desactiva", (await p.locator(".aviso[role='alert']").innerText()).includes("primero desactiva ese puesto")
+      && (await p.locator("button:has-text('Desactivar')").isDisabled()));
+    await p.goBack();
+    await Promise.all([p.waitForNavigation(), p.getByRole("link", { name: "Cambiar nombre de Caseta del navegador" }).click()]);
+    await p.fill("#id_nombre", "Caseta Norte del navegador");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Guardar')")]);
+    ok("nombre cambiado", (await p.locator(".avisos").innerText()).includes("Caseta Norte del navegador"));
+    await Promise.all([p.waitForNavigation(), p.getByRole("link", { name: "Desactivar Caseta Norte del navegador" }).click()]);
+    ok("confirma los efectos", (await p.locator(".lista-efectos").innerText()).includes("0 celulares"));
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Desactivar')")]);
+    ok("puesto desactivado", (await p.locator(".avisos").innerText()).includes("Desactivado") && p.url().includes("inactivos=1"));
+    ok("marcado inactivo", (await p.locator("[id^='puesto-']:has-text('Caseta Norte del navegador') .inactivo").count()) === 1);
+    const desborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    ok("catálogos sin desborde 375", desborde <= 0);
     await p.close();
   }
 

@@ -1,6 +1,6 @@
 from django.urls import URLPattern, path
 
-from asistencia.panel import acciones, incidencias, mensajes, views
+from asistencia.panel import acciones, catalogos, incidencias, mensajes, views
 
 app_name = "panel"
 
@@ -21,4 +21,8 @@ urlpatterns: list[URLPattern] = [
     path("incidencias/revisar/", incidencias.revisar, name="revisar_incidencia"),
     path("mensajes/", mensajes.lista, name="mensajes"),
     path("mensajes/atender/", mensajes.atender, name="atender_mensaje"),
+    path("catalogos/", catalogos.lista, name="catalogos"),
+    path("catalogos/nuevo/", catalogos.nuevo, name="catalogo_nuevo"),
+    path("catalogos/<str:nivel>/<int:pk>/", catalogos.cambiar, name="catalogo_cambiar"),
+    path("catalogos/<str:nivel>/<int:pk>/estado/", catalogos.estado, name="catalogo_estado"),
 ]

@@ -152,7 +152,7 @@ def revisar(request: HttpRequest) -> HttpResponse:
     ahora = timezone.now()
     datos = request.POST if request.method == "POST" else request.GET
     pk = datos.get("empleado", "")
-    if not (pk.isdigit() and len(pk) < 10):
+    if not (pk.isascii() and pk.isdigit() and len(pk) < 10):
         raise Http404
     e: Empleado = get_object_or_404(q.base(), pk=int(pk))
     fecha = _leer_fecha_dia(datos.get("fecha"), q.hoy_mas_adelantado(ahora))

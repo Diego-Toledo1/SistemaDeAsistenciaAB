@@ -1,0 +1,60 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Catálogos{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Catálogos</h1><p>Empresas y lugares de trabajo: zona, ciudad, servicio y puesto. Nada se borra: lo que ya no se usa se desactiva. Cada cambio queda en la bitácora.</p></div></div>
+<form class="caja filtros" method="get" autocomplete="off">
+  <div class="campo"><label for="f-zona">Zona</label><select id="f-zona" name="zona"><option value="">Todas</option>{% for z in todas_zonas %}<option value="{{ z.pk }}"{% if z.pk == zona_id %} selected{% endif %}>{{ z.nombre }}{% if not z.activa %} (inactiva){% endif %}</option>{% endfor %}</select></div>
+  <div class="campo"><span id="f-inactivos-t">Mostrar</span><label class="opcion"><input type="checkbox" name="inactivos" value="1" aria-describedby="f-inactivos-t"{% if inactivos %} checked{% endif %}> También lo inactivo</label></div>
+  <div class="acciones-filtro"><button class="boton" type="submit">Filtrar</button>{% if zona_id or inactivos %}<a class="boton claro" href="{% url 'panel:catalogos' %}">Quitar filtros</a>{% endif %}</div>
+</form>
+
+<section class="caja" aria-labelledby="t-empresas">
+  <div class="cab-caja"><h2 id="t-empresas">Empresas</h2><a class="boton claro" href="{% url 'panel:catalogo_nuevo' %}?nivel=empresa">Agregar empresa</a></div>
+  {% for e in empresas %}
+  <div class="cat" id="empresa-{{ e.pk }}">
+    <div><b>{{ e.nombre }}</b>{% if not e.activa %} <span class="inactivo">Inactiva</span>{% endif %}<span class="sub">{{ e.personas }} persona{{ e.personas|pluralize }} activa{{ e.personas|pluralize }}</span></div>
+    {% include "panel/_acciones_catalogo.html" with clave="empresa" o=e activo=e.activa %}
+  </div>
+  {% empty %}<p class="suave">{% if inactivos %}Todavía no hay empresas.{% else %}No hay empresas activas.{% endif %}</p>
+  {% endfor %}
+</section>
+
+<section class="caja" aria-labelledby="t-lugares">
+  <div class="cab-caja"><h2 id="t-lugares">Lugares</h2><a class="boton claro" href="{% url 'panel:catalogo_nuevo' %}?nivel=zona">Agregar zona</a></div>
+  {% for z in arbol %}
+  <details class="zona-cat"{% if abiertas %} open{% endif %} id="zona-{{ z.obj.pk }}">
+    <summary><b>{{ z.obj.nombre }}</b>{% if not z.obj.activa %} <span class="inactivo">Inactiva</span>{% endif %} <span class="suave chico">{{ z.ciudades|length }} ciudad{{ z.ciudades|length|pluralize:"es" }}, {{ z.puestos }} puesto{{ z.puestos|pluralize }}</span></summary>
+    <div class="cat">{% include "panel/_acciones_catalogo.html" with clave="zona" o=z.obj activo=z.obj.activa hijo="ciudad" texto_hijo="Agregar ciudad" %}</div>
+    <div class="arbol">
+    {% for c in z.ciudades %}
+      <div class="cat" id="ciudad-{{ c.obj.pk }}">
+        <div><b>{{ c.obj.nombre }}</b>{% if not c.obj.activa %} <span class="inactivo">Inactiva</span>{% endif %}<span class="sub">Ciudad</span></div>
+        {% include "panel/_acciones_catalogo.html" with clave="ciudad" o=c.obj activo=c.obj.activa hijo="servicio" texto_hijo="Agregar servicio" %}
+      </div>
+      <div class="arbol">
+      {% for sv in c.servicios %}
+        <div class="cat" id="servicio-{{ sv.obj.pk }}">
+          <div><b>{{ sv.obj.nombre }}</b>{% if not sv.obj.activo %} <span class="inactivo">Inactivo</span>{% endif %}<span class="sub">Servicio</span></div>
+          {% include "panel/_acciones_catalogo.html" with clave="servicio" o=sv.obj activo=sv.obj.activo hijo="puesto" texto_hijo="Agregar puesto" %}
+        </div>
+        <div class="arbol">
+        {% for pu in sv.puestos %}
+          <div class="cat" id="puesto-{{ pu.pk }}">
+            <div><b>{{ pu.nombre }}</b>{% if not pu.activo %} <span class="inactivo">Inactivo</span>{% endif %}<span class="sub">Puesto. {{ pu.get_zona_horaria_display }}. {{ pu.personas }} persona{{ pu.personas|pluralize }}, {{ pu.celulares }} celular{{ pu.celulares|pluralize:"es" }}</span></div>
+            {% include "panel/_acciones_catalogo.html" with clave="puesto" o=pu activo=pu.activo %}
+          </div>
+        {% empty %}<p class="suave chico">Sin puestos{% if not inactivos %} activos{% endif %}.</p>
+        {% endfor %}
+        </div>
+      {% empty %}<p class="suave chico">Sin servicios{% if not inactivos %} activos{% endif %}.</p>
+      {% endfor %}
+      </div>
+    {% empty %}<p class="suave chico">Sin ciudades{% if not inactivos %} activas{% endif %}.</p>
+    {% endfor %}
+    </div>
+  </details>
+  {% empty %}
+  <div class="vacio"><h2>No hay zonas que mostrar</h2>{% if zona_id or not inactivos %}<p class="suave">Quita los filtros o muestra también lo inactivo.</p>{% else %}<p class="suave">Agrega la primera zona.</p>{% endif %}</div>
+  {% endfor %}
+</section>
+{% endblock %}

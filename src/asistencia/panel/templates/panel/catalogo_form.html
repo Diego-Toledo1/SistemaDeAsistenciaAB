@@ -1,0 +1,34 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{% if obj %}Cambiar {{ nivel.clave }}{% else %}Agregar {{ nivel.clave }}{% endif %}{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>{% if obj %}Cambiar {{ nivel.clave }}{% else %}Agregar {{ nivel.clave }}{% endif %}</h1><p>{% if obj %}El nombre nuevo se verá en todas las pantallas y reportes, también en los días pasados.{% elif padre_ruta %}En {{ padre_ruta }}.{% endif %} Queda en la bitácora.</p></div><a class="boton claro" href="{{ cancelar }}">Volver sin guardar</a></div>
+{% if error or error_zona %}<p class="aviso" role="alert">{{ error|default:error_zona }}</p>{% endif %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  {% if not obj %}<input type="hidden" name="nivel" value="{{ nivel.clave }}">{% if padre %}<input type="hidden" name="padre" value="{{ padre.pk }}">{% endif %}{% endif %}
+  <div class="campo todo">
+    <label for="id_nombre">Nombre</label>
+    <input id="id_nombre" name="nombre" type="text" maxlength="{{ maximo }}" required value="{{ nombre }}" aria-describedby="{% if error %}id_nombre-e {% endif %}id_nombre-pista"{% if error %} aria-invalid="true" autofocus{% endif %}>
+    {% if error %}<span class="error" id="id_nombre-e">{{ error }}</span>{% endif %}
+    <span class="suave chico" id="id_nombre-pista">Con al menos una letra. A lo más {{ maximo }} caracteres.</span>
+  </div>
+  {% if nivel.clave == "puesto" %}
+  {% if zona_fija %}
+  <div class="campo todo" role="group" aria-labelledby="t-zona">
+    <span id="t-zona">Zona horaria del puesto</span>
+    <p><b>{{ obj.get_zona_horaria_display }}</b><span class="sub">Ya tiene personas o registros: no se cambia. Si de verdad es otra, crea un puesto nuevo.</span></p>
+  </div>
+  {% else %}
+  <div class="campo todo">
+    <label for="id_zona_horaria">Zona horaria del puesto</label>
+    <select id="id_zona_horaria" name="zona_horaria" required aria-describedby="{% if error_zona %}id_zona_horaria-e {% endif %}id_zona_horaria-pista"{% if error_zona %} aria-invalid="true" autofocus{% endif %}>
+      <option value="">Elige la zona horaria</option>{% for v, t in zonas_horarias %}<option value="{{ v }}"{% if v == zona_horaria %} selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select>
+    {% if error_zona %}<span class="error" id="id_zona_horaria-e">{{ error_zona }}</span>{% endif %}
+    <span class="suave chico" id="id_zona_horaria-pista">La hora oficial del lugar. Con ella se cuentan retardos y faltas; cuando ya tiene personas o checadas, no se cambia.</span>
+  </div>
+  {% endif %}
+  {% endif %}
+  <div class="acciones todo"><button class="boton" type="submit">Guardar</button></div>
+</form>
+{% endblock %}

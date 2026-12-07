@@ -164,3 +164,12 @@ fieldset.campo { border: 0; padding: 0; margin: 0; } fieldset.campo legend { fon
 .caja.form .acciones, .caja > .acciones { margin-top: 4px; }
 .acciones-fila { display: flex; flex-wrap: wrap; gap: 6px; }
 .cab .acciones { justify-content: flex-start; }
+/* Catálogos (parte 7a) */
+.cab-caja { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 8px; } .cab-caja h2 { margin: 0; }
+.cat .sub { display: block; font-size: 14px; color: var(--suave); font-weight: 400; } .cat { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--linea); } .cat > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.cab-caja + .cat, .zona-cat > .cat { border-top: 0; }
+.zona-cat { border-top: 1px solid var(--linea); padding: 8px 0; } .zona-cat > summary { padding: 6px 0; font-size: 17px; overflow-wrap: anywhere; }
+.inactivo { display: inline-block; font-size: 13px; font-weight: 600; padding: 1px 8px; border-radius: 8px; border: 1px solid var(--linea); color: var(--suave); }
+.chico-b { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+.lista-efectos { margin: 0 0 12px; padding-left: 20px; } .lista-efectos li { margin: 6px 0; max-width: 70ch; }
+.cab h1, .cab p, .aviso, .avisos { overflow-wrap: anywhere; } /* nombres largos sin espacios */

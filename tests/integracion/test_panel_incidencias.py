@@ -379,6 +379,7 @@ def test_comentario_se_escapa(cliente: Client, ana: Empleado) -> None:
         {"empleado": "-1"},
         {"empleado": "99999999999"},
         {"empleado": "999999"},
+        {"empleado": "²"},
         {"empleado": ""},
         {"fecha": "2026-13-01"},
         {"fecha": "23/11/2026"},

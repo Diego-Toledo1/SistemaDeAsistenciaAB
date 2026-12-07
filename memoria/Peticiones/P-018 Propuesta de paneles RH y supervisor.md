@@ -100,6 +100,9 @@ Origen: archivo `dashboard.txt` del usuario, fuera del repositorio. Complementa 
 - **2026-12-07** El usuario autoriza la subida de la 6b (`a1dd734` en GitHub) y la 6c ("sí, súbelo y sigue con la 6c").
 - **2026-12-07** Parte 6c escrita: pantalla Mensajes (sin atender primero, sin periodo por omisión, filtros, teléfono para llamar), "Marcar atendido" con comentario obligatorio (tabla de solo inserción `AtencionMensaje`, migración `registros.0007`; candado sobre la persona porque la cuenta de la app no puede bloquear filas de tablas de solo inserción), cuenta en el menú y primer renglón de "Atención inmediata" en el Inicio. Arreglos de presentación vistos en capturas: punto doble tras "a.m." y separador sobrante arriba del primer mensaje. Pruebas: 47 de integración, 1 de concurrencia real, 42 comprobaciones de navegador. pytest 1064, navegador 352 + panel 331, ruff sin errores, mypy con los 26 previos. Falta la revisión independiente.
 - **2026-12-07** Revisión independiente de la 6c: sin hallazgos altos. Corregido: (1) orden de los atendidos (salían por fecha de atención, de la más vieja a la más nueva; ahora por envío, la más reciente primero); (2) un carácter nulo en el comentario daba error 500 (el mismo fallo existía antes en motivo de corrección, ubicación del registro manual y comentario de incidencias): la limpieza de la 6b pasa a `comun/texto.limpiar` y la usan las cinco pantallas; (3) la lista ya no carga toda la tabla para paginar; (4) el Inicio cuenta los mensajes una vez. Se deja como en Incidencias y se documenta: los filtros de lugar usan el puesto actual de la persona. Aceptados sin cambio: la prueba de concurrencia también pasa por la restricción única aunque se quite el candado; el aviso de error se lee dos veces con lector de pantalla (igual que Incidencias). pytest 1080, navegador 352 + panel 331, ruff sin errores, mypy con los 26 previos. Commit local.
+- **2026-12-07** El usuario autoriza la subida de la 6c (`562866e`) y aprueba el plan de la parte 7: orden 7a a 7f, cambio de puesto con fecha desde, administradores solo ver y desactivar, reglas solo desde hoy.
+- **2026-12-07** Parte 7a escrita: Catálogos (empresas y árbol de lugares; agregar, cambiar nombre, desactivar y reactivar con efectos a la vista; candado para que dos administradores no creen el mismo nombre; D-109). Arreglo visto en capturas: el texto secundario quedaba pegado al nombre. Pruebas: 58 de integración, 1 de concurrencia real (comprobado que falla sin el candado: 3 puestos repetidos), 44 comprobaciones de navegador. pytest 1139, navegador 352 + panel 375. Falta la revisión independiente.
+- **2026-12-07** Revisión independiente de la 7a (D-110): 0 altas, 2 medias, 6 bajas, todas corregidas; el error 500 por "²" también se corrigió en Incidencias y Registro manual. pytest 1152, navegador 352 + panel 376, ruff sin errores, mypy con los 26 previos. Commit local.
 
 ## Requisito transversal (D-088)
 
@@ -107,6 +110,11 @@ Cada caso aislado que el cálculo marque debe poder resolverlo el administrador 
 
 - **2026-12-02** El usuario confirma D-089 ("así está bien") y autoriza la parte 4 ("sigue con la parte 4"). Alcance: Inicio, Empleados, panel del empleado y Asistencia, de solo consulta; los botones de partes posteriores (registro manual, vacaciones, corregir, mensajes, incidencias por revisar) no se muestran hasta su parte.
 - **2026-12-02** Parte 4 escrita: Inicio, Empleados, panel del empleado y Asistencia; gráficas en SVG con colores por clase (la CSP prohíbe estilos incrustados). Verificación: pytest 676/676, navegador 267 + panel 146, ruff y mypy sin errores. Medición con 1,000 empleados: Inicio 1.7 s, Asistencia 0.5 s, Empleados 0.07 s, ficha 0.02 s. La revisión independiente no se completó (se cayó el internet); commit pendiente.
+
+## Parte 7: plan aprobado (2026-12-07, D-105 a D-108)
+
+- 7a Catálogos; 7b Empleados (alta, edición, baja, cambio de puesto con fecha desde, D-106); 7c Horarios; 7d Celulares (suspender y reactivar); 7e Reglas (solo desde hoy o después, D-108); 7f Bitácora y Administradores (solo ver y desactivar, D-107).
+- Una revisión independiente y un commit por subparte.
 
 ## Plan de programación
 

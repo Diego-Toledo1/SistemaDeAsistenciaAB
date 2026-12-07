@@ -316,7 +316,10 @@ def manual(request: HttpRequest) -> HttpResponse:
         inicial: dict[str, Any] = {}
         pre = (
             q.base().filter(pk=int(v)).first()
-            if (v := request.GET.get("empleado", "")) and v.isdigit() and len(v) < 10
+            if (v := request.GET.get("empleado", ""))
+            and v.isascii()
+            and v.isdigit()
+            and len(v) < 10
             else None
         )
         if pre is not None:
