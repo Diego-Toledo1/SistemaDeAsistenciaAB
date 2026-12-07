@@ -3,7 +3,7 @@ tipo: peticion
 id: P-018
 estado: en-desarrollo
 creada: 2026-12-01
-actualizada: 2026-12-03
+actualizada: 2026-12-07
 aprobado_jefe: false
 ---
 
@@ -91,6 +91,9 @@ Origen: archivo `dashboard.txt` del usuario, fuera del repositorio. Complementa 
 - **2026-12-04** El usuario autoriza la 5c ("sí, sigue con la 5c"). Parte 5c escrita (D-099): lista de incidencias con filtros, "Marcar revisada" con comentario (tabla nueva de solo inserción, migración `registros.0005`), enlaces del Inicio. Pruebas: 76 nuevas, con anomalías (comentarios de puros números, signos o invisibles, fechas y datos manipulados, doble envío, regreso a sitios externos). pytest 913/913, navegador 267 + panel 289, ruff y mypy sin errores. Falta la revisión independiente.
 - **2026-12-04** Revisión independiente de la 5c (0 altas, 1 media, 4 bajas), corregida (D-100); "Incidencias por revisar" en el Inicio. pytest 924/924, navegador 267 + panel 289, ruff y mypy sin errores. Commit local.
 - **2026-12-04** El usuario autoriza la subida: `f0fe1de` en GitHub. Parte 5 completa.
+- **2026-12-07** Plan de la parte 6 aprobado (D-101): 3 dudas por día, 10 min para escribir, comentario obligatorio al marcar atendido. Cambio: antes el botón de duda aparecía también tras la salida ("Jornada terminada", diseño aprobado), ahora no se permite después de la salida (motivo: el trabajador ya no está).
+- **2026-12-07** Parte 6a escrita: el subtítulo del celular lleva la empresa de la persona identificada; neutro sin persona. Pruebas: 2 de integración y 20 comprobaciones de navegador (otra empresa en el mismo puesto, nombre con `&` y HTML como texto, respuesta sin empresa o vacía rechazada, título neutro en errores y al regresar). pytest 926/926, navegador 287 + panel 289, ruff sin errores. mypy: 26 errores previos en pruebas de la parte 5 (`test_panel_incidencias.py`, `test_panel_acciones.py`, `test_panel_manual.py`), iguales sin este cambio; la sesión S08 los reportó como "sin errores", probablemente por la caché de mypy compartida entre Docker y la máquina. Especificación v0.13. Falta la revisión independiente.
+- **2026-12-07** Revisión independiente de la 6a (0 altas, 0 medias, 3 bajas), corregida (D-102); migración `catalogos.0003`. pytest 929/929, navegador 289 + panel 289, ruff sin errores, mypy con los mismos 26 errores previos. Commit local.
 
 ## Requisito transversal (D-088)
 

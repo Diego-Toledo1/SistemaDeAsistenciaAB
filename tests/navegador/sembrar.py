@@ -20,6 +20,8 @@ if not str(settings.DATABASES["default"]["NAME"]).endswith("_navegador"):
 zona = Zona.objects.create(nombre="Zona de prueba")
 ciudad = Ciudad.objects.create(zona=zona, nombre="Ciudad de prueba")
 empresa = Empresa.objects.create(nombre="Empresa ficticia")
+# Mismo puesto, otra empresa (D-078); el signo prueba que el título no es HTML.
+otra = Empresa.objects.create(nombre="Shalom & Hijos")
 servicio = Servicio.objects.create(ciudad=ciudad, nombre="Vigilancia")
 puestos = [
     Puesto.objects.create(servicio=servicio, nombre=nombre, zona_horaria="America/Mexico_City")
@@ -38,7 +40,7 @@ for nombre, puesto in (
     Empleado.objects.create(
         nombre_completo=nombre,
         tipo="GUARDIA",
-        empresa=empresa,
+        empresa=otra if nombre == "Carmen Núñez Ríos" else empresa,
         puesto=puesto,
         fecha_alta=date(2026, 1, 1),
     )

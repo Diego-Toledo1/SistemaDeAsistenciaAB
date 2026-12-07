@@ -7,7 +7,8 @@ let ultima = () => "";
 const mal = [];
 const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nombre); };
 
-const PERSONA = { nombre: "Persona Ficticia", ficha: "f", puesto: null, siguiente: "ENTRADA", reciente: null };
+const NEUTRO = "Servicios de Seguridad Privada y Limpieza";
+const PERSONA = { nombre: "Persona Ficticia", ficha: "f", empresa: "Empresa ficticia", puesto: null, siguiente: "ENTRADA", reciente: null };
 const pausa = (ms) => new Promise((f) => setTimeout(f, ms));
 
 async function extras({ p, ok, identificar, pulsar, texto, ctx }) {
@@ -297,6 +298,7 @@ async function instalable({ navegador, ok, estado }) {
   ctx.on("console", (m) => { if (/Content Security Policy|Permissions[- ]Policy/i.test(m.text())) errores.push(m.text().slice(0, 150)); });
   p.on("request", (r) => { if (!r.url().startsWith("http://localhost:8001/")) errores.push("recurso externo " + r.url()); });
   const texto = async () => (await p.locator("#vista").innerText()).replace(/\s+/g, " ");
+  const titulo = () => p.locator("#empresa").textContent();
   ultima = () => `${bien} correctas antes de detenerse; fallos: ${mal.join(" | ")}`;
   const foto = (n) => p.screenshot({ path: `${process.env.CAPTURAS}/${n}.png` });
   // Como una persona: deja pasar el momento en que la pantalla ignora toques.
@@ -336,6 +338,7 @@ async function instalable({ navegador, ok, estado }) {
   ok("vacío", (await texto()).includes("Falta tu nombre"));
   await escribir("Rosa Martines");
   ok("no encontrado", (await texto()).includes("No encontramos ese nombre"));
+  ok("título neutro sin persona", (await titulo()) === NEUTRO);
   ok("conserva lo escrito", (await p.inputValue("#campo")) === "Rosa Martines");
   await foto("no-encontrado");
   await identificar("ana gomez gomez");
@@ -351,21 +354,27 @@ async function instalable({ navegador, ok, estado }) {
   p.on("request", (r) => { if (r.url().endsWith("/checar/")) envios += 1; });
   await identificar("LUNA rosa martinez");
   ok("botón de entrada", (await texto()).includes("Registrar entrada"));
+  ok("título con su empresa", (await titulo()) === "Empresa ficticia - " + NEUTRO);
   await foto("entrada");
   await p.waitForTimeout(850);
   await p.locator(".accion").dblclick();
   await p.waitForSelector(".hecho");
   ok("confirmada " + esperada.split(" ")[1], /Entrada registrada \d{1,2}:\d\d [ap]\.m\. Rosa Martínez Luna/.test(await texto()));
   ok("una sola petición", envios === 1);
+  ok("confirmación con su empresa", (await titulo()) === "Empresa ficticia - " + NEUTRO);
   await foto("confirmada");
   await p.waitForSelector("#campo", { timeout: 8000 });
   ok("regresa solo y limpio", (await p.inputValue("#campo")) === "");
+  ok("al regresar, título neutro", (await titulo()) === NEUTRO);
   await escribir("rosa martinez luna");
   ok("ya registrada", /Ya registraste tu entrada a las \d/.test(await texto()));
+  ok("ya registrada con su empresa", (await titulo()) === "Empresa ficticia - " + NEUTRO);
   await foto("ya-registrada");
 
   // Respuesta perdida: el servidor registra, el celular no se entera
   await identificar("carmen núñez rios");
+  // Mismo puesto, otra empresa (D-078): el título es el de la persona.
+  ok("otra empresa en el mismo puesto", (await titulo()) === "Shalom & Hijos - " + NEUTRO);
   let perdidas = 0;
   const ids = [];
   await p.route("**/checar/", async (ruta) => {
@@ -374,6 +383,7 @@ async function instalable({ navegador, ok, estado }) {
   });
   await pulsar(".accion");
   await p.waitForSelector("text=No pudimos confirmar tu registro");
+  ok("sin respuesta conserva su empresa", (await titulo()) === "Shalom & Hijos - " + NEUTRO);
   await foto("sin-respuesta");
   await pulsar('button:text-is("Comprobar")');
   await p.waitForSelector(".hecho");
@@ -415,23 +425,41 @@ async function instalable({ navegador, ok, estado }) {
     await p.route("**/identificar/", (r) => r.fulfill({ status: 422, json: { error } }));
     await identificar("x");
     ok("error " + error, (await texto()).includes(frase));
+    ok("error " + error + " título neutro", (await titulo()) === NEUTRO);
     await p.unroute("**/identificar/");
   }
   await p.route("**/identificar/", (r) => r.fulfill({ status: 429, json: { error: "demasiados_intentos", minutos: 2 } }));
   await identificar("x");
   ok("espera", (await texto()).includes("Espera hasta 2 minutos"));
   await p.unroute("**/identificar/");
-  await p.route("**/identificar/", (r) => r.fulfill({ status: 200, json: { nombre: "<img src=x onerror=alert(1)>", ficha: "f", puesto: "<b>x</b>", siguiente: "ENTRADA", reciente: null } }));
+  await p.route("**/identificar/", (r) => r.fulfill({ status: 200, json: { nombre: "<img src=x onerror=alert(1)>", ficha: "f", empresa: "<i>A&B</i>", puesto: "<b>x</b>", siguiente: "ENTRADA", reciente: null } }));
   await identificar("x");
   ok("nombre hostil como texto", (await p.locator("#vista img, #vista b").count()) === 0 && (await texto()).includes("<img"));
+  ok("empresa hostil como texto", (await p.locator(".titulo i").count()) === 0 && (await titulo()) === "<i>A&B</i> - " + NEUTRO);
   await p.unroute("**/identificar/");
+  // Un error al checar, con la persona a la vista: el título vuelve a neutro.
+  await p.route("**/identificar/", (r) => r.fulfill({ json: PERSONA }));
+  await p.route("**/checar/", (r) => r.fulfill({ status: 422, json: { error: "ficha_invalida" } }));
+  await identificar("x");
+  ok("botón simulado con su empresa", (await titulo()) === "Empresa ficticia - " + NEUTRO);
+  await pulsar(".accion");
+  await p.waitForSelector("text=Escribe tu nombre otra vez");
+  ok("error al checar: título neutro", (await titulo()) === NEUTRO);
+  await p.unrouteAll();
+  // Respuesta sin empresa, vacía o de otro tipo: no se confía en ella.
+  for (const empresa of [undefined, "", 5, null]) {
+    await p.route("**/identificar/", (r) => r.fulfill({ json: { ...PERSONA, empresa } }));
+    await identificar("x");
+    ok("empresa inválida " + empresa, (await texto()).includes("No se pudo registrar") && (await titulo()) === NEUTRO);
+    await p.unroute("**/identificar/");
+  }
 
   // Todas las acciones y tamaños: botón, campo y "No soy yo" siempre a la vista
   for (const [w, h] of [[320, 568], [360, 640], [412, 820], [360, 330], [320, 300], [206, 410], [180, 320], [640, 360], [277, 492], [250, 481]]) {
     await p.setViewportSize({ width: w, height: h });
     for (const tipo of [null, "ENTRADA", "SALIDA_COMIDA", "REGRESO_COMIDA", "SALIDA"]) {
       await p.route("**/identificar/", (r) => r.fulfill(tipo
-        ? { json: { nombre: "José Guadalupe Hernández de la Cruz", ficha: "f", puesto: "Caseta Norte (Vigilancia / Ciudad de prueba, Zona de prueba)", siguiente: tipo, reciente: null } }
+        ? { json: { nombre: "José Guadalupe Hernández de la Cruz", ficha: "f", empresa: "Servicios Integrales de Limpieza y Mantenimiento del Sureste", puesto: "Caseta Norte (Vigilancia / Ciudad de prueba, Zona de prueba)", siguiente: tipo, reciente: null } }
         : { status: 422, json: { error: "nombre_no_encontrado" } }));
       await identificar("x");
       const m = await p.evaluate(() => {

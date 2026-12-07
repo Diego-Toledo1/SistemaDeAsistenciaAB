@@ -76,6 +76,13 @@ def test_zona_horaria_fuera_de_la_lista_se_rechaza(puesto: Puesto) -> None:
         puesto.save()
 
 
+@pytest.mark.parametrize("nombre", ["", " ", "\t \n"])
+def test_empresa_sin_nombre_se_rechaza(nombre: str) -> None:
+    # Su nombre va en el título del celular (D-080).
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Empresa.objects.create(nombre=nombre)
+
+
 def test_dos_empresas_en_el_mismo_puesto(empleado: Empleado) -> None:
     otra = Empresa.objects.create(nombre="Otra empresa ficticia")
     companero = Empleado.objects.create(

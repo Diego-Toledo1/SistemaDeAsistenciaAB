@@ -15,7 +15,7 @@ from django.contrib.staticfiles import finders
 from django.test import Client
 
 from asistencia.auditoria.models import Bitacora
-from asistencia.catalogos.models import Puesto
+from asistencia.catalogos.models import Empresa, Puesto
 from asistencia.celular.acceso import COOKIE_CELULAR
 from asistencia.celular.api import _ERRORES, hora_12
 from asistencia.dispositivos import servicios as celulares
@@ -76,9 +76,10 @@ def test_identificar_y_checar(cliente: Client, empleado: Empleado) -> None:
         assert r.status_code == 200
         assert "no-store" in r["Cache-Control"]
         d = r.json()
-        assert set(d) == {"ficha", "nombre", "puesto", "siguiente", "reciente", "ahora"}
-        assert (d["nombre"], d["puesto"], d["siguiente"], d["reciente"]) == (
+        assert set(d) == {"ficha", "nombre", "empresa", "puesto", "siguiente", "reciente", "ahora"}
+        assert (d["nombre"], d["empresa"], d["puesto"], d["siguiente"], d["reciente"]) == (
             "Persona Ficticia Uno",
+            "Empresa ficticia",
             None,
             "ENTRADA",
             None,
@@ -95,6 +96,30 @@ def test_identificar_y_checar(cliente: Client, empleado: Empleado) -> None:
         assert str(c.latitud) == "21.100000"
         d = _post(cliente, IDENTIFICAR, {"nombre": NOMBRE}).json()
         assert (d["siguiente"], d["reciente"]) == (None, {"tipo": "ENTRADA", "hora": "3:04 p.m."})
+
+
+def test_identificar_da_la_empresa_de_la_persona(
+    cliente: Client, empleado: Empleado, puesto: Puesto
+) -> None:
+    """D-078 y D-080: en un mismo puesto, cada quien ve el título de su empresa."""
+    otra = Empresa.objects.create(nombre="Otra <b>empresa</b> & cía")
+    Empleado.objects.create(
+        nombre_completo="Persona Ficticia Dos",
+        tipo="GUARDIA",
+        empresa=otra,
+        puesto=puesto,
+        fecha_alta=empleado.fecha_alta,
+    )
+    uno = _post(cliente, IDENTIFICAR, {"nombre": NOMBRE}).json()
+    dos = _post(cliente, IDENTIFICAR, {"nombre": "persona ficticia dos"}).json()
+    assert uno["empresa"] == "Empresa ficticia"
+    # Va tal cual en JSON; la pantalla lo pone como texto, no como HTML.
+    assert dos["empresa"] == "Otra <b>empresa</b> & cía"
+
+
+def test_identificar_sin_encontrar_no_da_empresa(cliente: Client, empleado: Empleado) -> None:
+    d = _post(cliente, IDENTIFICAR, {"nombre": "nadie con este nombre"}).json()
+    assert d == {"error": "nombre_no_encontrado", "ahora": d["ahora"]}
 
 
 @pytest.mark.parametrize("lugar", [None, "x", [], 5, {}, {"latitud": "x"}, {"latitud": [[]]}])

@@ -15,6 +15,9 @@
 
   const vista = document.getElementById("vista");
   const relojVisible = document.getElementById("reloj");
+  // D-080: con una persona a la vista, el título lleva su empresa (D-078); si no, es neutro.
+  const titulo = document.getElementById("empresa");
+  const NEUTRO = titulo.textContent;
   const csrf = document.querySelector('meta[name="csrf-token"]').content;
   const cargada = Date.now();
   // La hora que se registra es la del servidor; este reloj se ajusta con cada respuesta.
@@ -103,8 +106,9 @@
     if (!document.hidden && revisarPlazo) revisarPlazo();
   });
 
-  function pintar(nodos, corrida) {
+  function pintar(nodos, corrida, empresa) {
     turno += 1;
+    titulo.textContent = empresa ? empresa + " - " + NEUTRO : NEUTRO;
     parar();
     calmar();
     toqueValido = apoyados.size ? false : null; // un dedo que ya estaba puesto no cuenta
@@ -163,7 +167,7 @@
 
   const esTexto = (x) => typeof x === "string" && x !== "";
   const esTipo = (x) => Object.keys(ACCIONES).includes(x);
-  const ES_PERSONA = (d) => esTexto(d.ficha) && esTexto(d.nombre) && (d.puesto === null || esTexto(d.puesto))
+  const ES_PERSONA = (d) => esTexto(d.ficha) && esTexto(d.nombre) && esTexto(d.empresa) && (d.puesto === null || esTexto(d.puesto))
     && (d.siguiente === null || esTipo(d.siguiente))
     && (d.reciente === null || (Boolean(d.reciente) && esTipo(d.reciente.tipo) && esTexto(d.reciente.hora)));
   const ES_CHECADA = (d) => esTipo(d.tipo) && /^\d{1,2}:\d\d [ap]\.m\.$/.test(d.hora);
@@ -301,7 +305,7 @@
     cuerpo.append(el("button", { class: "secundario", type: "button", onclick: inicio }, "No soy yo"));
     pintar([cuerpo, el("button", {
       class: "accion " + persona.siguiente, type: "button", onclick: () => checar(solicitud),
-    }, ACCIONES[persona.siguiente].boton)], true);
+    }, ACCIONES[persona.siguiente].boton)], true, persona.empresa);
     regresar(cuerpo, 30, "Se cierra");
   }
 
@@ -310,13 +314,13 @@
     if (!navigator.onLine && !solicitud.fallos) {
       // Nada se envió. Se vuelve al botón, con el nombre y "No soy yo" a la
       // vista, para que otra persona no registre a esta.
-      sinRed([solicitud.nombre], () => boton(solicitud.persona, solicitud.id_solicitud));
+      sinRed([solicitud.nombre], () => boton(solicitud.persona, solicitud.id_solicitud), solicitud.persona.empresa);
       return;
     }
     const mio = pintar([
       el("div", { class: "cuerpo" }, el("h1", { "data-foco": "" }, solicitud.nombre), el("p", { class: "oculto" }, "Registrando…")),
       el("button", { class: "accion " + solicitud.tipo, type: "button", disabled: true }, "Registrando…"),
-    ], true);
+    ], true, solicitud.persona.empresa);
     if (solicitud.ubicacion === undefined) solicitud.ubicacion = await ubicacion();
     if (mio !== turno) return;
     pendiente = solicitud;
@@ -333,26 +337,26 @@
     if (mio !== turno) return;
     pendiente = null;
     if (r.error) mostrarError(r, solicitud);
-    else confirmar(r, solicitud.nombre);
+    else confirmar(r, solicitud.persona);
   }
 
-  function confirmar(r, nombre) {
+  function confirmar(r, persona) {
     const [reloj, franja] = r.hora.split(" ");
     const caja = el("div", { class: "hecho " + r.tipo },
       el("h1", { "data-foco": "" }, ACCIONES[r.tipo].hecho),
       el("div", { class: "hora" }, reloj + " ", el("small", {}, franja)),
-      el("p", {}, nombre));
-    pintar([caja]);
+      el("p", {}, persona.nombre));
+    pintar([caja], false, persona.empresa);
     regresar(caja, 5, "Regresa al inicio");
     try { avisarCorrecto(); } catch { /* sin sonido */ }
   }
 
   function mensaje(titulo, lineas, etiqueta, accion, opciones) {
-    const o = { aviso: false, regresa: true, salida: null, ...opciones };
+    const o = { aviso: false, regresa: true, salida: null, empresa: null, ...opciones };
     const cuerpo = el("div", { class: "cuerpo" + (o.aviso ? " alerta" : "") },
       el("h1", { "data-foco": "" }, titulo), ...lineas.map((l) => el("p", {}, l)),
       o.salida ? el("button", { class: "secundario", type: "button", onclick: o.salida }, "Salir sin confirmar") : null);
-    pintar([cuerpo, el("button", { class: "accion nombre", type: "button", onclick: accion }, etiqueta)], true);
+    pintar([cuerpo, el("button", { class: "accion nombre", type: "button", onclick: accion }, etiqueta)], true, o.empresa);
     if (o.regresa) regresar(cuerpo, 30, "Se cierra");
   }
 
@@ -361,25 +365,25 @@
 
   function yaRegistrada(r) {
     mensaje("Ya registraste " + ACCIONES[r.reciente.tipo].ya + " a las " + r.reciente.hora,
-      [r.nombre, "No necesitas hacer nada más por ahora."], "Entendido", inicio);
+      [r.nombre, "No necesitas hacer nada más por ahora."], "Entendido", inicio, { empresa: r.empresa });
   }
   function terminada(r) {
-    mensaje("Tu jornada de hoy ya terminó", [r.nombre, "Si crees que hay un error, avisa al administrador."], "Entendido", inicio);
+    mensaje("Tu jornada de hoy ya terminó", [r.nombre, "Si crees que hay un error, avisa al administrador."], "Entendido", inicio, { empresa: r.empresa });
   }
-  function sinRed(lineas, reintentar) {
-    mensaje("Sin conexión: no se registró", [...lineas, "Acércate a donde haya señal y oprime el botón."], "Intentar otra vez", reintentar, AVISO);
+  function sinRed(lineas, reintentar, empresa) {
+    mensaje("Sin conexión: no se registró", [...lineas, "Acércate a donde haya señal y oprime el botón."], "Intentar otra vez", reintentar, { ...AVISO, empresa });
   }
   function sinRespuesta(solicitud) {
     // El celular es de todos: no se queda bloqueado para siempre por una persona.
     const salida = solicitud.fallos > INTENTOS_ANTES_DE_SALIR ? () => sinConfirmar(solicitud) : null;
     mensaje("No pudimos confirmar tu registro",
       [solicitud.nombre, "Se cortó la señal. Oprime el botón para comprobarlo; no se registrará dos veces."],
-      "Comprobar", () => checar(solicitud), { ...FIJO, salida });
+      "Comprobar", () => checar(solicitud), { ...FIJO, salida, empresa: solicitud.persona.empresa });
   }
   function sinConfirmar(solicitud) {
     pendiente = null;
     mensaje("Tu registro quedó sin confirmar", [solicitud.nombre, "Puede que sí se haya registrado. Avisa al administrador."],
-      "Entendido", inicio, AVISO);
+      "Entendido", inicio, { ...AVISO, empresa: solicitud.persona.empresa });
   }
 
   function mostrarError(r, solicitud) {

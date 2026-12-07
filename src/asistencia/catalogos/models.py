@@ -32,6 +32,12 @@ class Empresa(models.Model):
 
     class Meta:
         ordering = ["nombre"]
+        constraints = [
+            # El nombre va en el título del celular; vacío, el celular no aceptaría la respuesta.
+            models.CheckConstraint(
+                condition=models.Q(nombre__regex=r"\S"), name="empresa_nombre_no_vacio"
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.nombre

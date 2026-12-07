@@ -1,6 +1,6 @@
 # Registro de asistencia para personal de A&B Servicios de Seguridad Privada y Limpieza
 
-Documento vivo de especificación. Estado: **borrador v0.12 (2026-12-04)**. Historial de cambios: `memoria/Decisiones.md`.
+Documento vivo de especificación. Estado: **borrador v0.13 (2026-12-07)**. Historial de cambios: `memoria/Decisiones.md`.
 Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 
 > **Importante:** el proyecto está en cambio constante. **Nada es oficial hasta que lo apruebe el jefe de la empresa.** "Decidido" significa acordado para avanzar, no aprobado. El diseño debe permitir cambiar reglas sin rehacer el sistema.
@@ -32,6 +32,7 @@ Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 - [Decidido] Entre "Continuar" y el botón hay 2 min (configurable); después se vuelve a escribir el nombre.
 - [Decidido] **Sin conexión no se registra** (D-030): mensaje grande "Sin conexión, no se registró, intenta otra vez". Si la señal se corta después de enviar, dice "No pudimos confirmar tu registro" y permite comprobarlo sin duplicar (D-048). Tras dos comprobaciones fallidas ofrece "Salir sin confirmar" (D-054).
 - [Decidido] Apariencia (D-049): negro y rojo, título "Registro de asistencia y salida - Servicios de Seguridad Privada y Limpieza", hora con a.m. y p.m.
+- [Decidido, parte 6a del panel] Título según la empresa (D-078, D-080): mientras la pantalla muestra a una persona identificada (botón, confirmación, "Ya registraste", "Jornada terminada", sin conexión o sin confirmar), el subtítulo es "<empresa de la persona> - Servicios de Seguridad Privada y Limpieza", con el nombre de la empresa del catálogo. Antes de escribir el nombre y en los avisos que no muestran a la persona, el título es neutro.
 - [Decidido] La búsqueda con sugerencias (filtro mientras escribes) es **solo para el panel administrativo**.
 - [Decidido] La app se instala como ícono en Android (PWA), con el nombre "Asistencia A&B" y un ícono provisional, y abre directo (D-055). Si se abre sin señal muestra una página "Sin conexión", y si el servidor falla, "El sistema no está disponible"; el celular no guarda nombres ni checadas.
 - La hora de cada registro la pone **el servidor**, nunca el celular.

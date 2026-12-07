@@ -108,6 +108,7 @@ def identificar(request: HttpRequest) -> JsonResponse:
         {
             "ficha": e.ficha,
             "nombre": e.nombre,
+            "empresa": e.empresa,
             "puesto": e.puesto,
             "siguiente": e.siguiente.value if e.siguiente else None,
             "reciente": reciente,

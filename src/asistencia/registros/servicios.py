@@ -112,6 +112,8 @@ class UltimaChecada:
 class EmpleadoIdentificado:
     ficha: str = field(repr=False)
     nombre: str = field(repr=False)
+    # El título del celular es el de la empresa de la persona (D-078, D-080).
+    empresa: str
     # Con homónimos, para que la persona vea si la confundieron (D-045).
     puesto: str | None = field(repr=False)
     # ``None``: la jornada de hoy ya terminó, o acaba de checar (``reciente``).
@@ -287,7 +289,9 @@ def identificar(
     hoy = fecha_local(ahora, _zona(dispositivo))
     encontrados = {
         e.pk: e
-        for e in Empleado.objects.select_related("puesto__servicio__ciudad__zona").filter(
+        for e in Empleado.objects.select_related(
+            "empresa", "puesto__servicio__ciudad__zona"
+        ).filter(
             Q(fecha_baja__isnull=True) | Q(fecha_baja__gte=hoy),
             nombre_normalizado=normalizado,
             fecha_alta__lte=hoy,
@@ -308,6 +312,7 @@ def identificar(
     return EmpleadoIdentificado(
         ficha=_crear_ficha(dispositivo, empleado.pk),
         nombre=empleado.nombre_completo,
+        empresa=empleado.empresa.nombre,
         puesto=_nombre_puesto(empleado.puesto) if len(candidatos) > 1 else None,
         siguiente=None if reciente else siguiente,
         reciente=reciente,
