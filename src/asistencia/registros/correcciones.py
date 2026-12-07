@@ -19,7 +19,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from asistencia.auditoria.models import Bitacora
-from asistencia.comun.texto import tiene_palabra
+from asistencia.comun.texto import limpiar, tiene_palabra
 from asistencia.dominio.correcciones import validar_ajuste, validar_anulacion
 from asistencia.dominio.jornada import SECUENCIA, TipoChecada
 from asistencia.dominio.tiempo import fecha_local
@@ -137,7 +137,7 @@ def version_del_dia(del_dia: list[ChecadaDelDia]) -> str:
 
 
 def revisar_motivo(texto: str) -> str:
-    motivo = " ".join(texto.split())
+    motivo = limpiar(texto)
     # Al menos una palabra de 3 letras seguidas (los números solos no explican nada):
     # cumple la restricción de la base (``correccion_motivo_obligatorio``) y no
     # admite caracteres invisibles.

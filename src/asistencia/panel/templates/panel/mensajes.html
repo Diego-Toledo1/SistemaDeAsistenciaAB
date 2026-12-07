@@ -1,0 +1,36 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Mensajes{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Mensajes</h1><p>Dudas que el personal envía desde el celular del puesto, después de registrar su entrada. Se aclaran llamando desde el número de la empresa. {{ pendientes }} sin atender y {{ atendidos }} atendido{{ atendidos|pluralize }}.</p></div></div>
+{% if aviso %}<p class="aviso" role="status">{{ aviso }}</p>{% endif %}
+<form class="caja filtros" method="get" role="search" autocomplete="off">
+  <div class="campo"><label for="f-nombre">Nombre</label><input id="f-nombre" name="nombre" type="search" maxlength="200" value="{{ filtros.nombre }}"></div>
+  <div class="campo"><label for="f-estado">Estado</label><select id="f-estado" name="estado"><option value="">Todos</option>{% for v, t in estados %}<option value="{{ v }}"{% if v == estado %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="campo"><label for="f-desde">Desde</label><input id="f-desde" name="desde" type="date" min="2020-01-01" max="{{ maximo|date:'Y-m-d' }}" value="{{ desde|date:'Y-m-d' }}"></div>
+  <div class="campo"><label for="f-hasta">Hasta</label><input id="f-hasta" name="hasta" type="date" min="2020-01-01" max="{{ maximo|date:'Y-m-d' }}" value="{{ hasta|date:'Y-m-d' }}"></div>
+  <div class="campo"><label for="f-tipo">Tipo</label><select id="f-tipo" name="tipo"><option value="">Todos</option>{% for v, t in opciones.tipos %}<option value="{{ v }}"{% if v == filtros.tipo %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  {% include "panel/_lugar.html" %}
+  <div class="acciones-filtro"><button class="boton" type="submit">Filtrar</button>{% if filtrado %}<a class="boton claro" href="{% url 'panel:mensajes' %}">Quitar filtros</a>{% endif %}</div>
+</form>
+<section class="caja" aria-labelledby="t-lista">
+  <h2 id="t-lista" class="vo">Lista de mensajes</h2>
+  {% if renglones %}
+  {% for r in renglones %}{% with m=r.mensaje e=r.mensaje.empleado %}
+  <article class="mensaje">
+    <div>
+      <h3><a href="{% url 'panel:empleado' e.pk %}">{{ e.nombre_completo }}</a></h3>
+      <p>{{ m.texto }}</p>
+      <span class="suave chico linea">{{ r.cuando }} · desde {{ m.puesto.servicio.nombre }}, {{ m.puesto.nombre }}</span>
+      <span class="suave chico linea">Teléfono personal: {% if e.telefono %}<a href="tel:{{ e.telefono }}" class="num">{{ e.telefono }}</a>{% else %}sin registrar{% endif %} · {{ e.empresa.nombre }}</span>
+      {% if r.atencion %}<p class="estado-msj">Atendido: {{ r.atencion.comentario }}<span class="sub">{{ r.atencion.autor.get_username }}, {{ r.atencion.creada_en|date:'d/m/Y' }}</span></p>{% else %}<p class="estado-msj"><strong>Sin atender</strong></p>{% endif %}
+    </div>
+    <div>{% if not r.atencion %}<a class="boton claro mini" href="{% url 'panel:atender_mensaje' %}?mensaje={{ m.pk }}&amp;volver={{ volver|urlencode }}" aria-label="Marcar atendido el mensaje de {{ e.nombre_completo }}, {{ r.cuando }}">Marcar atendido</a>{% endif %}</div>
+  </article>
+  {% endwith %}{% endfor %}
+  {% include "panel/_paginacion.html" %}
+  {% else %}
+  <div class="vacio"><h2>No hay mensajes con estos filtros</h2><p class="suave">{% if filtrado %}Cambia el periodo o quita los filtros para ver más.{% else %}Cuando alguien envíe una duda desde el celular, aparecerá aquí.{% endif %}</p>{% if filtrado %}<a class="boton claro" href="{% url 'panel:mensajes' %}">Quitar filtros</a>{% endif %}</div>
+  {% endif %}
+</section>
+{% include "panel/_nota_zona.html" with extra="Cada mensaje lleva la hora del puesto desde donde se envió." %}
+{% endblock %}

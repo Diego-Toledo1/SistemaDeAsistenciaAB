@@ -258,3 +258,28 @@ class MensajeDuda(SoloInsercion):
 
     def __str__(self) -> str:
         return f"Duda de {self.empleado_id} del {self.fecha_local}"
+
+
+class AtencionMensaje(SoloInsercion):
+    """Un administrador atendió una duda: llamó a la persona (D-073, D-101).
+
+    Una por mensaje, con comentario obligatorio de qué se resolvió. No se
+    deshace. Va a la bitácora sin el comentario ni el texto de la duda.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    mensaje = models.OneToOneField(MensajeDuda, on_delete=models.PROTECT, related_name="atencion")
+    comentario = models.CharField(max_length=COMENTARIO_MAXIMO)
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    creada_en = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(comentario__regex=r"\S{3,}"),
+                name="atencion_comentario_obligatorio",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Mensaje {self.mensaje_id} atendido por {self.autor_id}"

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -10,6 +11,7 @@ from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from django.core.paginator import Page, Paginator
+from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -39,7 +41,7 @@ from asistencia.panel.menu import MENU
 from asistencia.personal.models import Empleado
 from asistencia.personal.servicios import vigentes as vacaciones_vigentes
 from asistencia.registros.calculo import DiaEmpleado
-from asistencia.registros.models import AccionCorreccion, Checada, Correccion
+from asistencia.registros.models import AccionCorreccion, Checada, Correccion, MensajeDuda
 
 POR_PAGINA = 25
 # Días hacia atrás que lee el Inicio para sus gráficas (14 laborales).
@@ -62,8 +64,17 @@ def _pagina(request: HttpRequest, plantilla: str, seccion: str, **contexto: Any)
             "ahora": ahora,
             "ahora_texto": f"{p.fecha_larga(ahora.date())}, {p.hora_12(ahora)}",
             **contexto,
+            # En el menú de cada página (D-101); el Inicio ya la trae.
+            "mensajes_sin_atender": contexto["mensajes_sin_atender"]
+            if "mensajes_sin_atender" in contexto
+            else mensajes_sin_atender(),
         },
     )
+
+
+def mensajes_sin_atender() -> int:
+    """La misma cuenta que la lista de Mensajes sin filtros."""
+    return MensajeDuda.objects.filter(atencion__isnull=True).count()
 
 
 def _url(ruta: str, /, **params: Any) -> str:
@@ -71,7 +82,7 @@ def _url(ruta: str, /, **params: Any) -> str:
     return reverse(ruta) + (f"?{urlencode(limpios)}" if limpios else "")
 
 
-def _paginar(request: HttpRequest, lista: list[Any]) -> tuple[Page[Any], str]:
+def _paginar(request: HttpRequest, lista: Sequence[Any] | QuerySet[Any]) -> tuple[Page[Any], str]:
     """Página pedida (si no es válida, la más cercana) y la query sin ``p``."""
     pagina = Paginator(lista, POR_PAGINA).get_page(request.GET.get("p"))
     resto = urlencode([(k, v) for k, v in request.GET.items() if k != "p"])
@@ -241,7 +252,14 @@ def inicio(request: HttpRequest) -> HttpResponse:
         else:
             zonas.setdefault(z.pk, [])
     sin_calcular = conteo[p.ERROR]
+    sin_atender = mensajes_sin_atender()
     atencion = [
+        (
+            sin_atender,
+            "Mensajes sin atender",
+            "Dudas enviadas desde el celular del puesto",
+            _url("panel:mensajes", estado="sin_atender"),
+        ),
         (
             conteo[EstadoMomento.SIN_ENTRADA],
             "Sin entrada",
@@ -284,6 +302,7 @@ def inicio(request: HttpRequest) -> HttpResponse:
         por_revisar_href=_url("panel:incidencias", revision="pendiente"),
         dias_por_revisar=DIAS_POR_OMISION,
         atencion=atencion,
+        mensajes_sin_atender=sin_atender,
         laborales=len(laborales),
         faltas=p.columnas(
             [

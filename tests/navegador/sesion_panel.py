@@ -26,7 +26,7 @@ from asistencia.dispositivos.models import Dispositivo  # noqa: E402
 from asistencia.dominio.tiempo import fecha_local  # noqa: E402
 from asistencia.personal.models import AsignacionHorario, Empleado, Horario  # noqa: E402
 from asistencia.personal.servicios import registrar_vacaciones  # noqa: E402
-from asistencia.registros.models import Checada  # noqa: E402
+from asistencia.registros.models import Checada, MensajeDuda  # noqa: E402
 
 if not str(settings.DATABASES["default"]["NAME"]).endswith("_navegador"):
     raise SystemExit("Solo en la base temporal de navegador.")
@@ -119,6 +119,27 @@ for i, nombre in enumerate(nombres):
                 fecha_local=dia,
                 id_solicitud=uuid.uuid4(),
             )
+
+# Dudas desde el celular (parte 6c): una larga, para el diseño, y una corta.
+for nombre, texto in (
+    (
+        nombres[2],
+        "No llegó mi relevo y ya pasó mi hora de salida, el supervisor no contesta"
+        " y no sé si me puedo ir o si tengo que esperar a que llegue alguien más",
+    ),
+    (nombres[0], "Se me olvidó el gafete"),
+):
+    e = Empleado.objects.get(nombre_completo=nombre)
+    MensajeDuda.objects.create(
+        empleado=e,
+        dispositivo=celulares[e.puesto_id],
+        puesto=e.puesto,
+        zona_horaria=e.puesto.zona_horaria,
+        enviado_en=ahora,
+        fecha_local=fecha_local(ahora, ZoneInfo(e.puesto.zona_horaria)),
+        texto=texto,
+        id_solicitud=uuid.uuid4(),
+    )
 
 sesion = SessionStore()
 sesion[SESSION_KEY] = str(usuario.pk)

@@ -16,7 +16,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 
 from asistencia.catalogos.models import Puesto
-from asistencia.comun.texto import tiene_palabra
+from asistencia.comun.texto import limpiar, tiene_palabra
 from asistencia.dominio.correcciones import validar_agregado
 from asistencia.dominio.jornada import TipoChecada
 from asistencia.personal.models import Empleado
@@ -57,7 +57,7 @@ class PreviaManual:
 
 
 def revisar_ubicacion(texto: str) -> str:
-    ubicacion = " ".join(texto.split())
+    ubicacion = limpiar(texto)
     if not tiene_palabra(ubicacion):
         raise CorreccionInvalida("Escribe la ubicación con al menos una palabra.")
     if len(ubicacion) > UBICACION_MAXIMA:

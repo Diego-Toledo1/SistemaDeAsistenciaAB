@@ -14,6 +14,7 @@ const PAGINAS = [
   ["corregir", `empleados/${EMPLEADO}/corregir/?fecha=${FECHA}`, "Corregir checada"],
   ["manual", `manual/?empleado=${EMPLEADO}`, "Registro manual"],
   ["incidencias", "incidencias/", "Incidencias"],
+  ["mensajes", "mensajes/", "Mensajes"],
 ];
 // Un día sin checadas de Amparo (las sembradas son de los últimos 14 días).
 const SIN_CHECADAS = new Date(Date.parse(FECHA + "T12:00:00Z") - 20 * 86400000).toISOString().slice(0, 10);
@@ -167,6 +168,41 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     ok("queda una pendiente menos", (await pendientes()) === antes - 1);
     const desborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok("incidencias sin desborde 375", desborde <= 0);
+    await p.close();
+  }
+
+  // Parte 6c: Mensajes, cuenta en el menú y en el Inicio, y "Marcar atendido".
+  {
+    const p = await nueva({ viewport: { width: 375, height: 740 } });
+    await p.goto(BASE);
+    const cuenta = async () => Number((await p.locator(".lado a[href='/panel/mensajes/'] .cuenta").textContent()).match(/\d+/)[0]);
+    const antes = await cuenta();
+    ok("cuenta en el menú " + antes, antes >= 2);
+    const enlace = p.locator("a[href='/panel/mensajes/?estado=sin_atender']");
+    ok("inicio enlaza a mensajes", (await enlace.count()) === 1 && (await enlace.innerText()).includes(String(antes)));
+    await Promise.all([p.waitForNavigation(), enlace.click()]);
+    ok("lista sin atender", (await p.locator("article.mensaje").count()) === antes);
+    ok("teléfono para llamar", (await p.locator("article.mensaje a[href^='tel:']").count()) >= 1);
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-mensajes-sin-atender-375-light.png`, fullPage: true });
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Marcar atendido') >> nth=0")]);
+    ok("pantalla de atender", (await p.locator("h1").innerText()) === "Marcar mensaje atendido");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Marcar atendido')")]);
+    ok("comentario vacío marca error", (await p.locator(".aviso[role='alert']").innerText()).includes("qué se resolvió"));
+    ok("error ligado al campo", (await p.getAttribute("#id_comentario", "aria-invalid")) === "true");
+    await p.fill("#id_comentario", "Se le llamó en la prueba de navegador");
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-atender-mensaje-375-light.png`, fullPage: true });
+    // Doble clic: una sola atención.
+    await Promise.all([p.waitForNavigation(), p.locator("button:has-text('Marcar atendido')").dblclick()]);
+    await p.waitForLoadState();
+    ok("mensaje atendido", (await p.locator(".avisos").innerText()).includes("atendido"));
+    ok("vuelve a la lista filtrada", p.url().includes("estado=sin_atender"));
+    ok("queda uno menos", (await cuenta()) === antes - 1 && (await p.locator("article.mensaje").count()) === antes - 1);
+    await p.goto(BASE + "mensajes/?estado=atendido");
+    ok("aparece atendido", (await p.locator("article.mensaje").count()) === 1 && (await p.locator("article.mensaje").innerText()).includes("Se le llamó en la prueba"));
+    const desborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    ok("mensajes sin desborde 375", desborde <= 0);
     await p.close();
   }
 

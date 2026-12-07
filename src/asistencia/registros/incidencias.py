@@ -14,7 +14,7 @@ from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
 
 from asistencia.auditoria.models import Bitacora
-from asistencia.comun.texto import tiene_palabra
+from asistencia.comun.texto import limpiar, tiene_palabra
 from asistencia.dominio.evaluacion import Incidencia
 from asistencia.registros.calculo import evaluar_periodo
 from asistencia.registros.correcciones import empleado_con_candado
@@ -39,7 +39,7 @@ class IncidenciaYaRevisada(RevisionInvalida):
 
 
 def revisar_comentario(texto: str) -> str:
-    comentario = " ".join(texto.split())
+    comentario = limpiar(texto)
     # Como el motivo de una corrección: al menos una palabra con letras.
     if not tiene_palabra(comentario):
         raise RevisionInvalida("Escribe un comentario con al menos una palabra.")

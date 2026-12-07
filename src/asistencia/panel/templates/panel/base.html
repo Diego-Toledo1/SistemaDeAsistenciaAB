@@ -19,7 +19,7 @@
       {% for s in menu %}
       <li{% if s.nuevo_grupo %} class="corte"{% endif %}>
         {% if s.ruta %}
-        <a href="{% url s.ruta %}"{% if s.clave == seccion %} aria-current="page"{% endif %}>{{ s.texto }}</a>
+        <a href="{% url s.ruta %}"{% if s.clave == seccion %} aria-current="page"{% endif %}>{{ s.texto }}{% if s.clave == "mensajes" and mensajes_sin_atender %} <span class="cuenta">{{ mensajes_sin_atender }}<span class="vo"> sin atender</span></span>{% endif %}</a>
         {% else %}
         <span class="pronto" aria-disabled="true">{{ s.texto }}<small>Próximamente</small></span>
         {% endif %}

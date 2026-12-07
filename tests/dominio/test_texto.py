@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from asistencia.comun.texto import tiene_palabra
+from asistencia.comun.texto import limpiar, tiene_palabra
 
 
 @pytest.mark.parametrize(
@@ -36,3 +36,38 @@ def test_con_palabra(texto: str) -> None:
 )
 def test_sin_palabra(texto: str) -> None:
     assert not tiene_palabra(texto)
+
+
+@pytest.mark.parametrize(
+    ("texto", "limpio"),
+    [
+        ("  Se le   llamó  ", "Se le llamó"),
+        ("llegó\nmi\trelevo", "llegó mi relevo"),  # los saltos separan palabras
+        ("Se le\x00 llamó", "Se le llamó"),  # PostgreSQL no guarda el carácter nulo
+        ("abc‮def", "abcdef"),  # control bidireccional
+        ("abc​﻿", "abc"),  # formato invisible
+        ("abc", "abc"),  # uso privado
+        ("café ñandú", "café ñandú"),
+        ("é", "é"),  # marca combinante: se queda
+    ],
+)
+def test_limpiar(texto: str, limpio: str) -> None:
+    assert limpiar(texto) == limpio
+
+
+@pytest.mark.parametrize(
+    "revisar",
+    [
+        "asistencia.registros.correcciones:revisar_motivo",
+        "asistencia.registros.manual:revisar_ubicacion",
+        "asistencia.registros.incidencias:revisar_comentario",
+        "asistencia.registros.mensajes:revisar_comentario",
+    ],
+)
+def test_todas_las_pantallas_quitan_invisibles(revisar: str) -> None:
+    # Antes, un carácter nulo en el motivo o comentario daba error 500 al guardar.
+    import importlib
+
+    modulo, funcion = revisar.split(":")
+    limpia = getattr(importlib.import_module(modulo), funcion)
+    assert limpia("Caseta\x00 norte‮ del acceso") == "Caseta norte del acceso"

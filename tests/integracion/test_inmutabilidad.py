@@ -26,6 +26,7 @@ TABLAS = [
     "personal_cancelacionvacaciones",
     "registros_revisionincidencia",
     "registros_mensajeduda",
+    "registros_atencionmensaje",
 ]
 
 

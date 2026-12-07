@@ -85,7 +85,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Celular de 320 px con homónimo (puesto a la vista), empresa de nombre largo y botón de duda: el botón principal queda a la vista solo en parte (hay que desplazar). Revisar con el usuario si molesta.
 - [ ] mypy: 26 errores previos en pruebas de la parte 5 (tipos del cliente de pruebas y `CorreccionInvalida` sin exportar); antes no se vieron por la caché compartida. Corregir en un commit aparte (pedir autorización).
 - [x] (2026-12-07, D-101) Parte 6: plan aprobado; 3 dudas por día, 10 min, comentario al marcar atendido, sin duda después de la salida. → [[P-018 Propuesta de paneles RH y supervisor]]
-- [ ] Aplicar `registros.0004` a `0006`, `catalogos.0003` y `configuracion.0004` en la base de desarrollo antes de la siguiente demostración en vivo. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] Aplicar `registros.0004` a `0007`, `catalogos.0003` y `configuracion.0004` en la base de desarrollo antes de la siguiente demostración en vivo. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-11-30) Parte 4 de P-015 terminada, revisada y subida a GitHub. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.
 - [ ] Aviso de privacidad antes de pedir la ubicación a personal real. → [[P-012 Ubicación en el reporte]]

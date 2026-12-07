@@ -385,3 +385,26 @@ def test_misma_solicitud_de_duda_para_dos_personas_a_la_vez(
     assert sum(isinstance(r, dudas.DudaEnviada) for r in resultados) == 1, resultados
     assert sum(isinstance(r, checadas.SolicitudInvalida) for r in resultados) == 1, resultados
     assert MensajeDuda.objects.count() == 1
+
+
+def test_atender_el_mismo_mensaje_a_la_vez_guarda_uno(
+    puesto_real: Puesto, usuario: User, empleado_real: Empleado
+) -> None:
+    from asistencia.registros import dudas, mensajes
+    from asistencia.registros.models import AtencionMensaje
+
+    celular = _celular(puesto_real, usuario)
+    enviada = dudas.enviar_duda(
+        celular, _con_permiso_de_duda(celular), "Duda para atender", uuid.uuid4()
+    )
+    tareas = [
+        partial(mensajes.marcar_atendido, enviada.mensaje.pk, f"Atendido por el hilo {n}", usuario)
+        for n in range(HILOS)
+    ]
+    crear = AtencionMensaje.objects.create
+    with patch.object(AtencionMensaje.objects, "create", _lento(crear)):
+        resultados = _a_la_vez(tareas)
+    assert AtencionMensaje.objects.count() == 1, resultados
+    rechazos = [r for r in resultados if isinstance(r, mensajes.MensajeYaAtendido)]
+    assert len(rechazos) == HILOS - 1, resultados
+    assert Bitacora.objects.filter(accion="MENSAJE_ATENDIDO").count() == 1

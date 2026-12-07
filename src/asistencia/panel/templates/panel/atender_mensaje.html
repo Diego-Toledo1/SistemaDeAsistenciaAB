@@ -1,0 +1,31 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Marcar mensaje atendido{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Marcar mensaje atendido</h1><p>Primero llama a la persona desde el número de la empresa. Marcarlo no cambia ningún registro y no se deshace. Queda con tu nombre y tu comentario.</p></div><a class="boton claro" href="{{ a_la_lista }}">Volver sin guardar</a></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% endif %}
+<section class="caja" aria-labelledby="t-msj">
+  <h2 id="t-msj">Mensaje de {{ m.empleado.nombre_completo }}</h2>
+  <dl class="datos">
+    <div><dt>Duda</dt><dd class="texto-largo">{{ m.texto }}</dd></div>
+    <div><dt>Persona</dt><dd><a href="{% url 'panel:empleado' m.empleado.pk %}">{{ m.empleado.nombre_completo }}</a><span class="sub">{{ m.empleado.get_tipo_display }}, {{ m.empleado.empresa.nombre }}</span></dd></div>
+    <div><dt>Teléfono personal</dt><dd>{% if m.empleado.telefono %}<a href="tel:{{ m.empleado.telefono }}" class="num">{{ m.empleado.telefono }}</a>{% else %}Sin registrar{% endif %}</dd></div>
+    <div><dt>Enviado</dt><dd>{{ cuando }}<span class="sub">Desde {{ m.puesto.servicio.nombre }}, {{ m.puesto.nombre }}</span></dd></div>
+  </dl>
+</section>
+{% if hecha %}
+<section class="caja"><p>Ya está atendido: {{ hecha.comentario }}<span class="sub">{{ hecha.autor.get_username }}, {{ hecha.creada_en|date:'d/m/Y' }}</span></p></section>
+{% else %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  <input type="hidden" name="mensaje" value="{{ m.pk }}">
+  <input type="hidden" name="volver" value="{{ volver }}">
+  <div class="campo todo">
+    <label for="id_comentario">Qué se resolvió</label>
+    <textarea id="id_comentario" name="comentario" maxlength="{{ maximo_comentario }}" rows="3" aria-describedby="{% if error %}id_comentario-e {% endif %}id_comentario-pista"{% if error %} aria-invalid="true" autofocus{% endif %}>{{ comentario }}</textarea>
+    {% if error %}<span class="error" id="id_comentario-e">{{ error }}</span>{% endif %}
+    <span class="suave chico" id="id_comentario-pista">Por ejemplo: "Se le llamó; era por su horario del sábado". A lo más {{ maximo_comentario }} caracteres.</span>
+  </div>
+  <div class="acciones todo"><button class="boton" type="submit">Marcar atendido</button></div>
+</form>
+{% endif %}
+{% endblock %}

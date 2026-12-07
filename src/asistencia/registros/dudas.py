@@ -8,7 +8,6 @@ configurado por persona y día. El texto es dato personal: nunca va a los logs.
 from __future__ import annotations
 
 import logging
-import unicodedata
 import uuid
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo
@@ -18,7 +17,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.views.decorators.debug import sensitive_variables
 
-from asistencia.comun.texto import tiene_palabra
+from asistencia.comun.texto import limpiar, tiene_palabra
 from asistencia.dispositivos.models import Dispositivo
 from asistencia.dominio.tiempo import fecha_local
 from asistencia.personal.models import Empleado
@@ -27,9 +26,6 @@ from asistencia.registros.models import DUDA_MAXIMO, MensajeDuda
 
 logger = logging.getLogger(__name__)
 
-# Lo que el texto puede traer y PostgreSQL no guarda o no se ve: controles,
-# formato invisible, mitades de pares sustitutos y caracteres sin asignar.
-_INVISIBLES = {"Cc", "Cf", "Cs", "Co", "Cn"}
 _RESTRICCION_SOLICITUD = "registros_mensajeduda_id_solicitud_key"
 
 
@@ -55,13 +51,7 @@ class DudaEnviada:
 
 @sensitive_variables()
 def revisar_texto(texto: str) -> str:
-    # Los saltos de línea y tabuladores son controles, pero separan palabras.
-    limpio = "".join(
-        " " if c.isspace() else c
-        for c in texto
-        if c.isspace() or unicodedata.category(c) not in _INVISIBLES
-    )
-    limpio = " ".join(limpio.split())
+    limpio = limpiar(texto)
     # Como el motivo de una corrección (D-098): al menos una palabra con letras.
     if not tiene_palabra(limpio) or len(limpio) > DUDA_MAXIMO:
         raise DudaInvalida
