@@ -8,7 +8,6 @@ ubicación en texto, y queda en la bitácora. Nunca cambia una checada existente
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
@@ -17,6 +16,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 
 from asistencia.catalogos.models import Puesto
+from asistencia.comun.texto import tiene_palabra
 from asistencia.dominio.correcciones import validar_agregado
 from asistencia.dominio.jornada import TipoChecada
 from asistencia.personal.models import Empleado
@@ -58,7 +58,7 @@ class PreviaManual:
 
 def revisar_ubicacion(texto: str) -> str:
     ubicacion = " ".join(texto.split())
-    if not re.search(r"[^\W\d_]{3,}", ubicacion):
+    if not tiene_palabra(ubicacion):
         raise CorreccionInvalida("Escribe la ubicación con al menos una palabra.")
     if len(ubicacion) > UBICACION_MAXIMA:
         raise CorreccionInvalida(f"La ubicación debe tener a lo más {UBICACION_MAXIMA} caracteres.")

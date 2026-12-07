@@ -81,9 +81,11 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Prueba de navegador: una corrida de 4 se cortó por una espera de 30 s antes de imprimir resultados (probablemente la del celular, sin cambios en esta parte); las otras 3 pasaron. Vigilar si se repite.
 - [x] (2026-12-04) Panel, parte 5 completa (5a, 5b y 5c) y en GitHub (`f0fe1de`). → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] Panel: programar las partes 6 a 9; cada parte se autoriza.
+- [ ] `tests/integracion/test_concurrencia.py` corrido solo falla (9 a 11 pruebas: la base clonada no tiene columnas de migraciones recientes); en la suite completa pasa. Previo a la parte 6 (comprobado sin los cambios). Investigar.
+- [ ] Celular de 320 px con homónimo (puesto a la vista), empresa de nombre largo y botón de duda: el botón principal queda a la vista solo en parte (hay que desplazar). Revisar con el usuario si molesta.
 - [ ] mypy: 26 errores previos en pruebas de la parte 5 (tipos del cliente de pruebas y `CorreccionInvalida` sin exportar); antes no se vieron por la caché compartida. Corregir en un commit aparte (pedir autorización).
 - [x] (2026-12-07, D-101) Parte 6: plan aprobado; 3 dudas por día, 10 min, comentario al marcar atendido, sin duda después de la salida. → [[P-018 Propuesta de paneles RH y supervisor]]
-- [ ] Aplicar `registros.0004`, `0005` y `catalogos.0003` en la base de desarrollo antes de la siguiente demostración en vivo. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] Aplicar `registros.0004` a `0006`, `catalogos.0003` y `configuracion.0004` en la base de desarrollo antes de la siguiente demostración en vivo. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-11-30) Parte 4 de P-015 terminada, revisada y subida a GitHub. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.
 - [ ] Aviso de privacidad antes de pedir la ubicación a personal real. → [[P-012 Ubicación en el reporte]]
@@ -108,6 +110,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-11-30) P-016 implementada, revisada dos veces y subida a GitHub. → [[P-016 Alta y contraseña de administradores]]
 - [ ] Cifrar en la base la clave de la app del segundo factor (hoy en claro; limitación conocida).
 - [x] (2026-11-30, D-033) Límite de intentos en el inicio de sesión del admin de Django.
+- [ ] (D-103) Al desplegar: `log_min_error_statement` en PostgreSQL para que un INSERT fallido no deje en su log el texto de una duda ni la ubicación de una checada. → [[P-010 Infraestructura y acceso privado]]
 - [ ] Al desplegar: poner `DJANGO_PROXIES_CONFIABLES` y comprobar la IP real (la VPN también puede ocultarla).
 - [ ] Limpieza periódica de `LimiteIntentos` y de apps del segundo factor sin confirmar.
 - [x] (2026-11-30, D-034) Segundo factor para los administradores en el admin de Django (la especificación lo pide). → [[P-015 Fase 2 celular del puesto]]

@@ -218,3 +218,43 @@ class RevisionIncidencia(SoloInsercion):
 
     def __str__(self) -> str:
         return f"{self.incidencia} {self.fecha} revisada por {self.autor_id}"
+
+
+DUDA_MAXIMO = 300
+
+
+class MensajeDuda(SoloInsercion):
+    """Duda que una persona envía desde el celular del puesto (D-063, D-073, D-101).
+
+    No cambia ningún registro. Se aclara llamando desde el número de la
+    empresa; la atención se guarda aparte. El texto es dato personal: no va a
+    los logs ni a la bitácora.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="+")
+    dispositivo = models.ForeignKey(Dispositivo, on_delete=models.PROTECT, related_name="+")
+    # Copia del puesto y su zona al enviar, como en las checadas.
+    puesto = models.ForeignKey(Puesto, on_delete=models.PROTECT, related_name="+")
+    zona_horaria = models.CharField(max_length=40, choices=ZONAS_HORARIAS_MX)
+    enviado_en = models.DateTimeField(default=timezone.now, editable=False)
+    fecha_local = models.DateField(editable=False)
+    texto = models.CharField(max_length=DUDA_MAXIMO)
+    # El mismo envío repetido (señal cortada) no crea otro mensaje.
+    id_solicitud = models.UUIDField(unique=True)
+
+    class Meta:
+        ordering = ["-enviado_en"]
+        indexes = [models.Index(fields=["empleado", "fecha_local"], name="duda_empleado_dia")]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(texto__regex=r"\S{3,}"), name="duda_texto_obligatorio"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(zona_horaria__in=[z for z, _ in ZONAS_HORARIAS_MX]),
+                name="duda_zona_horaria_permitida",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Duda de {self.empleado_id} del {self.fecha_local}"

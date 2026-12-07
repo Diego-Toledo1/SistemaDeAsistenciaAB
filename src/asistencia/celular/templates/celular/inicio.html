@@ -5,7 +5,7 @@
 {% block contenido %}
 <div class="barra"><span>{{ puesto.nombre }}</span><span class="reloj" id="reloj" aria-hidden="true"></span></div>
 <main class="vista" id="vista" data-ahora="{{ ahora|stringformat:'d' }}" data-zona="{{ puesto.zona_horaria }}"
-  data-identificar="{% url 'celular:api:identificar' %}" data-checar="{% url 'celular:api:checar' %}" data-inicio="{% url 'celular:inicio' %}" data-trabajador="{% url 'celular:trabajador' %}">
+  data-identificar="{% url 'celular:api:identificar' %}" data-checar="{% url 'celular:api:checar' %}" data-duda="{% url 'celular:api:duda' %}" data-duda-segundos="{{ duda_segundos|stringformat:'d' }}" data-inicio="{% url 'celular:inicio' %}" data-trabajador="{% url 'celular:trabajador' %}">
   <noscript><div class="cuerpo alerta"><h1>Este celular necesita JavaScript</h1><p>Avisa al administrador.</p></div></noscript>
 </main>
 {% endblock %}

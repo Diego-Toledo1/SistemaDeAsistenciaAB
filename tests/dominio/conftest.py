@@ -23,6 +23,7 @@ def reglas() -> ReglasAsistencia:
         duracion_comida_min=60,
         tolerancia_comida_min=0,
         minutos_entre_checadas=5,
+        dudas_por_dia=3,
     )
 
 

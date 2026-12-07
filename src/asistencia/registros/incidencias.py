@@ -7,7 +7,6 @@ comentario). Revisar no cambia ninguna checada ni el cálculo.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
 from datetime import date, datetime
 
@@ -15,6 +14,7 @@ from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
 
 from asistencia.auditoria.models import Bitacora
+from asistencia.comun.texto import tiene_palabra
 from asistencia.dominio.evaluacion import Incidencia
 from asistencia.registros.calculo import evaluar_periodo
 from asistencia.registros.correcciones import empleado_con_candado
@@ -41,7 +41,7 @@ class IncidenciaYaRevisada(RevisionInvalida):
 def revisar_comentario(texto: str) -> str:
     comentario = " ".join(texto.split())
     # Como el motivo de una corrección: al menos una palabra con letras.
-    if not re.search(r"[^\W\d_]{3,}", comentario):
+    if not tiene_palabra(comentario):
         raise RevisionInvalida("Escribe un comentario con al menos una palabra.")
     if len(comentario) > COMENTARIO_MAXIMO:
         raise RevisionInvalida(f"El comentario debe tener a lo más {COMENTARIO_MAXIMO} caracteres.")

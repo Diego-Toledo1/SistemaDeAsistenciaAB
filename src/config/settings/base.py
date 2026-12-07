@@ -174,6 +174,10 @@ if CELULAR_CODIGO_MINUTOS < 1:
 CELULAR_FICHA_SEGUNDOS = int(env("CELULAR_FICHA_SEGUNDOS", "120"))
 if CELULAR_FICHA_SEGUNDOS < 1:
     raise ImproperlyConfigured("CELULAR_FICHA_SEGUNDOS debe ser 1 o más.")
+# Para escribir una duda en el celular (D-101): 10 minutos.
+CELULAR_DUDA_SEGUNDOS = int(env("CELULAR_DUDA_SEGUNDOS", "600"))
+if not 60 <= CELULAR_DUDA_SEGUNDOS <= 3600:
+    raise ImproperlyConfigured("CELULAR_DUDA_SEGUNDOS debe estar entre 60 y 3600.")
 # 400 días es el máximo que respetan los navegadores; se renueva con el uso.
 CELULAR_COOKIE_DIAS = 400
 

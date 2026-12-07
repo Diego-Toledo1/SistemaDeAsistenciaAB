@@ -19,6 +19,7 @@ LUNES, MARTES, MIERCOLES, JUEVES, VIERNES, SABADO, DOMINGO = range(7)
 MAX_TOLERANCIA_MIN: Final = 120
 MAX_DURACION_COMIDA_MIN: Final = 240
 MAX_ENTRE_CHECADAS_MIN: Final = 60
+MAX_DUDAS_POR_DIA: Final = 20
 
 
 class ReglaComida(StrEnum):
@@ -46,6 +47,8 @@ class ReglasAsistencia:
     tolerancia_comida_min: int
     # Tiempo mínimo entre dos checadas de la misma persona (D-044).
     minutos_entre_checadas: int
+    # Dudas que una persona puede enviar al día desde el celular (D-101); 0: ninguna.
+    dudas_por_dia: int
     festivos: frozenset[date] = field(default_factory=frozenset)
 
     def __post_init__(self) -> None:
@@ -61,6 +64,8 @@ class ReglasAsistencia:
             raise ReglasInvalidas("La tolerancia de comida está fuera de rango.")
         if not 0 <= self.minutos_entre_checadas <= MAX_ENTRE_CHECADAS_MIN:
             raise ReglasInvalidas("El tiempo entre checadas está fuera de rango.")
+        if not 0 <= self.dudas_por_dia <= MAX_DUDAS_POR_DIA:
+            raise ReglasInvalidas("Las dudas por día están fuera de rango.")
 
     def es_dia_laboral(self, fecha: date) -> bool:
         return fecha.weekday() in self.dias_laborales and fecha not in self.festivos

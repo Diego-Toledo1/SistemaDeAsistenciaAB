@@ -23,7 +23,7 @@ from asistencia.celular.acceso import celular_de
 from asistencia.comun.ip import ip_cliente
 from asistencia.dominio.identificacion import LONGITUD_MAXIMA
 from asistencia.dominio.jornada import TipoChecada
-from asistencia.registros import servicios
+from asistencia.registros import dudas, servicios
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +41,12 @@ _ERRORES: dict[type[servicios.ErrorDeChecada], tuple[int, str]] = {
     servicios.SolicitudInvalida: (422, "solicitud_invalida"),
     servicios.JornadaInconsistente: (422, "jornada_inconsistente"),
     servicios.FalloAlGuardar: (500, "fallo"),
+    dudas.DudaNoPermitida: (422, "duda_no_permitida"),
+    dudas.DudaInvalida: (422, "duda_invalida"),
+    dudas.LimiteDeDudas: (422, "limite_dudas"),
 }
+# Lo que se acepta antes de limpiar el texto; el límite real (300) va después.
+_DUDA_CRUDA_MAXIMA = 2000
 
 
 class PeticionInvalida(Exception):
@@ -84,6 +89,8 @@ def _error(error: servicios.ErrorDeChecada) -> JsonResponse:
     datos: dict[str, Any] = {"error": codigo}
     if isinstance(error, servicios.DemasiadosIntentos):
         datos["minutos"] = settings.LIMITES_INTENTOS[servicios.AMBITO_NOMBRE]["bloqueo_min"]
+    if isinstance(error, dudas.LimiteDeDudas):
+        datos["limite"] = error.limite
     return _respuesta(datos, estado)
 
 
@@ -112,6 +119,8 @@ def identificar(request: HttpRequest) -> JsonResponse:
             "puesto": e.puesto,
             "siguiente": e.siguiente.value if e.siguiente else None,
             "reciente": reciente,
+            "duda": e.duda
+            and {"ficha": e.duda.ficha, "limite": e.duda.limite, "restantes": e.duda.restantes},
         }
     )
 
@@ -143,8 +152,28 @@ def checar(request: HttpRequest) -> JsonResponse:
     return _respuesta({"tipo": r.checada.tipo, "hora": hora_12(r.hora_local)})
 
 
+@require_POST
+@sensitive_variables()
+def duda(request: HttpRequest) -> JsonResponse:
+    try:
+        datos = _leer(request)
+        ficha = _texto(datos, "ficha", 300)
+        texto = _texto(datos, "texto", _DUDA_CRUDA_MAXIMA)
+        try:
+            solicitud = uuid.UUID(_texto(datos, "id_solicitud", 36))
+        except ValueError:
+            raise PeticionInvalida from None
+        dudas.enviar_duda(celular_de(request), ficha, texto, solicitud)
+    except PeticionInvalida:
+        return _respuesta(_INVALIDA, 400)
+    except servicios.ErrorDeChecada as error:
+        return _error(error)
+    return _respuesta({"enviada": True})
+
+
 app_name = "api"
 urlpatterns = [
     path("identificar/", identificar, name="identificar"),
     path("checar/", checar, name="checar"),
+    path("duda/", duda, name="duda"),
 ]

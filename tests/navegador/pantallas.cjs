@@ -5,11 +5,201 @@ const BASE = "http://localhost:8001/celular/";
 let bien = 0;
 let ultima = () => "";
 const mal = [];
-const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nombre); };
+let previa = "";
+const ok = (nombre, condicion) => { previa = nombre; if (condicion) bien += 1; else mal.push(nombre); };
 
 const NEUTRO = "Servicios de Seguridad Privada y Limpieza";
-const PERSONA = { nombre: "Persona Ficticia", ficha: "f", empresa: "Empresa ficticia", puesto: null, siguiente: "ENTRADA", reciente: null };
+const PERSONA = { nombre: "Persona Ficticia", ficha: "f", empresa: "Empresa ficticia", puesto: null, siguiente: "ENTRADA", reciente: null, duda: null };
 const pausa = (ms) => new Promise((f) => setTimeout(f, ms));
+const PERMISO = { ficha: "d", limite: 3, restantes: 3 };
+const EN_JORNADA = { ...PERSONA, siguiente: "SALIDA_COMIDA", duda: PERMISO };
+
+// Botón "Tengo una duda" (D-063, D-073, D-101), con respuestas simuladas.
+async function dudas({ p, ok, identificar, pulsar, texto, titulo }) {
+  const abrir = async (persona = EN_JORNADA, campo = true) => {
+    await p.route("**/identificar/", (r) => r.fulfill({ json: persona }));
+    await identificar("x");
+    await pulsar('button:text-is("Tengo una duda")');
+    if (campo) await p.waitForSelector("#campo-duda");
+  };
+  // Sin permiso (sin entrada o ya salió): no hay botón.
+  for (const persona of [{ ...PERSONA, duda: null }, { ...PERSONA, siguiente: null, duda: null }]) {
+    await p.route("**/identificar/", (r) => r.fulfill({ json: persona }));
+    await identificar("x");
+    ok("sin permiso no hay botón " + persona.siguiente, (await p.locator('button:text-is("Tengo una duda")').count()) === 0);
+    await p.unrouteAll();
+  }
+  // Jornada terminada: tampoco (D-101).
+  await p.route("**/identificar/", (r) => r.fulfill({ json: { ...PERSONA, siguiente: null, duda: null } }));
+  await identificar("x");
+  ok("terminada sin botón", (await texto()).includes("Tu jornada de hoy ya terminó") && !(await texto()).includes("Tengo una duda"));
+  await p.unrouteAll();
+  // "Ya registraste" con permiso: sí.
+  await p.route("**/identificar/", (r) => r.fulfill({ json: { ...PERSONA, siguiente: null, reciente: { tipo: "ENTRADA", hora: "7:02 a.m." }, duda: PERMISO } }));
+  await identificar("x");
+  ok("ya registraste con botón", (await p.locator('button:text-is("Tengo una duda")').count()) === 1);
+  await p.unrouteAll();
+
+  // Envío correcto, con doble toque: una sola petición.
+  let cuerpos = [];
+  await p.route("**/duda/", async (r) => { cuerpos.push(r.request().postDataJSON()); await pausa(300); await r.fulfill({ json: { enviada: true } }); });
+  await abrir();
+  ok("la duda tiene su empresa", (await titulo()) === "Empresa ficticia - " + NEUTRO);
+  ok("el campo recibe el foco", await p.evaluate(() => document.activeElement.id === "campo-duda"));
+  ok("se ve la persona", (await texto()).includes("Persona Ficticia"));
+  await pulsar('button:text-is("Enviar duda")');
+  ok("vacía no se envía", (await texto()).includes("Escribe tu duda y oprime Enviar duda.") && cuerpos.length === 0);
+  ok("aviso ligado al campo", (await p.getAttribute("#campo-duda", "aria-describedby")) === "aviso");
+  await p.fill("#campo-duda", "123 456");
+  await pulsar('button:text-is("Enviar duda")');
+  ok("números solos no se envían", (await texto()).includes("con palabras") && cuerpos.length === 0);
+  ok("conserva lo escrito", (await p.inputValue("#campo-duda")) === "123 456");
+  await p.fill("#campo-duda", "No llegó mi relevo");
+  await p.waitForTimeout(850);
+  await p.locator('button:text-is("Enviar duda")').dblclick();
+  await p.waitForSelector("text=Tu duda se envió");
+  ok("doble toque: un envío", cuerpos.length === 1);
+  ok("envía ficha de duda y texto", cuerpos[0].ficha === "d" && cuerpos[0].texto === "No llegó mi relevo" && /^[0-9a-f-]{36}$/.test(cuerpos[0].id_solicitud));
+  ok("confirmación dice que llamarán", (await texto()).includes("Te llamarán del número de la empresa") && (await texto()).includes("Tu registro no cambió"));
+  await pulsar('button:text-is("Entendido")');
+  await p.waitForSelector("#campo");
+  ok("al terminar, título neutro", (await titulo()) === NEUTRO);
+  await p.unrouteAll();
+
+  // "No enviar" regresa al inicio sin enviar.
+  cuerpos = [];
+  await p.route("**/duda/", (r) => { cuerpos.push(1); r.fulfill({ json: { enviada: true } }); });
+  await abrir();
+  await p.fill("#campo-duda", "Me equivoqué");
+  await pulsar('button:text-is("No enviar")');
+  await p.waitForSelector("#campo");
+  ok("no enviar no envía", cuerpos.length === 0 && (await p.inputValue("#campo")) === "");
+  await p.unrouteAll();
+
+  // Ya no le quedan: avisa sin pedir el texto.
+  await abrir({ ...EN_JORNADA, duda: { ...PERMISO, restantes: 0 } }, false);
+  ok("sin restantes avisa", (await texto()).includes("Ya enviaste 3 dudas hoy") && (await texto()).includes("Espera la llamada"));
+  ok("sin restantes no pide texto", (await p.locator("#campo-duda").count()) === 0);
+  await p.unrouteAll();
+
+  // Respuestas de error del servidor.
+  let primera = "";
+  for (const [cuerpo, frase] of [
+    [{ error: "limite_dudas", limite: 1 }, "Ya enviaste 1 duda hoy"],
+    [{ error: "duda_no_permitida" }, "Ya no se puede enviar una duda"],
+    [{ error: "duda_invalida" }, "con palabras"],
+    [{ error: "ficha_invalida" }, "Tu duda no se envió"],
+    [{ error: "empleado_no_activo" }, "no está activo"],
+    [{ error: "fallo" }, "No se pudo enviar tu duda"],
+    [{ error: "solicitud_invalida" }, "No se pudo enviar tu duda"],
+  ]) {
+    await p.route("**/duda/", (r) => { primera = r.request().postDataJSON().id_solicitud; r.fulfill({ status: 422, json: cuerpo }); });
+    await abrir();
+    await p.fill("#campo-duda", "Una duda de prueba");
+    await pulsar('button:text-is("Enviar duda")');
+    await p.waitForFunction(() => !document.querySelector(".accion[disabled]"));
+    ok("error " + cuerpo.error, (await texto()).includes(frase));
+    if (cuerpo.error === "fallo") {
+      ok("falla no se cierra a los 30 segundos", !(await texto()).includes("Se cierra"));
+      const antes = [];
+      await p.unrouteAll();
+      await p.route("**/duda/", (q) => { antes.push(q.request().postDataJSON()); q.fulfill({ json: { enviada: true } }); });
+      await pulsar('button:text-is("Intentar otra vez")');
+      ok("falla: vuelve con el texto", (await p.inputValue("#campo-duda")) === "Una duda de prueba");
+      await pulsar('button:text-is("Enviar duda")');
+      await p.waitForSelector("text=Tu duda se envió");
+      ok("falla: reintenta con otra solicitud", antes.length === 1 && antes[0].id_solicitud !== primera);
+    }
+    if (cuerpo.error === "duda_invalida") ok("inválida conserva el texto", (await p.inputValue("#campo-duda")) === "Una duda de prueba");
+    await p.unrouteAll();
+  }
+
+  // Se corta la señal: se comprueba con la misma solicitud, sin duplicar.
+  const ids = [];
+  let veces = 0;
+  await p.route("**/duda/", async (r) => {
+    ids.push(r.request().postDataJSON().id_solicitud);
+    if (veces++ === 0) await r.abort("connectionreset"); else await r.fulfill({ json: { enviada: true } });
+  });
+  await abrir();
+  await p.fill("#campo-duda", "Duda con mala señal");
+  await pulsar('button:text-is("Enviar duda")');
+  await p.waitForSelector("text=No pudimos confirmar el envío");
+  ok("sin respuesta conserva la empresa", (await titulo()) === "Empresa ficticia - " + NEUTRO);
+  await pulsar('button:text-is("Comprobar")');
+  await p.waitForSelector("text=Tu duda se envió");
+  ok("comprobada con la misma solicitud", ids.length === 2 && ids[0] === ids[1]);
+  await p.unrouteAll();
+  // Sin conexión antes de enviar: no envía y el texto sigue escrito.
+  cuerpos = [];
+  await p.route("**/duda/", (r) => { cuerpos.push(1); r.fulfill({ json: { enviada: true } }); });
+  await abrir();
+  await p.fill("#campo-duda", "Duda sin señal");
+  await p.context().setOffline(true);
+  await pulsar('button:text-is("Enviar duda")');
+  await p.waitForSelector("text=Sin conexión: no se envió");
+  ok("sin red no envía la duda", cuerpos.length === 0);
+  ok("sin red no se cierra a los 30 segundos", !(await texto()).includes("Se cierra"));
+  await p.context().setOffline(false);
+  await pulsar('button:text-is("Intentar otra vez")');
+  ok("al reintentar, el texto sigue", (await p.inputValue("#campo-duda")) === "Duda sin señal");
+  await p.unrouteAll();
+  // Respuesta que no es la esperada: no se afirma que se envió.
+  await p.route("**/duda/", (r) => r.fulfill({ json: { enviada: "sí" } }));
+  await abrir();
+  await p.fill("#campo-duda", "Duda rara");
+  await pulsar('button:text-is("Enviar duda")');
+  await p.waitForSelector("text=No pudimos confirmar el envío");
+  ok("respuesta ilegible no afirma", !(await texto()).includes("Tu duda se envió"));
+  await p.unrouteAll();
+  // Permiso mal formado: no se confía en la respuesta.
+  for (const duda of [{ ficha: "", limite: 3, restantes: 3 }, { ficha: "d", limite: -1, restantes: 3 }, { ficha: "d", limite: 3, restantes: 1.5 }, "d"]) {
+    await p.route("**/identificar/", (r) => r.fulfill({ json: { ...EN_JORNADA, duda } }));
+    await identificar("x");
+    ok("permiso inválido " + JSON.stringify(duda), (await texto()).includes("No se pudo registrar"));
+    await p.unrouteAll();
+  }
+
+  // El plazo: la cuenta regresiva sale al final y al vencer regresa al inicio.
+  await p.route("**/identificar/", (r) => r.fulfill({ json: EN_JORNADA }));
+  await identificar("x");
+  await p.evaluate(() => { document.getElementById("vista").dataset.dudaSegundos = "4"; });
+  await pulsar('button:text-is("Tengo una duda")');
+  await p.fill("#campo-duda", "Algo a medias");
+  await p.waitForFunction(() => /Se cierra en \d segundo/.test((document.querySelector(".cuenta:not(#caracteres)") || {}).textContent));
+  ok("cuenta regresiva al final", true);
+  ok("el lector oye el último minuto", (await p.locator('.oculto[role="status"]').last().textContent()) === "Queda un minuto para enviar tu duda.");
+  await p.waitForSelector("#campo", { timeout: 8000 });
+  ok("al vencer, regresa al inicio sin el texto", (await p.inputValue("#campo")) === "" && (await titulo()) === NEUTRO);
+  await p.unrouteAll();
+  await abrir();
+  ok("con 10 minutos no hay cuenta a la vista", (await p.locator(".cuenta:not(#caracteres)").textContent()) === "");
+  await p.fill("#campo-duda", "duda ".repeat(20));
+  ok("sin contador lejos del límite", (await p.locator("#caracteres").textContent()) === "");
+  await p.fill("#campo-duda", "x".repeat(260));
+  ok("contador cerca del límite", (await p.locator("#caracteres").textContent()) === "Te quedan 40 letras");
+  await p.fill("#campo-duda", "x".repeat(400));
+  ok("no pasa de 300", (await p.inputValue("#campo-duda")).length === 300 && (await p.locator("#caracteres").textContent()) === "Te quedan 0 letras");
+  await p.unrouteAll();
+
+  // Tamaños: el campo, "No enviar" y "Enviar duda" a la vista (también con el teclado abierto).
+  for (const [w, h] of [[320, 568], [360, 330], [412, 400], [206, 410], [640, 360]]) {
+    await p.setViewportSize({ width: w, height: h });
+    await abrir();
+    const m = await p.evaluate(() => {
+      const c = document.querySelector(".celular").getBoundingClientRect();
+      const a = document.querySelector(".accion").getBoundingClientRect();
+      const t = document.querySelector("#campo-duda").getBoundingClientRect();
+      return { ancho: document.documentElement.scrollWidth <= innerWidth, boton: a.top < c.bottom - 20 && a.height >= 44, campo: t.height >= 40 && t.top < a.top };
+    });
+    ok(`duda ${w}x${h} ancho`, m.ancho);
+    ok(`duda ${w}x${h} botón`, m.boton);
+    ok(`duda ${w}x${h} campo`, m.campo);
+    await p.screenshot({ path: `${process.env.CAPTURAS}/duda-${w}x${h}.png` });
+    await p.unrouteAll();
+  }
+  await p.setViewportSize({ width: 412, height: 820 });
+}
 
 async function extras({ p, ok, identificar, pulsar, texto, ctx }) {
   // Doble toque en "Continuar" con distintas demoras: nunca registra sin ver el nombre.
@@ -299,7 +489,7 @@ async function instalable({ navegador, ok, estado }) {
   p.on("request", (r) => { if (!r.url().startsWith("http://localhost:8001/")) errores.push("recurso externo " + r.url()); });
   const texto = async () => (await p.locator("#vista").innerText()).replace(/\s+/g, " ");
   const titulo = () => p.locator("#empresa").textContent();
-  ultima = () => `${bien} correctas antes de detenerse; fallos: ${mal.join(" | ")}`;
+  ultima = () => `${bien} correctas antes de detenerse (la última: ${previa}); fallos: ${mal.join(" | ")}`;
   const foto = (n) => p.screenshot({ path: `${process.env.CAPTURAS}/${n}.png` });
   // Como una persona: deja pasar el momento en que la pantalla ignora toques.
   const pulsar = async (s) => { await p.waitForTimeout(850); await p.click(s); };
@@ -369,6 +559,27 @@ async function instalable({ navegador, ok, estado }) {
   await escribir("rosa martinez luna");
   ok("ya registrada", /Ya registraste tu entrada a las \d/.test(await texto()));
   ok("ya registrada con su empresa", (await titulo()) === "Empresa ficticia - " + NEUTRO);
+  // Duda de verdad, contra el servidor (D-063): ya tiene entrada.
+  await pulsar('button:text-is("Tengo una duda")');
+  await p.waitForSelector("#campo-duda");
+  await p.fill("#campo-duda", "No llegó mi relevo de la tarde");
+  await pulsar('button:text-is("Enviar duda")');
+  await p.waitForSelector("text=Tu duda se envió", { timeout: 12000 });
+  ok("duda enviada al servidor", (await texto()).includes("Rosa Martínez Luna"));
+  await foto("duda-enviada");
+  // Ya no le quedan tras tres (límite inicial de las reglas).
+  for (let i = 0; i < 2; i += 1) {
+    await pulsar('button:text-is("Entendido")');
+    await escribir("rosa martinez luna");
+    await pulsar('button:text-is("Tengo una duda")');
+    await p.fill("#campo-duda", "Otra duda número " + (i + 2));
+    await pulsar('button:text-is("Enviar duda")');
+    await p.waitForSelector("text=Tu duda se envió", { timeout: 12000 });
+  }
+  await pulsar('button:text-is("Entendido")');
+  await escribir("rosa martinez luna");
+  await pulsar('button:text-is("Tengo una duda")');
+  ok("límite real de 3", (await texto()).includes("Ya enviaste 3 dudas hoy"));
   await foto("ya-registrada");
 
   // Respuesta perdida: el servidor registra, el celular no se entera
@@ -432,7 +643,7 @@ async function instalable({ navegador, ok, estado }) {
   await identificar("x");
   ok("espera", (await texto()).includes("Espera hasta 2 minutos"));
   await p.unroute("**/identificar/");
-  await p.route("**/identificar/", (r) => r.fulfill({ status: 200, json: { nombre: "<img src=x onerror=alert(1)>", ficha: "f", empresa: "<i>A&B</i>", puesto: "<b>x</b>", siguiente: "ENTRADA", reciente: null } }));
+  await p.route("**/identificar/", (r) => r.fulfill({ status: 200, json: { nombre: "<img src=x onerror=alert(1)>", ficha: "f", empresa: "<i>A&B</i>", puesto: "<b>x</b>", siguiente: "ENTRADA", reciente: null, duda: null } }));
   await identificar("x");
   ok("nombre hostil como texto", (await p.locator("#vista img, #vista b").count()) === 0 && (await texto()).includes("<img"));
   ok("empresa hostil como texto", (await p.locator(".titulo i").count()) === 0 && (await titulo()) === "<i>A&B</i> - " + NEUTRO);
@@ -459,7 +670,7 @@ async function instalable({ navegador, ok, estado }) {
     await p.setViewportSize({ width: w, height: h });
     for (const tipo of [null, "ENTRADA", "SALIDA_COMIDA", "REGRESO_COMIDA", "SALIDA"]) {
       await p.route("**/identificar/", (r) => r.fulfill(tipo
-        ? { json: { nombre: "José Guadalupe Hernández de la Cruz", ficha: "f", empresa: "Servicios Integrales de Limpieza y Mantenimiento del Sureste", puesto: "Caseta Norte (Vigilancia / Ciudad de prueba, Zona de prueba)", siguiente: tipo, reciente: null } }
+        ? { json: { nombre: "José Guadalupe Hernández de la Cruz", ficha: "f", empresa: "Servicios Integrales de Limpieza y Mantenimiento del Sureste", puesto: "Caseta Norte (Vigilancia / Ciudad de prueba, Zona de prueba)", siguiente: tipo, reciente: null, duda: tipo === "ENTRADA" ? null : PERMISO } }
         : { status: 422, json: { error: "nombre_no_encontrado" } }));
       await identificar("x");
       const m = await p.evaluate(() => {
@@ -506,6 +717,7 @@ async function instalable({ navegador, ok, estado }) {
   }
   await p.setViewportSize({ width: 412, height: 820 });
   await extras({ p, ok, identificar, pulsar, texto, ctx });
+  await dudas({ p, ok, identificar, pulsar, texto, titulo });
   await instalable({ navegador, ok, estado: await ctx.storageState() });
   ok("sin errores de página " + [...new Set(errores)], errores.length === 0);
   await navegador.close();

@@ -312,3 +312,76 @@ def test_revisar_la_misma_incidencia_a_la_vez_guarda_una(
     rechazos = [r for r in resultados if isinstance(r, incidencias.IncidenciaYaRevisada)]
     assert len(rechazos) == HILOS - 1, resultados
     assert Bitacora.objects.filter(accion="INCIDENCIA_REVISADA").count() == 1
+
+
+def _con_permiso_de_duda(celular: Dispositivo) -> str:
+    """Registra la entrada y devuelve la ficha de duda (D-063)."""
+    _checada(celular, uuid.uuid4())()
+    permiso = checadas.identificar(celular, "persona ficticia").duda
+    assert permiso is not None
+    return permiso.ficha
+
+
+def test_dudas_a_la_vez_no_rebasan_el_limite(
+    puesto_real: Puesto, usuario: User, empleado_real: Empleado
+) -> None:
+    from asistencia.registros import dudas
+    from asistencia.registros.models import MensajeDuda
+
+    celular = _celular(puesto_real, usuario)
+    ficha = _con_permiso_de_duda(celular)
+    tareas = [
+        partial(dudas.enviar_duda, celular, ficha, f"Duda del hilo {n}", uuid.uuid4())
+        for n in range(HILOS)
+    ]
+    with patch.object(MensajeDuda.objects, "create", _lento(MensajeDuda.objects.create)):
+        resultados = _a_la_vez(tareas)
+    assert MensajeDuda.objects.count() == 3, resultados
+    assert sum(isinstance(r, dudas.LimiteDeDudas) for r in resultados) == HILOS - 3, resultados
+
+
+def test_la_misma_duda_a_la_vez_se_guarda_una(
+    puesto_real: Puesto, usuario: User, empleado_real: Empleado
+) -> None:
+    from asistencia.registros import dudas
+    from asistencia.registros.models import MensajeDuda
+
+    celular = _celular(puesto_real, usuario)
+    tarea = partial(
+        dudas.enviar_duda, celular, _con_permiso_de_duda(celular), "Doble toque", uuid.uuid4()
+    )
+    resultados = _a_la_vez([tarea] * HILOS)
+    repetidas = [r.repetida for r in resultados if isinstance(r, dudas.DudaEnviada)]
+    assert sorted(repetidas) == [False] + [True] * (HILOS - 1), resultados
+    assert MensajeDuda.objects.count() == 1
+
+
+def test_misma_solicitud_de_duda_para_dos_personas_a_la_vez(
+    puesto_real: Puesto, usuario: User, empleado_real: Empleado
+) -> None:
+    from asistencia.registros import dudas
+    from asistencia.registros.models import MensajeDuda
+
+    Empleado.objects.create(
+        nombre_completo="Otra Persona",
+        tipo="GUARDIA",
+        empresa=empleado_real.empresa,
+        puesto=puesto_real,
+        fecha_alta=date(2026, 1, 1),
+    )
+    a, b = _celular(puesto_real, usuario), _celular(puesto_real, usuario)
+    ficha_a = _con_permiso_de_duda(a)
+    ficha_b = checadas.identificar(b, "otra persona").ficha
+    checadas.registrar_checada(b, ficha_b, TipoChecada.ENTRADA, uuid.uuid4())
+    permiso_b = checadas.identificar(b, "otra persona").duda
+    assert permiso_b is not None
+    solicitud = uuid.uuid4()
+    tareas = [
+        partial(dudas.enviar_duda, a, ficha_a, "Duda de una", solicitud),
+        partial(dudas.enviar_duda, b, permiso_b.ficha, "Duda de otra", solicitud),
+    ]
+    with patch.object(MensajeDuda.objects, "create", _lento(MensajeDuda.objects.create)):
+        resultados = _a_la_vez(tareas)
+    assert sum(isinstance(r, dudas.DudaEnviada) for r in resultados) == 1, resultados
+    assert sum(isinstance(r, checadas.SolicitudInvalida) for r in resultados) == 1, resultados
+    assert MensajeDuda.objects.count() == 1

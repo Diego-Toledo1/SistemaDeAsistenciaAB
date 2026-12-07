@@ -20,13 +20,14 @@ from asistencia.celular.acceso import COOKIE_CELULAR
 from asistencia.celular.api import _ERRORES, hora_12
 from asistencia.dispositivos import servicios as celulares
 from asistencia.personal.models import Empleado
-from asistencia.registros import servicios
+from asistencia.registros import dudas, servicios
 from asistencia.registros.models import Checada
 
 pytestmark = [pytest.mark.django_db, pytest.mark.integracion]
 
 IDENTIFICAR = "/celular/api/identificar/"
 CHECAR = "/celular/api/checar/"
+DUDA = "/celular/api/duda/"
 NOMBRE = "persona ficticia uno"
 
 
@@ -76,7 +77,17 @@ def test_identificar_y_checar(cliente: Client, empleado: Empleado) -> None:
         assert r.status_code == 200
         assert "no-store" in r["Cache-Control"]
         d = r.json()
-        assert set(d) == {"ficha", "nombre", "empresa", "puesto", "siguiente", "reciente", "ahora"}
+        assert set(d) == {
+            "ficha",
+            "nombre",
+            "empresa",
+            "puesto",
+            "siguiente",
+            "reciente",
+            "duda",
+            "ahora",
+        }
+        assert d["duda"] is None  # sin entrada no hay duda (D-063)
         assert (d["nombre"], d["empresa"], d["puesto"], d["siguiente"], d["reciente"]) == (
             "Persona Ficticia Uno",
             "Empresa ficticia",
@@ -96,6 +107,7 @@ def test_identificar_y_checar(cliente: Client, empleado: Empleado) -> None:
         assert str(c.latitud) == "21.100000"
         d = _post(cliente, IDENTIFICAR, {"nombre": NOMBRE}).json()
         assert (d["siguiente"], d["reciente"]) == (None, {"tipo": "ENTRADA", "hora": "3:04 p.m."})
+        assert d["duda"]["restantes"] == 3 and d["duda"]["ficha"] != d["ficha"]
 
 
 def test_identificar_da_la_empresa_de_la_persona(
@@ -151,15 +163,20 @@ def test_errores_solo_llevan_codigo(
     cliente: Client, empleado: Empleado, error: type[servicios.ErrorDeChecada]
 ) -> None:
     estado, codigo = _ERRORES[error]
-    for funcion, ruta, cuerpo in (
-        ("identificar", IDENTIFICAR, {"nombre": NOMBRE}),
-        ("registrar_checada", CHECAR, _checada("x")),
+    # El límite de dudas es un número público (D-101); los demás no llevan datos.
+    falla = dudas.LimiteDeDudas(3) if error is dudas.LimiteDeDudas else error("detalle interno")
+    for modulo, funcion, ruta, cuerpo in (
+        (servicios, "identificar", IDENTIFICAR, {"nombre": NOMBRE}),
+        (servicios, "registrar_checada", CHECAR, _checada("x")),
+        (dudas, "enviar_duda", DUDA, {**_checada("x"), "texto": "una duda"}),
     ):
-        with patch.object(servicios, funcion, side_effect=error("detalle interno")):
+        with patch.object(modulo, funcion, side_effect=falla):
             r = _post(cliente, ruta, cuerpo)
         assert (r.status_code, r.json()["error"]) == (estado, codigo)
-        assert set(r.json()) <= {"error", "ahora", "minutos"}
+        assert set(r.json()) <= {"error", "ahora", "minutos", "limite"}
         assert "detalle interno" not in r.content.decode()
+    if error is dudas.LimiteDeDudas:
+        assert r.json()["limite"] == 3
 
 
 def test_limite_de_nombres_por_http(cliente: Client, empleado: Empleado) -> None:

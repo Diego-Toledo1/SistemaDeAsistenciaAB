@@ -25,6 +25,7 @@ TABLAS = [
     "personal_vacaciones",
     "personal_cancelacionvacaciones",
     "registros_revisionincidencia",
+    "registros_mensajeduda",
 ]
 
 
@@ -264,5 +265,6 @@ def test_configuracion_incoherente_no_se_guarda() -> None:
             duracion_comida_min=60,
             tolerancia_comida_min=0,
             minutos_entre_checadas=5,
+            dudas_por_dia=3,
             motivo="x",
         )

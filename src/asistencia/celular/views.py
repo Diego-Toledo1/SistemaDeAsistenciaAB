@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -32,6 +33,7 @@ def inicio(request: HttpRequest) -> HttpResponse:
     contexto = {
         "puesto": celular_de(request).puesto,
         "ahora": int(timezone.now().timestamp() * 1000),
+        "duda_segundos": settings.CELULAR_DUDA_SEGUNDOS,
     }
     respuesta = render(request, "celular/inicio.html", contexto)
     renovar_cookie(request, respuesta)

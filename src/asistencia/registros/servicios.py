@@ -40,7 +40,7 @@ from asistencia.dominio.jornada import (
 from asistencia.dominio.reglas import ReglasInvalidas
 from asistencia.dominio.tiempo import a_local, fecha_local
 from asistencia.personal.models import Empleado
-from asistencia.registros.models import AccionCorreccion, Checada, Correccion
+from asistencia.registros.models import AccionCorreccion, Checada, Correccion, MensajeDuda
 from asistencia.seguridad import limites
 from asistencia.seguridad.limites import Intento
 
@@ -48,6 +48,8 @@ logger = logging.getLogger(__name__)
 
 AMBITO_NOMBRE = "nombre"
 _SAL_FICHA = "asistencia.ficha"
+# Otra sal: la ficha de la duda no sirve para checar, ni al revés.
+_SAL_DUDA = "asistencia.duda"
 _PRECISION_MAXIMA_M = 1_000_000
 _LARGO_NUMERO = 40
 _LARGO_FICHA = 300
@@ -109,6 +111,16 @@ class UltimaChecada:
 
 
 @dataclass(frozen=True)
+class PermisoDuda:
+    """Puede enviar una duda (D-063, D-101): tiene entrada hoy y todavía no su salida."""
+
+    ficha: str = field(repr=False)
+    limite: int
+    # Las que le quedan hoy; con 0 el celular avisa sin pedir el texto.
+    restantes: int
+
+
+@dataclass(frozen=True)
 class EmpleadoIdentificado:
     ficha: str = field(repr=False)
     nombre: str = field(repr=False)
@@ -119,6 +131,7 @@ class EmpleadoIdentificado:
     # ``None``: la jornada de hoy ya terminó, o acaba de checar (``reciente``).
     siguiente: TipoChecada | None
     reciente: UltimaChecada | None
+    duda: PermisoDuda | None = None
 
 
 @dataclass(frozen=True)
@@ -244,6 +257,55 @@ def _hora_local(checada: Checada) -> datetime:
     return a_local(checada.registrada_en, ZoneInfo(checada.zona_horaria))
 
 
+def en_jornada(empleado_id: int, fecha: date) -> bool:
+    """Ya registró su entrada del día y todavía no su salida."""
+    try:
+        siguiente = _siguiente(empleado_id, fecha)
+    except JornadaInconsistente:
+        return False
+    return siguiente not in (TipoChecada.ENTRADA, None)
+
+
+def dudas_por_dia(fecha: date) -> int | None:
+    """Límite configurado (D-101); ``None`` si no hay reglas válidas."""
+    try:
+        return reglas_vigentes(fecha).dudas_por_dia
+    except (SinConfiguracion, ReglasInvalidas):
+        logger.error("Sin reglas válidas para %s: no se reciben dudas", fecha)
+        return None
+
+
+def dudas_enviadas(empleado_id: int, fecha: date) -> int:
+    return MensajeDuda.objects.filter(empleado_id=empleado_id, fecha_local=fecha).count()
+
+
+def _permiso_duda(
+    dispositivo: Dispositivo, empleado_id: int, hoy: date, siguiente: TipoChecada | None
+) -> PermisoDuda | None:
+    if siguiente in (TipoChecada.ENTRADA, None):  # sin entrada, o ya salió (D-101)
+        return None
+    limite = dudas_por_dia(hoy)
+    if not limite:  # sin reglas, o 0: el botón no aparece
+        return None
+    ficha = signing.dumps(
+        {"c": str(dispositivo.pk), "e": empleado_id, "f": hoy.isoformat()}, salt=_SAL_DUDA
+    )
+    return PermisoDuda(ficha, limite, max(0, limite - dudas_enviadas(empleado_id, hoy)))
+
+
+def leer_ficha_duda(dispositivo: Dispositivo, ficha: str, max_age: int | None) -> tuple[int, date]:
+    """Empleado y día de la ficha de duda; lanza ``FichaInvalida``."""
+    if not isinstance(ficha, str) or len(ficha) > _LARGO_FICHA or not ficha.isascii():
+        raise FichaInvalida
+    try:
+        datos = signing.loads(ficha, salt=_SAL_DUDA, max_age=max_age)
+    except signing.BadSignature as error:  # incluye la vencida
+        raise FichaInvalida from error
+    if datos["c"] != str(dispositivo.pk):
+        raise FichaInvalida
+    return int(datos["e"]), date.fromisoformat(datos["f"])
+
+
 def _crear_ficha(dispositivo: Dispositivo, empleado_id: int) -> str:
     return signing.dumps({"c": str(dispositivo.pk), "e": empleado_id}, salt=_SAL_FICHA)
 
@@ -316,6 +378,7 @@ def identificar(
         puesto=_nombre_puesto(empleado.puesto) if len(candidatos) > 1 else None,
         siguiente=None if reciente else siguiente,
         reciente=reciente,
+        duda=_permiso_duda(dispositivo, empleado.pk, hoy, siguiente),
     )
 
 

@@ -212,6 +212,7 @@ def test_cambio_de_reglas_no_altera_dias_anteriores(
         duracion_comida_min=60,
         tolerancia_comida_min=0,
         minutos_entre_checadas=5,
+        dudas_por_dia=3,
         motivo="Prueba",
     )
     lunes, martes = evaluar_periodo([con_horario], LUNES, MARTES, DESPUES)[con_horario.pk]

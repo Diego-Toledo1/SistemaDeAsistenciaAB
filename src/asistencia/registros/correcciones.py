@@ -9,7 +9,6 @@ las correcciones al leer (``dominio.correcciones``).
 from __future__ import annotations
 
 import hashlib
-import re
 import uuid
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
@@ -20,6 +19,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from asistencia.auditoria.models import Bitacora
+from asistencia.comun.texto import tiene_palabra
 from asistencia.dominio.correcciones import validar_ajuste, validar_anulacion
 from asistencia.dominio.jornada import SECUENCIA, TipoChecada
 from asistencia.dominio.tiempo import fecha_local
@@ -141,7 +141,7 @@ def revisar_motivo(texto: str) -> str:
     # Al menos una palabra de 3 letras seguidas (los números solos no explican nada):
     # cumple la restricción de la base (``correccion_motivo_obligatorio``) y no
     # admite caracteres invisibles.
-    if not re.search(r"[^\W\d_]{3,}", motivo):
+    if not tiene_palabra(motivo):
         raise CorreccionInvalida("Explica el motivo con al menos una palabra.")
     if len(motivo) > MOTIVO_MAXIMO:
         raise CorreccionInvalida(f"El motivo debe tener a lo más {MOTIVO_MAXIMO} caracteres.")

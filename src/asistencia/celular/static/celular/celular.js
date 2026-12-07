@@ -12,6 +12,9 @@
   const ENTRE_RECARGAS_MS = 10 * 60 * 1000;
   const CALMA_MS = 800; // tras cambiar de pantalla, para que un doble toque no la oprima
   const INTENTOS_ANTES_DE_SALIR = 2;
+  const AVISAR_CIERRE_S = 60; // al escribir la duda, la cuenta regresiva solo al final
+  const DUDA_MAXIMA = 300;
+  const AVISAR_CARACTERES = 50;
 
   const vista = document.getElementById("vista");
   const relojVisible = document.getElementById("reloj");
@@ -167,10 +170,13 @@
 
   const esTexto = (x) => typeof x === "string" && x !== "";
   const esTipo = (x) => Object.keys(ACCIONES).includes(x);
+  const esCuenta = (x) => Number.isInteger(x) && x >= 0;
   const ES_PERSONA = (d) => esTexto(d.ficha) && esTexto(d.nombre) && esTexto(d.empresa) && (d.puesto === null || esTexto(d.puesto))
     && (d.siguiente === null || esTipo(d.siguiente))
+    && (d.duda === null || (Boolean(d.duda) && esTexto(d.duda.ficha) && esCuenta(d.duda.limite) && esCuenta(d.duda.restantes)))
     && (d.reciente === null || (Boolean(d.reciente) && esTipo(d.reciente.tipo) && esTexto(d.reciente.hora)));
   const ES_CHECADA = (d) => esTipo(d.tipo) && /^\d{1,2}:\d\d [ap]\.m\.$/.test(d.hora);
+  const ES_DUDA = (d) => d.enviada === true;
 
   async function enviar(url, datos, valida) {
     const control = new AbortController();
@@ -302,7 +308,9 @@
     };
     const cuerpo = el("div", { class: "cuerpo" }, el("h1", { "data-foco": "" }, persona.nombre));
     if (persona.puesto) cuerpo.append(el("p", { class: "puesto" }, persona.puesto));
-    cuerpo.append(el("button", { class: "secundario", type: "button", onclick: inicio }, "No soy yo"));
+    cuerpo.append(el("div", { class: "fila" },
+      el("button", { class: "secundario", type: "button", onclick: inicio }, "No soy yo"),
+      persona.duda ? botonDuda(persona) : null));
     pintar([cuerpo, el("button", {
       class: "accion " + persona.siguiente, type: "button", onclick: () => checar(solicitud),
     }, ACCIONES[persona.siguiente].boton)], true, persona.empresa);
@@ -352,10 +360,11 @@
   }
 
   function mensaje(titulo, lineas, etiqueta, accion, opciones) {
-    const o = { aviso: false, regresa: true, salida: null, empresa: null, ...opciones };
+    const o = { aviso: false, regresa: true, salida: null, empresa: null, duda: null, ...opciones };
     const cuerpo = el("div", { class: "cuerpo" + (o.aviso ? " alerta" : "") },
       el("h1", { "data-foco": "" }, titulo), ...lineas.map((l) => el("p", {}, l)),
-      o.salida ? el("button", { class: "secundario", type: "button", onclick: o.salida }, "Salir sin confirmar") : null);
+      o.salida ? el("button", { class: "secundario", type: "button", onclick: o.salida }, "Salir sin confirmar") : null,
+      o.duda ? botonDuda(o.duda) : null);
     pintar([cuerpo, el("button", { class: "accion nombre", type: "button", onclick: accion }, etiqueta)], true, o.empresa);
     if (o.regresa) regresar(cuerpo, 30, "Se cierra");
   }
@@ -365,7 +374,8 @@
 
   function yaRegistrada(r) {
     mensaje("Ya registraste " + ACCIONES[r.reciente.tipo].ya + " a las " + r.reciente.hora,
-      [r.nombre, "No necesitas hacer nada más por ahora."], "Entendido", inicio, { empresa: r.empresa });
+      [r.nombre, "No necesitas hacer nada más por ahora."], "Entendido", inicio,
+      { empresa: r.empresa, duda: r.duda ? r : null });
   }
   function terminada(r) {
     mensaje("Tu jornada de hoy ya terminó", [r.nombre, "Si crees que hay un error, avisa al administrador."], "Entendido", inicio, { empresa: r.empresa });
@@ -384,6 +394,148 @@
     pendiente = null;
     mensaje("Tu registro quedó sin confirmar", [solicitud.nombre, "Puede que sí se haya registrado. Avisa al administrador."],
       "Entendido", inicio, { ...AVISO, empresa: solicitud.persona.empresa });
+  }
+
+  // --- Duda (D-063, D-073, D-101) -------------------------------------------
+  // Solo entre la entrada y la salida; el servidor lo vuelve a comprobar. No
+  // cambia ningún registro: la empresa llama a la persona.
+
+  function botonDuda(persona) {
+    return el("button", { class: "secundario", type: "button", onclick: () => abrirDuda(persona) }, "Tengo una duda");
+  }
+
+  function abrirDuda(persona) {
+    if (!persona.duda.restantes) { limiteDudas(persona, persona.duda.limite); return; }
+    const segundos = Number(vista.dataset.dudaSegundos);
+    pedirDuda({ persona, texto: "", id_solicitud: crypto.randomUUID(), fallos: 0, cierre: Date.now() + segundos * 1000 });
+  }
+
+  function pedirDuda(solicitud, error) {
+    const { persona } = solicitud;
+    const caracteres = el("p", { class: "cuenta", id: "caracteres" });
+    const contar = () => {
+      const quedan = DUDA_MAXIMA - solicitud.texto.length;
+      caracteres.textContent = quedan > AVISAR_CARACTERES ? "" : "Te quedan " + quedan + (quedan === 1 ? " letra" : " letras");
+    };
+    const campo = el("textarea", {
+      class: "campo duda", id: "campo-duda", name: "duda", maxLength: DUDA_MAXIMA, rows: 4, value: solicitud.texto,
+      autocomplete: "off", spellcheck: true, autocapitalize: "sentences", "data-foco": "",
+      oninput: (e) => { solicitud.texto = e.target.value; contar(); },
+    });
+    contar();
+    if (error) {
+      campo.setAttribute("aria-describedby", "aviso");
+      campo.setAttribute("aria-invalid", "true");
+    }
+    const cuenta = el("p", { class: "cuenta", "aria-hidden": "true" });
+    // El lector de pantalla oye una vez que queda un minuto (la cuenta visible no se lee).
+    const ultimoMinuto = el("p", { class: "oculto", role: "status" });
+    const cuerpo = el("div", { class: "cuerpo" },
+      el("p", {}, persona.nombre),
+      el("h1", {}, el("label", { htmlFor: "campo-duda" }, "Escribe tu duda")), campo, caracteres,
+      error ? el("div", { class: "aviso", id: "aviso", role: "alert" }, el("strong", {}, error)) : null,
+      el("button", { class: "secundario", type: "button", onclick: inicio }, "No enviar"), cuenta, ultimoMinuto);
+    const enviar = el("button", { class: "accion nombre", type: "submit" }, "Enviar duda");
+    pintar([el("form", {
+      class: "vista", noValidate: true,
+      onsubmit: (e) => { e.preventDefault(); enviarDuda(solicitud); },
+    }, cuerpo, enviar)], false, persona.empresa);
+    // El plazo cuenta desde que se abrió: corregir el texto no lo alarga (la ficha vence).
+    const faltan = Math.ceil((solicitud.cierre - Date.now()) / 1000);
+    if (faltan < 1) { inicio(); return; }
+    plazo(faltan, (n) => {
+      cuenta.textContent = n > AVISAR_CIERRE_S ? "" : "Se cierra en " + n + (n === 1 ? " segundo" : " segundos");
+      if (n <= AVISAR_CIERRE_S && !solicitud.avisado) {
+        solicitud.avisado = true;
+        ultimoMinuto.textContent = "Queda un minuto para enviar tu duda.";
+      }
+    });
+  }
+
+  // Un aviso dentro de la duda dura lo que le queda a la duda, no 30 segundos:
+  // así no se pierde lo escrito, y el celular no se queda en esa pantalla.
+  function hastaElCierre(solicitud) {
+    // Al menos 30 segundos, para que se alcance a leer aunque el plazo esté por vencer.
+    plazo(Math.max(30, Math.ceil((solicitud.cierre - Date.now()) / 1000)));
+  }
+
+  async function enviarDuda(solicitud) {
+    const { persona } = solicitud;
+    if (!/\p{L}{3,}/u.test(solicitud.texto)) {
+      pedirDuda(solicitud, solicitud.texto.trim() ? "Escribe tu duda con palabras y oprime Enviar duda." : "Escribe tu duda y oprime Enviar duda.");
+      return;
+    }
+    if (!navigator.onLine && !solicitud.fallos) {
+      mensaje("Sin conexión: no se envió", [persona.nombre, "Acércate a donde haya señal y oprime el botón. Tu duda sigue escrita."],
+        "Intentar otra vez", () => pedirDuda(solicitud), { ...FIJO, empresa: persona.empresa });
+      hastaElCierre(solicitud);
+      return;
+    }
+    const mio = pintar([
+      el("div", { class: "cuerpo" }, el("h1", { "data-foco": "" }, persona.nombre), el("p", { class: "oculto" }, "Enviando…")),
+      el("button", { class: "accion nombre", type: "button", disabled: true }, "Enviando…"),
+    ], true, persona.empresa);
+    let r;
+    try {
+      r = await enviar(vista.dataset.duda, {
+        ficha: persona.duda.ficha, texto: solicitud.texto, id_solicitud: solicitud.id_solicitud,
+      }, ES_DUDA);
+    } catch {
+      solicitud.fallos += 1;
+      if (mio === turno) dudaSinRespuesta(solicitud);
+      return;
+    }
+    if (mio !== turno) return;
+    if (!r.error) {
+      mensaje("Tu duda se envió", [persona.nombre, "Te llamarán del número de la empresa.", "Tu registro no cambió."],
+        "Entendido", inicio, { empresa: persona.empresa });
+      try { avisarCorrecto(); } catch { /* sin sonido */ }
+      return;
+    }
+    const conEmpresa = { ...AVISO, empresa: persona.empresa };
+    switch (r.error) {
+      case "limite_dudas":
+        limiteDudas(persona, esCuenta(r.limite) ? r.limite : persona.duda.limite);
+        break;
+      case "duda_no_permitida":
+        mensaje("Ya no se puede enviar una duda", [persona.nombre, "Solo se envía entre tu entrada y tu salida del día.", "Tu duda no se envió."],
+          "Entendido", inicio, conEmpresa);
+        break;
+      case "duda_invalida":
+        pedirDuda(solicitud, "Escribe tu duda con palabras y oprime Enviar duda.");
+        break;
+      case "ficha_invalida":
+        mensaje("Escribe tu nombre otra vez", ["Pasó mucho tiempo. Tu duda no se envió."], "Volver", inicio, AVISO);
+        break;
+      case "no_autorizado":
+      case "recargar":
+      case "empleado_no_activo":
+        mostrarError(r);
+        break;
+      default:
+        // Un envío nuevo: el anterior quedó rechazado y repetirlo daría lo mismo.
+        mensaje("No se pudo enviar tu duda", ["Es una falla del sistema, no tuya.", "Tu duda sigue escrita. Si sigue fallando, avisa al administrador."],
+          "Intentar otra vez", () => pedirDuda({ ...solicitud, id_solicitud: crypto.randomUUID(), fallos: 0 }), { ...FIJO, empresa: persona.empresa });
+        hastaElCierre(solicitud);
+    }
+  }
+
+  function dudaSinRespuesta(solicitud) {
+    const { persona } = solicitud;
+    // Como al checar: el celular es de todos y no se queda trabado.
+    const salida = solicitud.fallos > INTENTOS_ANTES_DE_SALIR ? () => {
+      mensaje("Tu duda quedó sin confirmar", [persona.nombre, "Puede que sí se haya enviado. Si no te llaman, avisa al administrador."],
+        "Entendido", inicio, { ...AVISO, empresa: persona.empresa });
+    } : null;
+    mensaje("No pudimos confirmar el envío",
+      [persona.nombre, "Se cortó la señal. Oprime el botón para comprobarlo; no se enviará dos veces.", "Tu registro no cambió."],
+      "Comprobar", () => enviarDuda(solicitud), { ...FIJO, salida, empresa: persona.empresa });
+    hastaElCierre(solicitud);
+  }
+
+  function limiteDudas(persona, limite) {
+    mensaje("Ya enviaste " + limite + (limite === 1 ? " duda" : " dudas") + " hoy", [persona.nombre, "Espera la llamada de la empresa."],
+      "Entendido", inicio, { empresa: persona.empresa });
   }
 
   function mostrarError(r, solicitud) {

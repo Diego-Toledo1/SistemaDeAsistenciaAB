@@ -561,6 +561,7 @@ def test_tiempo_minimo_configurable(
         duracion_comida_min=60,
         tolerancia_comida_min=0,
         minutos_entre_checadas=2,
+        dudas_por_dia=3,
         motivo="Prueba del tiempo mínimo",
     )
     _checar(dispositivo, E)

@@ -30,6 +30,7 @@ def test_nueva_version_no_cambia_dias_anteriores() -> None:
         duracion_comida_min=60,
         tolerancia_comida_min=0,
         minutos_entre_checadas=5,
+        dudas_por_dia=3,
         motivo="Prueba de versión nueva",
     )
     assert reglas_vigentes(date(2026, 12, 31)).tolerancia_entrada_min == 15
