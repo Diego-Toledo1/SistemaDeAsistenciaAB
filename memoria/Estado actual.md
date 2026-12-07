@@ -15,14 +15,16 @@ fase: Fase 2 completa en desarrollo; panel, partes 1 a 6 en GitHub; parte 7 en c
   - Parte 6b (`a1dd734`): botón "Tengo una duda" en el celular (3 por día, configurable; solo entre la entrada y la salida).
   - Parte 6c (`562866e`): pantalla Mensajes y "Marcar atendido"; limpieza de caracteres invisibles compartida en todos los textos del panel (D-104).
 - Parte 7 aprobada (D-105 a D-108): 7a Catálogos, 7b Empleados (con historial de puesto), 7c Horarios, 7d Celulares, 7e Reglas (solo desde hoy), 7f Bitácora y Administradores (solo ver y desactivar).
-- **Parte 7a (Catálogos) terminada y revisada (D-109, D-110), en commit local:** falta la autorización para subirla.
-- Última verificación (2026-12-07): pytest 1152/1152; navegador 352 + panel 376; ruff sin errores; mypy con 26 errores previos en tres archivos de pruebas.
+- Parte 7a (`32e541e`, subida el 2026-12-07): Catálogos (D-109, D-110).
+- Parte 7b1 (alta y datos del personal, historial de puesto): terminada y revisada (D-117, D-118), en commit local.
+- Última verificación (2026-12-07): pytest 1225/1225; navegador 352 + panel 447; ruff sin errores; mypy con 26 errores previos en tres archivos de pruebas.
 - Especificación en v0.13 (con 6c y 7a). Sin desplegar ni probar en un celular real. Nada aprobado por el jefe.
 - La base de desarrollo no tiene aplicadas `registros.0004` a `0007`, `catalogos.0003` ni `configuracion.0004`: aplicar `migrate` antes de verla en vivo.
 
 ## Próximo paso
 
-1. Subir la 7a cuando el usuario lo autorice.
+1. Subir la 7b1 cuando el usuario lo autorice; después la 7b2 (baja, deshacer baja, cambio de puesto, "Cambios recientes").
+2. 7c Registrar asistencia con marcar y quitar falta (D-116, P-019).
 2. Parte 7b: Empleados (alta, edición, baja y cambio de puesto con fecha desde, D-106; lleva migración).
 3. Despliegue (VPS, dominio, HTTPS, archivos estáticos, VPN, registro del proxy D-092): espera a la empresa. → [[P-010 Infraestructura y acceso privado]]
 

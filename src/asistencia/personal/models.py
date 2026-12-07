@@ -197,3 +197,82 @@ class CancelacionVacaciones(SoloInsercion):
 
     def __str__(self) -> str:
         return f"Cancelación de {self.vacaciones_id}"
+
+
+class AsignacionPuesto(SoloInsercion):
+    """Puesto de la persona desde una fecha (D-106, D-112).
+
+    Con él se calcula cada día en la zona horaria del puesto que tenía ese día.
+    ``Empleado.puesto`` es el puesto actual: el de la asignación más reciente.
+    No se editan: un error se corrige con otra asignación de la misma fecha,
+    y vale la creada después.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="puestos")
+    puesto = models.ForeignKey(Puesto, on_delete=models.PROTECT, related_name="asignaciones")
+    vigente_desde = models.DateField()
+    # Vacío solo en las que se crearon al migrar, a partir de los datos existentes.
+    autor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
+    )
+    creada_en = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        ordering = ["empleado", "vigente_desde", "creada_en"]
+        indexes = [
+            models.Index(fields=["empleado", "vigente_desde"], name="asig_puesto_empleado_dia")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.empleado_id} en {self.puesto_id} desde {self.vigente_desde}"
+
+
+class TipoMovimiento(models.TextChoices):
+    ALTA = "ALTA", "Alta"
+    DATOS = "DATOS", "Cambio de datos"
+    BAJA = "BAJA", "Baja"
+    BAJA_DESHECHA = "BAJA_DESHECHA", "Baja deshecha"
+    CAMBIO_PUESTO = "CAMBIO_PUESTO", "Cambio de puesto"
+
+
+MOTIVO_MOVIMIENTO_MAXIMO = 200
+# Los que piden motivo (D-113).
+CON_MOTIVO = (TipoMovimiento.BAJA, TipoMovimiento.BAJA_DESHECHA, TipoMovimiento.CAMBIO_PUESTO)
+
+
+class MovimientoEmpleado(SoloInsercion):
+    """Historial de la persona: alta, cambios de datos, bajas y cambios de puesto.
+
+    De él sale "Cambios recientes" del Inicio (D-115). El motivo no va a la
+    bitácora (puede traer datos personales); aquí queda con su autor.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="movimientos")
+    tipo = models.CharField(max_length=20, choices=TipoMovimiento.choices)
+    # La fecha en que vale (ingreso, baja, cambio de puesto); vacía en un cambio de datos.
+    fecha = models.DateField(null=True, blank=True)
+    motivo = models.CharField(max_length=MOTIVO_MOVIMIENTO_MAXIMO, blank=True)
+    # Qué campos cambiaron, sin sus valores.
+    campos = models.JSONField(default=list, blank=True)
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    creada_en = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        ordering = ["-creada_en"]
+        indexes = [models.Index(fields=["creada_en"], name="movimiento_creado")]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(tipo__in=TipoMovimiento.values),
+                name="movimiento_tipo_valido",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(tipo__in=[t.value for t in CON_MOTIVO])
+                | models.Q(motivo__regex=r"\S{3,}"),
+                name="movimiento_motivo_obligatorio",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.get_tipo_display()} de {self.empleado_id}"

@@ -435,3 +435,41 @@ def test_crear_el_mismo_lugar_a_la_vez_guarda_uno(puesto_real: Puesto) -> None:
     rechazos = [r for r in resultados if isinstance(r, cat.CatalogoInvalido)]
     assert len(rechazos) == HILOS - 1, resultados
     assert Bitacora.objects.filter(accion="CATALOGO_CREADO").count() == 1
+
+
+def test_alta_del_mismo_nombre_a_la_vez_guarda_una(puesto_real: Puesto) -> None:
+    # Administradores distintos y el nombre escrito distinto: la base no lo frena
+    # (no hay restricción única); solo el candado del servicio.
+    from asistencia.personal import empleados as altas
+    from asistencia.personal.models import MovimientoEmpleado
+
+    empresa = Empresa.objects.create(nombre="Empresa de altas")
+    admins = [User.objects.create_user(username=f"alta_{n}", password=None) for n in range(HILOS)]
+    nombres = [
+        "Rosa Martínez Luna",
+        "rosa martinez luna",
+        "ROSA MARTÍNEZ LUNA",
+        "Rosa  Martinez Luna",
+        "rosa Martínez luna",
+        "Rosa MARTINEZ Luna",
+    ]
+    tareas = [
+        partial(
+            altas.dar_de_alta,
+            altas.DatosAlta(
+                altas.DatosPersona(nombres[n], "GUARDIA", "", None, "SIN_ESPECIFICAR"),
+                empresa.pk,
+                puesto_real.pk,
+                None,
+                altas.hoy(),
+            ),
+            admins[n],
+        )
+        for n in range(HILOS)
+    ]
+    with patch.object(altas, "nombre_repetido", _lento(altas.nombre_repetido)):
+        resultados = _a_la_vez(tareas)
+    assert Empleado.objects.filter(empresa=empresa).count() == 1, resultados
+    rechazos = [r for r in resultados if isinstance(r, altas.DatosInvalidos)]
+    assert len(rechazos) == HILOS - 1, resultados
+    assert MovimientoEmpleado.objects.filter(tipo="ALTA").count() == 1

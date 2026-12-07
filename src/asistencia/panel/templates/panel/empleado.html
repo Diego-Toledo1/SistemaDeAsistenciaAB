@@ -1,7 +1,7 @@
 {% extends "panel/base.html" %}
 {% block titulo %}{{ e.nombre_completo }}{% endblock %}
 {% block contenido %}
-<div class="cab"><div><h1>{{ e.nombre_completo }}</h1><p>{{ e.get_tipo_display }}, {{ e.puesto.servicio.nombre }}</p></div><div class="acciones"><a class="boton claro" href="{% url 'panel:empleados' %}">Volver a empleados</a><a class="boton" href="{% url 'panel:manual' %}?empleado={{ e.pk }}">Registro manual</a></div></div>
+<div class="cab"><div><h1>{{ e.nombre_completo }}</h1><p>{{ e.get_tipo_display }}, {{ e.puesto.servicio.nombre }}</p></div><div class="acciones"><a class="boton claro" href="{% url 'panel:empleados' %}">Volver a empleados</a><a class="boton claro" href="{% url 'panel:datos' e.pk %}">Editar datos</a><a class="boton" href="{% url 'panel:manual' %}?empleado={{ e.pk }}">Registro manual</a></div></div>
 <div class="dos">
   <section class="caja" aria-labelledby="t-datos"><h2 id="t-datos" class="vo">Datos</h2>
     <div class="ficha"><div class="foto" role="img" aria-label="Fotografía pendiente">{{ iniciales }}</div>

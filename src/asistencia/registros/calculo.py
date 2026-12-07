@@ -39,7 +39,7 @@ from asistencia.dominio.evaluacion import (
 from asistencia.dominio.jornada import TipoChecada
 from asistencia.dominio.reglas import ReglasAsistencia, ReglasInvalidas
 from asistencia.dominio.tiempo import fecha_local
-from asistencia.personal.models import AsignacionHorario, Empleado
+from asistencia.personal.models import AsignacionHorario, AsignacionPuesto, Empleado
 from asistencia.personal.servicios import vigentes as vacaciones_vigentes
 from asistencia.registros.models import Checada, Correccion
 
@@ -172,22 +172,43 @@ def evaluar_periodo(
     ):
         vacaciones[v.empleado_id].append((v.primer_dia, v.ultimo_dia))
     reglas = _ReglasPorFecha(ConfiguracionReglas.objects.order_by("vigente_desde"))
+    puestos: dict[int, list[tuple[date, str]]] = defaultdict(list)
+    for p in (
+        AsignacionPuesto.objects.filter(empleado_id__in=ids, vigente_desde__lte=hasta)
+        .order_by("vigente_desde", "creada_en")
+        .values_list("empleado_id", "vigente_desde", "puesto__zona_horaria")
+    ):
+        puestos[p[0]].append((p[1], p[2]))
 
     salida: dict[int, list[DiaEmpleado]] = {}
     for e in lista:
+        # Respaldo para registros manuales viejos sin zona (todos la guardan ya).
         zona = ZoneInfo(e.puesto.zona_horaria)
         por_dia = aplicar_correcciones(originales[e.pk], correcciones[e.pk], zona)
         dias = []
         fecha = desde
         while fecha <= hasta:
+            # Cada día, en la zona del puesto que tenía ese día (D-106).
+            del_dia = zona_del_dia(puestos[e.pk], fecha, zona)
             dias.append(
                 _evaluar(
-                    e, fecha, zona, por_dia, asignaciones[e.pk], vacaciones[e.pk], reglas, ahora
+                    e, fecha, del_dia, por_dia, asignaciones[e.pk], vacaciones[e.pk], reglas, ahora
                 )
             )
             fecha += timedelta(days=1)
         salida[e.pk] = dias
     return salida
+
+
+def zona_del_dia(historial: list[tuple[date, str]], fecha: date, respaldo: ZoneInfo) -> ZoneInfo:
+    """Zona del puesto vigente en ``fecha``; ``historial`` va por fecha y, en la misma
+    fecha, por creación (vale la última). Sin historial, la del puesto actual."""
+    vigente = None
+    for desde, zona in historial:
+        if desde > fecha:
+            break
+        vigente = zona
+    return respaldo if vigente is None else ZoneInfo(vigente)
 
 
 class _ReglasPorFecha:

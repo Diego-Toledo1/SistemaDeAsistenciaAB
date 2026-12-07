@@ -16,6 +16,8 @@ const PAGINAS = [
   ["incidencias", "incidencias/", "Incidencias"],
   ["mensajes", "mensajes/", "Mensajes"],
   ["catalogos", "catalogos/", "Catálogos"],
+  ["alta", "empleados/alta/", "Dar de alta"],
+  ["datos", `empleados/${EMPLEADO}/datos/`, "Editar datos"],
 ];
 // Un día sin checadas de Amparo (las sembradas son de los últimos 14 días).
 const SIN_CHECADAS = new Date(Date.parse(FECHA + "T12:00:00Z") - 20 * 86400000).toISOString().slice(0, 10);
@@ -258,6 +260,47 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     ok("marcado inactivo", (await p.locator("[id^='puesto-']:has-text('Caseta Norte del navegador') .inactivo").count()) === 1);
     const desborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok("catálogos sin desborde 375", desborde <= 0);
+    await p.close();
+  }
+
+  // Parte 7b1: dar de alta y editar datos.
+  {
+    const p = await nueva({ viewport: { width: 375, height: 740 } });
+    await p.goto(BASE + "empleados/");
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Dar de alta')")]);
+    await p.fill("#id_nombre_completo", "Rosaura");
+    await p.selectOption("#id_tipo", "LIMPIEZA");
+    await p.selectOption("#id_empresa", { index: 1 });
+    await p.selectOption("#id_puesto", { index: 1 });
+    await p.selectOption("#id_horario", { index: 1 });
+    const hoy = new Date().toISOString().slice(0, 10);
+    await p.fill("#id_fecha_alta", hoy);
+    await p.fill("#id_telefono", "55123");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Dar de alta')")]);
+    ok("alta: nombre sin apellidos marca error", (await p.locator("#id_nombre_completo-e").innerText()).includes("con apellidos"));
+    ok("alta: teléfono corto marca error", (await p.locator("#id_telefono-e").innerText()).includes("10 dígitos"));
+    ok("alta: aviso general", (await p.locator(".aviso[role='alert']").count()) === 1);
+    ok("alta: conserva lo elegido", (await p.locator("#id_tipo").inputValue()) === "LIMPIEZA");
+    await p.fill("#id_nombre_completo", "Rosaura Navegador Ficticia");
+    await p.fill("#id_telefono", "5512345678");
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-alta-375-light.png`, fullPage: true });
+    // Doble clic: una sola alta.
+    await Promise.all([p.waitForNavigation(), p.locator("button:has-text('Dar de alta')").dblclick()]);
+    await p.waitForLoadState();
+    ok("alta guardada", (await p.locator("h1").innerText()) === "Rosaura Navegador Ficticia");
+    ok("aviso de alta", (await p.locator(".avisos").innerText()).includes("ya estaba guardada") || (await p.locator(".avisos").innerText()).includes("Alta guardada"));
+    await p.goto(BASE + "empleados/?nombre=rosaura navegador");
+    ok("una sola Rosaura", (await p.locator("tbody tr").count()) === 1);
+    await Promise.all([p.waitForNavigation(), p.click("tbody tr a >> nth=0")]);
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Editar datos')")]);
+    ok("editar: trae los datos", (await p.locator("#id_telefono").inputValue()) === "5512345678");
+    await p.fill("#id_telefono", "5598765432");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Guardar datos')")]);
+    ok("datos guardados", (await p.locator(".avisos").innerText()).includes("Datos guardados"));
+    ok("teléfono nuevo en la ficha", (await p.locator(".ficha").innerText()).includes("559 876 5432"));
+    const desborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    ok("empleado sin desborde 375", desborde <= 0);
     await p.close();
   }
 

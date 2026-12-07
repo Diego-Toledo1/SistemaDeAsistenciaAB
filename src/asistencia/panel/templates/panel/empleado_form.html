@@ -1,0 +1,21 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{% if alta %}Dar de alta{% else %}Editar datos{% endif %}{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>{% if alta %}Dar de alta{% else %}Editar datos{% endif %}</h1><p>{% if alta %}Guardia o personal de limpieza nuevo.{% else %}{{ e.nombre_completo }}. La empresa no se cambia: un cambio de empresa es una baja y un alta nueva.{% endif %} Queda en la bitácora.</p></div><a class="boton claro" href="{{ cancelar }}">Volver sin guardar</a></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% elif form.errors %}<p class="aviso" role="alert">Revisa los campos marcados.</p>{% endif %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  {% include "panel/_campo_texto.html" with campo=form.nombre_completo todo=True maximo=200 pista="Con apellidos, tal como la persona lo escribirá en el celular para checar. No puede repetirse con otra persona activa." %}
+  {% include "panel/_campo_select.html" with campo=form.tipo vacio="Elige" %}
+  {% if alta %}
+  {% include "panel/_campo_select.html" with campo=form.empresa vacio="Elige" %}
+  {% include "panel/_campo_select.html" with campo=form.puesto vacio="Elige" todo=True pista="Su lugar de trabajo. Con él se cuenta su hora." %}
+  {% include "panel/_campo_select.html" with campo=form.horario todo=True pista="Sin horario, sus días salen como 'No se pudo calcular': no se sabe si llegó tarde o faltó." %}
+  {% include "panel/_campo_texto.html" with campo=form.fecha_alta tipo="date" pista="Primer día de trabajo." %}
+  {% endif %}
+  {% include "panel/_campo_texto.html" with campo=form.telefono modo="numeric" maximo=10 pista="10 dígitos, sin espacios." %}
+  {% include "panel/_campo_texto.html" with campo=form.fecha_nacimiento tipo="date" %}
+  {% include "panel/_campo_select.html" with campo=form.genero %}
+  <div class="acciones todo"><button class="boton" type="submit">{% if alta %}Dar de alta{% else %}Guardar datos{% endif %}</button></div>
+</form>
+{% endblock %}

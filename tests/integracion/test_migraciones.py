@@ -91,3 +91,22 @@ def test_registro_manual_se_detiene_si_hay_registros_manuales() -> None:
     MANUAL.exigir_sin_registros_manuales(_Correcciones(False), None)
     with pytest.raises(RuntimeError, match="registros manuales"):
         MANUAL.exigir_sin_registros_manuales(_Correcciones(True), None)
+
+
+def test_historial_de_puesto_empieza_con_el_puesto_actual(empleado: Any) -> None:
+    from django.apps import apps
+
+    from asistencia.personal.models import AsignacionPuesto
+
+    historial = importlib.import_module(
+        "asistencia.personal.migrations.0003_historial_y_movimientos"
+    )
+    assert not AsignacionPuesto.objects.exists()
+    historial.puesto_inicial(apps, None)
+    a = AsignacionPuesto.objects.get()
+    assert (a.empleado_id, a.puesto_id, a.vigente_desde) == (
+        empleado.pk,
+        empleado.puesto_id,
+        empleado.fecha_alta,
+    )
+    assert a.autor_id is None

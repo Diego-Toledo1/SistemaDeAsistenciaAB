@@ -27,6 +27,8 @@ TABLAS = [
     "registros_revisionincidencia",
     "registros_mensajeduda",
     "registros_atencionmensaje",
+    "personal_asignacionpuesto",
+    "personal_movimientoempleado",
 ]
 
 

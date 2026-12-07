@@ -150,11 +150,13 @@ def tiene_registros(puesto: Puesto) -> bool:
     """Con personas asignadas, checadas, registros manuales o dudas, su zona horaria
     ya no cambia: los días de esas personas se calculan con ella, aunque checaran
     desde el celular de otro puesto."""
-    from asistencia.personal.models import Empleado
+    from asistencia.personal.models import AsignacionPuesto, Empleado
     from asistencia.registros.models import Checada, Correccion, MensajeDuda
 
     return (
         Empleado.objects.filter(puesto=puesto).exists()
+        # Quien estuvo antes en el puesto (D-106) también tiene días en su zona.
+        or AsignacionPuesto.objects.filter(puesto=puesto).exists()
         or Checada.objects.filter(puesto=puesto).exists()
         or Correccion.objects.filter(puesto=puesto).exists()
         or MensajeDuda.objects.filter(puesto=puesto).exists()

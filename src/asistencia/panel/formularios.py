@@ -7,6 +7,7 @@ from typing import Any
 from django import forms
 
 from asistencia.panel.consultas import PRIMERA_FECHA
+from asistencia.personal.models import Genero, TipoEmpleado
 from asistencia.registros.correcciones import MOTIVO_MAXIMO
 from asistencia.registros.models import AccionCorreccion
 
@@ -154,3 +155,80 @@ class ManualForm(forms.Form):
         campo = self.fields["puesto"]
         if isinstance(campo, forms.ChoiceField):
             campo.choices = puestos
+
+
+class _Nacimiento(forms.DateField):
+    widget = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(
+            input_formats=["%Y-%m-%d"],
+            required=False,
+            error_messages={"invalid": "la fecha no es válida."},
+            **kwargs,
+        )
+
+
+class DatosForm(forms.Form):
+    """Datos de la persona (parte 7b). Las reglas van en ``personal.empleados``."""
+
+    nombre_completo = forms.CharField(
+        label="Nombre completo",
+        max_length=400,
+        error_messages={
+            "required": "escribe el nombre completo.",
+            "max_length": "el nombre es demasiado largo.",
+        },
+    )
+    tipo = forms.ChoiceField(
+        label="Tipo",
+        choices=TipoEmpleado.choices,
+        error_messages={"required": "elige el tipo.", "invalid_choice": "elige el tipo."},
+    )
+    telefono = forms.CharField(
+        label="Teléfono personal",
+        required=False,
+        max_length=30,
+        error_messages={"max_length": "escribe los 10 dígitos, sin espacios."},
+    )
+    fecha_nacimiento = _Nacimiento(label="Fecha de nacimiento")
+    genero = forms.ChoiceField(
+        label="Género",
+        choices=Genero.choices,
+        initial=Genero.SIN_ESPECIFICAR,
+        error_messages={"required": "elige una opción.", "invalid_choice": "elige una opción."},
+    )
+
+
+class AltaForm(DatosForm):
+    empresa = forms.TypedChoiceField(
+        label="Empresa",
+        coerce=int,
+        error_messages={"required": "elige la empresa.", "invalid_choice": "elige la empresa."},
+    )
+    puesto = forms.TypedChoiceField(
+        label="Puesto",
+        coerce=int,
+        error_messages={"required": "elige el puesto.", "invalid_choice": "elige el puesto."},
+    )
+    horario = forms.TypedChoiceField(
+        label="Horario",
+        coerce=int,
+        required=False,
+        empty_value=None,
+        error_messages={"invalid_choice": "elige un horario de la lista."},
+    )
+    fecha_alta = _Fecha(label="Fecha de ingreso", error_messages={"required": "pon la fecha."})
+
+    def __init__(
+        self,
+        *args: Any,
+        empresas: list[tuple[int, str]],
+        puestos: list[tuple[int, str]],
+        horarios: list[tuple[int, str]],
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["empresa"].choices = empresas  # type: ignore[attr-defined]
+        self.fields["puesto"].choices = puestos  # type: ignore[attr-defined]
+        self.fields["horario"].choices = [("", "Sin horario por ahora"), *horarios]  # type: ignore[attr-defined]

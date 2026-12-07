@@ -1,0 +1,8 @@
+<div class="campo{% if todo %} todo{% endif %}">
+  <label for="{{ campo.auto_id }}">{{ campo.label }}</label>
+  <select id="{{ campo.auto_id }}" name="{{ campo.html_name }}"{% if campo.field.required %} required{% endif %}{% if campo.errors and pista %} aria-describedby="{{ campo.auto_id }}-e {{ campo.auto_id }}-pista"{% elif campo.errors %} aria-describedby="{{ campo.auto_id }}-e"{% elif pista %} aria-describedby="{{ campo.auto_id }}-pista"{% endif %}{% if campo.errors %} aria-invalid="true"{% endif %}>
+    {% if vacio %}<option value="">{{ vacio }}</option>{% endif %}{% for v, t in campo.field.choices %}{% if v != "" %}<option value="{{ v }}"{% if v|stringformat:'s' == campo.value|stringformat:'s' %} selected{% endif %}>{{ t }}</option>{% elif not vacio %}<option value=""{% if not campo.value %} selected{% endif %}>{{ t }}</option>{% endif %}{% endfor %}
+  </select>
+  {% include "panel/_error_campo.html" %}
+  {% if pista %}<span class="suave chico" id="{{ campo.auto_id }}-pista">{{ pista }}</span>{% endif %}
+</div>

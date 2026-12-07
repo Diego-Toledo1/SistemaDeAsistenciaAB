@@ -1,0 +1,288 @@
+"""Alta y datos del personal desde el panel (parte 7b, D-105, D-111, D-114).
+
+Cada persona checa escribiendo su nombre completo tal como se registró aquí:
+por eso el nombre completo no se repite entre el personal activo (D-111). La
+empresa no se cambia: un cambio de empresa es una baja y un alta nueva (D-086).
+
+Todo va a la bitácora sin datos personales (solo qué campos cambiaron) y al
+historial de la persona (``MovimientoEmpleado``), del que sale "Cambios
+recientes" del Inicio (D-115).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from django.contrib.auth.models import User
+from django.db import connection, transaction
+from django.db.models import Q
+from django.utils import timezone
+from django.views.decorators.debug import sensitive_variables
+
+from asistencia.auditoria.models import Bitacora
+from asistencia.catalogos.models import ZONAS_HORARIAS_MX, Empresa, Puesto
+from asistencia.comun.texto import limpiar
+from asistencia.dominio.identificacion import LONGITUD_MAXIMA, normalizar_nombre
+from asistencia.dominio.tiempo import fecha_local
+from asistencia.personal.models import (
+    AsignacionHorario,
+    AsignacionPuesto,
+    Empleado,
+    Genero,
+    Horario,
+    MovimientoEmpleado,
+    TipoEmpleado,
+    TipoMovimiento,
+)
+
+# Un doble envío llega en segundos; el mismo nombre más tarde ya es otra persona.
+_VENTANA_DOBLE_ENVIO = timedelta(minutes=2)
+# Candado de transacción para altas y cambios de nombre: dos administradores no
+# pueden registrar a la vez el mismo nombre completo.
+_CANDADO = 7_100_002
+# Un ingreso se registra cuando ya pasó o está por pasar, no con meses de anticipación.
+DIAS_ADELANTE_ALTA = 60
+NACIMIENTO_MINIMO = date(1900, 1, 1)
+# Los que se pueden cambiar en "Editar datos" (D-086: la empresa no).
+CAMPOS_EDITABLES = ("nombre_completo", "tipo", "telefono", "fecha_nacimiento", "genero")
+
+
+class DatosInvalidos(Exception):
+    """No se guardó nada. ``errores`` dice qué falló en cada campo, todos a la vez
+    (campo vacío: error general)."""
+
+    def __init__(self, mensaje: str, campo: str = "", errores: dict[str, str] | None = None):
+        super().__init__(mensaje)
+        self.campo = campo
+        self.errores = errores if errores is not None else {campo: mensaje}
+
+
+class YaGuardado(Exception):
+    """Doble envío: la misma alta ya se había guardado (``empleado``)."""
+
+    def __init__(self, empleado: Empleado) -> None:
+        super().__init__()
+        self.empleado = empleado
+
+
+@dataclass(frozen=True, slots=True)
+class DatosPersona:
+    nombre_completo: str
+    tipo: str
+    telefono: str
+    fecha_nacimiento: date | None
+    genero: str
+
+
+@dataclass(frozen=True, slots=True)
+class DatosAlta:
+    persona: DatosPersona
+    empresa_id: int
+    puesto_id: int
+    horario_id: int | None
+    fecha_alta: date
+
+
+def hoy() -> date:
+    return timezone.localdate()
+
+
+def hoy_mas_atrasado() -> date:
+    """El "hoy" más temprano entre las zonas de México: alguien con baja de ayer
+    en el centro puede seguir checando hoy en Tijuana."""
+    ahora = timezone.now()
+    return min(fecha_local(ahora, ZoneInfo(z)) for z, _ in ZONAS_HORARIAS_MX)
+
+
+@sensitive_variables()
+def revisar_nombre(texto: str) -> str:
+    nombre = limpiar(texto)
+    if not nombre:
+        raise DatosInvalidos("Escribe el nombre completo.", "nombre_completo")
+    if len(nombre) > LONGITUD_MAXIMA:
+        raise DatosInvalidos(
+            f"El nombre debe tener a lo más {LONGITUD_MAXIMA} caracteres.", "nombre_completo"
+        )
+    # Con lo que se compara al checar: letras sin acentos. Al menos nombre y
+    # un apellido, para que de verdad sea el nombre completo (D-111).
+    palabras = normalizar_nombre(nombre).split()
+    # Sin números: "José L0pez" no la encontraría al escribir "José López".
+    if len(palabras) < 2 or not all(p.isalpha() for p in palabras):
+        raise DatosInvalidos(
+            "Escribe el nombre completo con apellidos, solo con letras.", "nombre_completo"
+        )
+    return nombre
+
+
+def _revisar_persona(d: DatosPersona, fecha_alta: date) -> DatosPersona:
+    """Revisa todos los campos y reporta todos los errores juntos."""
+    errores: dict[str, str] = {}
+    nombre = ""
+    try:
+        nombre = revisar_nombre(d.nombre_completo)
+    except DatosInvalidos as ex:
+        errores.update(ex.errores)
+    if d.tipo not in TipoEmpleado.values:
+        errores["tipo"] = "Elige si es guardia o limpieza."
+    if d.genero not in Genero.values:
+        errores["genero"] = "Elige una opción de la lista."
+    telefono = d.telefono.strip()
+    if telefono and not (len(telefono) == 10 and telefono.isascii() and telefono.isdigit()):
+        errores["telefono"] = "Escribe los 10 dígitos, sin espacios."
+    nacimiento = d.fecha_nacimiento
+    if nacimiento is not None and not (NACIMIENTO_MINIMO <= nacimiento < fecha_alta):
+        errores["fecha_nacimiento"] = "La fecha de nacimiento debe ser antes del ingreso."
+    if errores:
+        campo, mensaje = next(iter(errores.items()))
+        raise DatosInvalidos(mensaje, campo, errores)
+    return DatosPersona(nombre, d.tipo, telefono, nacimiento, d.genero)
+
+
+def errores_de_lo_escrito(nombre: str, telefono: str) -> dict[str, str]:
+    """Para mostrar junto con los errores del formulario: nombre y teléfono tal
+    como se escribieron (así se ven todos los errores en un solo envío)."""
+    errores: dict[str, str] = {}
+    try:
+        revisar_nombre(nombre)
+    except DatosInvalidos as ex:
+        errores.update(ex.errores)
+    tel = telefono.strip()
+    if tel and not (len(tel) == 10 and tel.isascii() and tel.isdigit()):
+        errores["telefono"] = "Escribe los 10 dígitos, sin espacios."
+    return errores
+
+
+def activos_desde_hoy() -> Any:
+    """Quienes siguen o seguirán trabajando: para no repetir su nombre completo."""
+    dia = hoy_mas_atrasado()
+    return Empleado.objects.filter(Q(fecha_baja__isnull=True) | Q(fecha_baja__gte=dia))
+
+
+def nombre_repetido(nombre: str, excepto: int | None = None) -> Empleado | None:
+    normalizado = normalizar_nombre(nombre)
+    qs = activos_desde_hoy().filter(nombre_normalizado=normalizado)
+    if excepto is not None:
+        qs = qs.exclude(pk=excepto)
+    repetido: Empleado | None = qs.first()
+    return repetido
+
+
+def _candado() -> None:
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [_CANDADO])
+
+
+def _bitacora(
+    accion: str, e: Empleado, detalle: dict[str, Any], actor: User, ip: str | None
+) -> None:
+    Bitacora.objects.create(
+        actor=actor,
+        accion=accion,
+        objeto_tipo="Empleado",
+        objeto_id=str(e.pk),
+        detalle=detalle,
+        ip=ip,
+    )
+
+
+@sensitive_variables()
+@transaction.atomic
+def dar_de_alta(d: DatosAlta, actor: User, ip: str | None = None) -> Empleado:
+    errores: dict[str, str] = {}
+    if not (date(2020, 1, 1) <= d.fecha_alta <= hoy() + timedelta(days=DIAS_ADELANTE_ALTA)):
+        errores["fecha_alta"] = (
+            f"La fecha de ingreso debe ser a lo más {DIAS_ADELANTE_ALTA} días adelante."
+        )
+    persona = None
+    try:
+        persona = _revisar_persona(d.persona, d.fecha_alta)
+    except DatosInvalidos as ex:
+        errores.update(ex.errores)
+    empresa = Empresa.objects.filter(pk=d.empresa_id, activa=True).first()
+    if empresa is None:
+        errores["empresa"] = "Elige una empresa activa."
+    puesto = Puesto.objects.filter(pk=d.puesto_id, activo=True).first()
+    if puesto is None:
+        errores["puesto"] = "Elige un puesto activo."
+    horario = None
+    if d.horario_id is not None:
+        horario = Horario.objects.filter(pk=d.horario_id).first()
+        if horario is None:
+            errores["horario"] = "Elige un horario de la lista."
+    if errores or persona is None or empresa is None or puesto is None:
+        campo, mensaje = next(iter(errores.items()))
+        raise DatosInvalidos(mensaje, campo, errores)
+    _candado()
+    otro = nombre_repetido(persona.nombre_completo)
+    if otro is not None:
+        reciente = MovimientoEmpleado.objects.filter(
+            empleado=otro,
+            tipo=TipoMovimiento.ALTA,
+            autor=actor,
+            creada_en__gte=timezone.now() - _VENTANA_DOBLE_ENVIO,
+        ).exists()
+        if reciente and otro.nombre_completo == persona.nombre_completo:
+            raise YaGuardado(otro)
+        raise DatosInvalidos(
+            "Ya hay una persona activa con ese nombre completo: cada quien checa con su"
+            " nombre, así que no se puede repetir. Revisa si ya estaba registrada.",
+            "nombre_completo",
+        )
+    e = Empleado.objects.create(
+        nombre_completo=persona.nombre_completo,
+        tipo=persona.tipo,
+        empresa=empresa,
+        puesto=puesto,
+        telefono=persona.telefono,
+        fecha_nacimiento=persona.fecha_nacimiento,
+        genero=persona.genero,
+        fecha_alta=d.fecha_alta,
+    )
+    AsignacionPuesto.objects.create(
+        empleado=e, puesto=puesto, vigente_desde=d.fecha_alta, autor=actor
+    )
+    if horario is not None:
+        AsignacionHorario.objects.create(empleado=e, horario=horario, vigente_desde=d.fecha_alta)
+    MovimientoEmpleado.objects.create(
+        empleado=e, tipo=TipoMovimiento.ALTA, fecha=d.fecha_alta, autor=actor
+    )
+    _bitacora(
+        "EMPLEADO_ALTA",
+        e,
+        {"puesto": puesto.pk, "empresa": empresa.pk, "horario": horario.pk if horario else None},
+        actor,
+        ip,
+    )
+    return e
+
+
+@sensitive_variables()
+@transaction.atomic
+def cambiar_datos(pk: int, d: DatosPersona, actor: User, ip: str | None = None) -> list[str]:
+    """Guarda lo que cambió y dice qué campos fueron (vacío: nada cambió)."""
+    _candado()
+    e = Empleado.objects.select_for_update().filter(pk=pk).first()
+    if e is None:
+        raise DatosInvalidos("Esa persona ya no existe.")
+    persona = _revisar_persona(d, e.fecha_alta)
+    cambiados = [c for c in CAMPOS_EDITABLES if getattr(persona, c) != getattr(e, c)]
+    if not cambiados:
+        return []
+    sigue = e.fecha_baja is None or e.fecha_baja >= hoy_mas_atrasado()
+    if "nombre_completo" in cambiados and sigue:
+        otro = nombre_repetido(persona.nombre_completo, excepto=e.pk)
+        if otro is not None:
+            raise DatosInvalidos(
+                "Ya hay otra persona activa con ese nombre completo.", "nombre_completo"
+            )
+    for c in cambiados:
+        setattr(e, c, getattr(persona, c))
+    e.save(update_fields=[*cambiados, "nombre_normalizado", "actualizado_en"])
+    MovimientoEmpleado.objects.create(
+        empleado=e, tipo=TipoMovimiento.DATOS, campos=cambiados, autor=actor
+    )
+    _bitacora("EMPLEADO_DATOS", e, {"campos": cambiados}, actor, ip)
+    return cambiados
