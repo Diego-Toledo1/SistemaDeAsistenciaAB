@@ -38,7 +38,7 @@ from asistencia.panel.datos_incidencias import (
     renglones,
 )
 from asistencia.panel.menu import MENU
-from asistencia.personal.models import Empleado
+from asistencia.personal.models import Empleado, MovimientoEmpleado, TipoMovimiento
 from asistencia.personal.servicios import vigentes as vacaciones_vigentes
 from asistencia.registros.calculo import DiaEmpleado
 from asistencia.registros.models import AccionCorreccion, Checada, Correccion, MensajeDuda
@@ -70,6 +70,43 @@ def _pagina(request: HttpRequest, plantilla: str, seccion: str, **contexto: Any)
             else mensajes_sin_atender(),
         },
     )
+
+
+_ETIQUETAS_CAMPO = {
+    "nombre_completo": "nombre",
+    "tipo": "tipo",
+    "telefono": "teléfono",
+    "fecha_nacimiento": "nacimiento",
+    "genero": "género",
+}
+
+
+def _movimientos(e: Empleado) -> list[tuple[MovimientoEmpleado, str]]:
+    """Historial de la persona, con los campos cambiados en palabras."""
+    qs = MovimientoEmpleado.objects.filter(empleado=e).select_related("autor")
+    return [
+        (m, ", ".join(_ETIQUETAS_CAMPO.get(c, c) for c in m.campos))
+        for m in qs.order_by("-creada_en")[:50]
+    ]
+
+
+# "Cambios recientes" del Inicio (D-115): lo que cambia quién trabaja y dónde.
+DIAS_CAMBIOS = 7
+MAX_CAMBIOS = 12
+TIPOS_CAMBIO = (
+    TipoMovimiento.ALTA,
+    TipoMovimiento.BAJA,
+    TipoMovimiento.BAJA_DESHECHA,
+    TipoMovimiento.CAMBIO_PUESTO,
+)
+
+
+def cambios_recientes(ahora: datetime) -> tuple[list[MovimientoEmpleado], int]:
+    qs = MovimientoEmpleado.objects.filter(
+        tipo__in=TIPOS_CAMBIO, creada_en__gte=ahora - timedelta(days=DIAS_CAMBIOS)
+    )
+    lista = list(qs.select_related("empleado", "autor").order_by("-creada_en")[:MAX_CAMBIOS])
+    return lista, qs.count() if len(lista) == MAX_CAMBIOS else len(lista)
 
 
 def mensajes_sin_atender() -> int:
@@ -253,6 +290,7 @@ def inicio(request: HttpRequest) -> HttpResponse:
             zonas.setdefault(z.pk, [])
     sin_calcular = conteo[p.ERROR]
     sin_atender = mensajes_sin_atender()
+    cambios, total_cambios = cambios_recientes(ahora)
     atencion = [
         (
             sin_atender,
@@ -303,6 +341,9 @@ def inicio(request: HttpRequest) -> HttpResponse:
         dias_por_revisar=DIAS_POR_OMISION,
         atencion=atencion,
         mensajes_sin_atender=sin_atender,
+        cambios=cambios,
+        total_cambios=total_cambios,
+        dias_cambios=DIAS_CAMBIOS,
         laborales=len(laborales),
         faltas=p.columnas(
             [
@@ -623,5 +664,8 @@ def empleado(request: HttpRequest, pk: int) -> HttpResponse:
         hueco=range(dias_mes[0].weekday()),
         celdas=[_celda(f, evaluados.get(f), f in en_vacaciones) for f in dias_mes],
         filas=filas,
+        movimientos=_movimientos(e),
+        # Con baja futura sigue trabajando: se puede cambiar de puesto hasta su baja.
+        trabaja=e.fecha_baja is None or e.fecha_baja >= hoy,
         zona_texto=e.puesto.get_zona_horaria_display(),
     )

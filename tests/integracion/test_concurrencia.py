@@ -473,3 +473,39 @@ def test_alta_del_mismo_nombre_a_la_vez_guarda_una(puesto_real: Puesto) -> None:
     rechazos = [r for r in resultados if isinstance(r, altas.DatosInvalidos)]
     assert len(rechazos) == HILOS - 1, resultados
     assert MovimientoEmpleado.objects.filter(tipo="ALTA").count() == 1
+
+
+def test_deshacer_baja_y_alta_del_mismo_nombre_a_la_vez(puesto_real: Puesto) -> None:
+    # D-118: deshacer una baja revisa el nombre con el mismo candado que el alta;
+    # si no, quedarían dos personas activas con el mismo nombre.
+    from asistencia.personal import empleados as altas
+
+    empresa = Empresa.objects.create(nombre="Empresa de bajas")
+    admins = [User.objects.create_user(username=f"baja_{n}", password=None) for n in range(2)]
+    antigua = Empleado.objects.create(
+        nombre_completo="Rosa Martínez Luna",
+        tipo="GUARDIA",
+        empresa=empresa,
+        puesto=puesto_real,
+        fecha_alta=date(2026, 1, 1),
+        fecha_baja=date(2026, 2, 1),
+    )
+    tareas = [
+        partial(altas.deshacer_baja, antigua.pk, "Regresa al servicio", admins[0]),
+        partial(
+            altas.dar_de_alta,
+            altas.DatosAlta(
+                altas.DatosPersona("rosa martinez luna", "GUARDIA", "", None, "SIN_ESPECIFICAR"),
+                empresa.pk,
+                puesto_real.pk,
+                None,
+                altas.hoy(),
+            ),
+            admins[1],
+        ),
+    ]
+    with patch.object(altas, "nombre_repetido", _lento(altas.nombre_repetido)):
+        resultados = _a_la_vez(tareas)
+    activos = Empleado.objects.filter(empresa=empresa, fecha_baja__isnull=True).count()
+    assert activos == 1, resultados
+    assert sum(isinstance(r, altas.DatosInvalidos) for r in resultados) == 1, resultados

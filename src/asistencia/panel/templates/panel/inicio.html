@@ -30,6 +30,12 @@
     </ul>
   </section>
 </div>
+<section class="caja" aria-labelledby="t-cambios">
+  <header><h2 id="t-cambios">Cambios recientes</h2><span class="suave chico">Altas, bajas y cambios de puesto de los últimos {{ dias_cambios }} días{% if total_cambios > cambios|length %}: los {{ cambios|length }} más recientes de {{ total_cambios }}{% endif %}</span></header>
+  {% if cambios %}<ul class="cambios">{% for m in cambios %}
+    <li><span class="tipo-cambio">{{ m.get_tipo_display }}</span> <a href="{% url 'panel:empleado' m.empleado_id %}">{{ m.empleado.nombre_completo }}</a>{% if m.fecha %} <span class="suave">{% if m.tipo == "BAJA" %}último día {% elif m.tipo == "BAJA_DESHECHA" %}tenía baja el {% else %}desde {% endif %}{{ m.fecha|date:"d/m/Y" }}</span>{% endif %}<span class="sub">{{ m.autor.get_username }}, {{ m.creada_en|date:"d/m/Y H:i" }}{% if m.motivo %}. {{ m.motivo }}{% endif %}</span></li>{% endfor %}
+  </ul>{% else %}<p class="suave">Sin altas, bajas ni cambios de puesto en esos días.</p>{% endif %}
+</section>
 <div class="dos iguales">
   <section class="caja"><header><h2>Faltas por día</h2><span class="suave chico">{{ laborales }} días laborales</span></header>
     {% include "panel/_columnas.html" with columnas=faltas color="sin" titulo="Faltas por día" %}</section>

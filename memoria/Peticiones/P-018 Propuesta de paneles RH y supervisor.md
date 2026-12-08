@@ -106,6 +106,9 @@ Origen: archivo `dashboard.txt` del usuario, fuera del repositorio. Complementa 
 - **2026-12-07** El usuario autoriza la subida de la 7a (`32e541e`). Respuestas al plan de la 7b: nombre completo obligatorio y sin repetir (D-111); cambio de puesto hoy o pasado (D-112); baja con motivo y reversible, con aviso inmediato en el panel (D-113); pide explicar para qué sirve el horario y agrega quitar falta y falta manual ([[P-019 Quitar falta y falta manual]]) y un apartado para registrar la asistencia de varios guardias.
 - **2026-12-07** Parte 7b1 escrita: alta y edición de datos del personal, historial de puesto con el cálculo por día en la zona del puesto de ese día, historial de movimientos (D-117; migración `personal.0003`). Comprobado que la prueba de concurrencia de altas falla sin el candado (3 altas repetidas). pytest 1210, navegador 352 + panel 447. Falta la revisión independiente.
 - **2026-12-07** Revisión independiente de la 7b1 (D-118): 0 altas, 2 medias, 4 bajas, corregidas (la nota de deshacer baja queda para la 7b2). pytest 1225, navegador 352 + panel 447, ruff sin errores, mypy con los 26 previos. Commit local.
+- **2026-12-07** El usuario autoriza la subida de la 7b1 (`8f6fc98`) y pide continuar.
+- **2026-12-07** Parte 7b2 escrita: baja, deshacer baja, cambio de puesto, "Movimientos" en el panel del empleado y "Cambios recientes" en el Inicio (D-119). Comprobado que la prueba de concurrencia de deshacer baja contra un alta del mismo nombre falla sin el candado. pytest 1265, navegador 352 + panel 459. Falta la revisión independiente.
+- **2026-12-07** Revisión independiente de la 7b2 (D-120): 0 altas, 3 medias, 4 bajas, todas corregidas. pytest 1273, navegador 352 + panel 459, ruff sin errores, mypy con los 26 previos. Commit local.
 
 ## Requisito transversal (D-088)
 

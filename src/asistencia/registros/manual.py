@@ -19,6 +19,7 @@ from asistencia.catalogos.models import Puesto
 from asistencia.comun.texto import limpiar, tiene_palabra
 from asistencia.dominio.correcciones import validar_agregado
 from asistencia.dominio.jornada import TipoChecada
+from asistencia.personal.empleados import puesto_en
 from asistencia.personal.models import Empleado
 from asistencia.personal.servicios import vigentes as vacaciones_vigentes
 from asistencia.registros.calculo import checadas_vigentes
@@ -100,7 +101,8 @@ def revisar_registro(
         tipo=tipo,
         instante=instante,
         zona=zona,
-        fuera_de_puesto=puesto.pk != empleado.puesto_id,
+        # Contra el puesto que tenía ese día, no el actual (D-120).
+        fuera_de_puesto=puesto.pk != puesto_en(empleado, fecha).pk,
         ubicacion=texto_ubicacion,
         en_vacaciones=vacaciones_vigentes()
         .filter(empleado=empleado, primer_dia__lte=fecha, ultimo_dia__gte=fecha)

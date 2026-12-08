@@ -118,5 +118,5 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-12-07, confirmado) "Quitar falta" hace que el día ya no cuente como falta. → [[P-019 Quitar falta y falta manual]]
 - [ ] Importar empleados desde Excel: cuándo y con qué columnas (necesita una librería para leer Excel). → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] Corregir la fecha de ingreso desde el panel (no está en la 7b1: mueve el historial de puesto y horario). → [[P-018 Propuesta de paneles RH y supervisor]]
-- [ ] 7b2: al cambiar de puesto a alguien sin historial (datos sembrados), crear primero su asignación desde el ingreso con el puesto anterior.
-- [ ] 7b2: deshacer una baja revisa el nombre repetido con `_candado()` y `nombre_repetido` (D-118).
+- [x] (2026-12-07, hecho en la 7b2) 7b2: al cambiar de puesto a alguien sin historial (datos sembrados), crear primero su asignación desde el ingreso con el puesto anterior.
+- [x] (2026-12-07, hecho en la 7b2) 7b2: deshacer una baja revisa el nombre repetido con `_candado()` y `nombre_repetido` (D-118).

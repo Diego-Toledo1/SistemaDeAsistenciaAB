@@ -273,7 +273,8 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     await p.selectOption("#id_empresa", { index: 1 });
     await p.selectOption("#id_puesto", { index: 1 });
     await p.selectOption("#id_horario", { index: 1 });
-    const hoy = new Date().toISOString().slice(0, 10);
+    // Fecha del centro: el servidor no acepta cambios de puesto en fechas futuras.
+    const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
     await p.fill("#id_fecha_alta", hoy);
     await p.fill("#id_telefono", "55123");
     await Promise.all([p.waitForNavigation(), p.click("button:has-text('Dar de alta')")]);
@@ -301,6 +302,46 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     ok("teléfono nuevo en la ficha", (await p.locator(".ficha").innerText()).includes("559 876 5432"));
     const desborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok("empleado sin desborde 375", desborde <= 0);
+    ok("movimientos: alta y datos", (await p.locator("section[aria-labelledby='t-mov'] li").count()) === 2);
+    ok("movimientos: campo en palabras", (await p.locator("section[aria-labelledby='t-mov']").innerText()).includes("Cambió: teléfono"));
+    const ficha = p.url();
+
+    // Parte 7b2: cambio de puesto, baja y deshacer baja.
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Cambiar de puesto')")]);
+    await p.selectOption("#id_puesto", { index: 2 });
+    await p.fill("#id_desde", hoy);
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Cambiar de puesto')")]);
+    ok("puesto: sin motivo marca error", (await p.locator("#id_motivo-e").innerText()).includes("motivo"));
+    await p.fill("#id_motivo", "Rotación de prueba");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Cambiar de puesto')")]);
+    ok("puesto guardado", (await p.locator(".avisos").innerText()).includes("Cambio de puesto guardado"));
+
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Dar de baja')")]);
+    await p.fill("#id_fecha", "2019-01-01");
+    await p.fill("#id_motivo", "12");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Dar de baja')")]);
+    ok("baja: fecha antes del ingreso marca error", (await p.locator("#id_fecha-e").count()) === 1);
+    ok("baja: motivo con números marca error", (await p.locator("#id_motivo-e").count()) === 1);
+    await p.fill("#id_fecha", hoy);
+    await p.fill("#id_motivo", "Prueba del navegador");
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-baja-375-light.png`, fullPage: true });
+    await Promise.all([p.waitForNavigation(), p.locator("button:has-text('Dar de baja')").dblclick()]);
+    await p.waitForLoadState();
+    ok("baja guardada", (await p.locator("a:has-text('Deshacer baja')").count()) === 1);
+    await p.goto(BASE);
+    const cambios = await p.locator("section[aria-labelledby='t-cambios']").innerText();
+    ok("cambios recientes: baja", cambios.includes("Rosaura Navegador Ficticia") && cambios.includes("Baja"));
+    ok("cambios recientes: una sola baja", (await p.locator("ul.cambios li:has-text('Rosaura'):has-text('último día')").count()) === 1);
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-inicio-cambios-375-light.png`, fullPage: true });
+    await p.goto(ficha);
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Deshacer baja')")]);
+    await p.fill("#id_motivo", "Fue un error de prueba");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Deshacer baja')")]);
+    ok("baja deshecha", (await p.locator(".avisos").innerText()).includes("Baja deshecha"));
+    ok("vuelve a tener 'Dar de baja'", (await p.locator("a:has-text('Dar de baja')").count()) === 1);
+    ok("ficha sin desborde 375 tras la 7b2", (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
     await p.close();
   }
 

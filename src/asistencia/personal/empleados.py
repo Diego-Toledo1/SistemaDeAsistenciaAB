@@ -24,10 +24,11 @@ from django.views.decorators.debug import sensitive_variables
 
 from asistencia.auditoria.models import Bitacora
 from asistencia.catalogos.models import ZONAS_HORARIAS_MX, Empresa, Puesto
-from asistencia.comun.texto import limpiar
+from asistencia.comun.texto import limpiar, tiene_palabra
 from asistencia.dominio.identificacion import LONGITUD_MAXIMA, normalizar_nombre
 from asistencia.dominio.tiempo import fecha_local
 from asistencia.personal.models import (
+    MOTIVO_MOVIMIENTO_MAXIMO,
     AsignacionHorario,
     AsignacionPuesto,
     Empleado,
@@ -286,3 +287,209 @@ def cambiar_datos(pk: int, d: DatosPersona, actor: User, ip: str | None = None) 
     )
     _bitacora("EMPLEADO_DATOS", e, {"campos": cambiados}, actor, ip)
     return cambiados
+
+
+# --- Baja y cambio de puesto (parte 7b2, D-112, D-113) -----------------------------
+
+
+@sensitive_variables()
+def revisar_motivo(texto: str) -> str:
+    motivo = limpiar(texto)
+    if not tiene_palabra(motivo):
+        raise DatosInvalidos(
+            "Escribe el motivo con al menos una palabra de 3 letras o más.", "motivo"
+        )
+    if len(motivo) > MOTIVO_MOVIMIENTO_MAXIMO:
+        raise DatosInvalidos(
+            f"El motivo debe tener a lo más {MOTIVO_MOVIMIENTO_MAXIMO} caracteres.", "motivo"
+        )
+    return motivo
+
+
+def _con_candado(pk: int) -> Empleado:
+    _candado()
+    e = Empleado.objects.select_related("puesto").select_for_update(of=("self",)).filter(pk=pk)
+    encontrado: Empleado | None = e.first()
+    if encontrado is None:
+        raise DatosInvalidos("Esa persona ya no existe.")
+    return encontrado
+
+
+def _reciente(e: Empleado, tipo: str, actor: User, fecha: date | None) -> bool:
+    """El mismo movimiento recién guardado por el mismo administrador: doble envío."""
+    return MovimientoEmpleado.objects.filter(
+        empleado=e,
+        tipo=tipo,
+        autor=actor,
+        fecha=fecha,
+        creada_en__gte=timezone.now() - _VENTANA_DOBLE_ENVIO,
+    ).exists()
+
+
+@sensitive_variables()
+@transaction.atomic
+def dar_de_baja(
+    pk: int, fecha: date, texto_motivo: str, actor: User, ip: str | None = None
+) -> Empleado:
+    """Último día de trabajo: desde el día siguiente el celular ya no la reconoce."""
+    from asistencia.personal.servicios import vigentes as vacaciones_vigentes
+    from asistencia.registros.calculo import dias_con_checadas
+
+    errores: dict[str, str] = {}
+    try:
+        motivo = revisar_motivo(texto_motivo)
+    except DatosInvalidos as ex:
+        errores.update(ex.errores)
+        motivo = ""
+    e = _con_candado(pk)
+    if e.fecha_baja is not None:
+        if e.fecha_baja == fecha and _reciente(e, TipoMovimiento.BAJA, actor, fecha):
+            raise YaGuardado(e)
+        raise DatosInvalidos(
+            f"Ya tiene baja desde el {e.fecha_baja:%d/%m/%Y}. Para cambiarla, deshaz la baja."
+        )
+    maximo = hoy() + timedelta(days=DIAS_ADELANTE_ALTA)
+    if not (e.fecha_alta <= fecha <= maximo):
+        errores["fecha"] = (
+            f"Debe ser desde su ingreso ({e.fecha_alta:%d/%m/%Y}) y a lo más"
+            f" {DIAS_ADELANTE_ALTA} días adelante."
+        )
+    elif dias := dias_con_checadas(e, fecha + timedelta(days=1), hoy() + timedelta(days=2)):
+        errores["fecha"] = (
+            f"Tiene checadas después de esa fecha (la primera, el {dias[0]:%d/%m/%Y}):"
+            " anúlalas antes o elige una fecha posterior."
+        )
+    elif vacaciones_vigentes().filter(empleado=e, ultimo_dia__gt=fecha).exists():
+        errores["fecha"] = "Tiene vacaciones después de esa fecha: cancélalas antes."
+    elif cambio := AsignacionPuesto.objects.filter(empleado=e, vigente_desde__gt=fecha).first():
+        errores["fecha"] = (
+            f"Tiene un cambio de puesto desde el {cambio.vigente_desde:%d/%m/%Y}:"
+            " la baja debe ser ese día o después."
+        )
+    if errores:
+        campo, mensaje = next(iter(errores.items()))
+        raise DatosInvalidos(mensaje, campo, errores)
+    e.fecha_baja = fecha
+    e.save(update_fields=["fecha_baja", "actualizado_en"])
+    MovimientoEmpleado.objects.create(
+        empleado=e, tipo=TipoMovimiento.BAJA, fecha=fecha, motivo=motivo, autor=actor
+    )
+    _bitacora("EMPLEADO_BAJA", e, {"fecha": fecha.isoformat()}, actor, ip)
+    return e
+
+
+@sensitive_variables()
+@transaction.atomic
+def deshacer_baja(pk: int, texto_motivo: str, actor: User, ip: str | None = None) -> Empleado:
+    motivo = revisar_motivo(texto_motivo)
+    e = _con_candado(pk)
+    if e.fecha_baja is None:
+        if MovimientoEmpleado.objects.filter(
+            empleado=e,
+            tipo=TipoMovimiento.BAJA_DESHECHA,
+            autor=actor,
+            creada_en__gte=timezone.now() - _VENTANA_DOBLE_ENVIO,
+        ).exists():
+            raise YaGuardado(e)
+        raise DatosInvalidos("No tiene baja.")
+    # Vuelve a checar con su nombre: no puede chocar con alguien activo (D-111, D-118).
+    if nombre_repetido(e.nombre_completo, excepto=e.pk) is not None:
+        raise DatosInvalidos(
+            "Ya hay otra persona activa con el mismo nombre completo: cambia uno de los"
+            " dos nombres antes de deshacer la baja."
+        )
+    antes = e.fecha_baja
+    e.fecha_baja = None
+    e.save(update_fields=["fecha_baja", "actualizado_en"])
+    MovimientoEmpleado.objects.create(
+        empleado=e, tipo=TipoMovimiento.BAJA_DESHECHA, fecha=antes, motivo=motivo, autor=actor
+    )
+    _bitacora("EMPLEADO_BAJA_DESHECHA", e, {"fecha": antes.isoformat()}, actor, ip)
+    return e
+
+
+def puesto_en(e: Empleado, fecha: date) -> Puesto:
+    """Puesto que tenía en ``fecha`` según su historial (o el actual, sin historial)."""
+    a = (
+        AsignacionPuesto.objects.filter(empleado=e, vigente_desde__lte=fecha)
+        .select_related("puesto")
+        .order_by("-vigente_desde", "-creada_en")
+        .first()
+    )
+    return e.puesto if a is None else a.puesto
+
+
+def cambio_siguiente(e: Empleado, desde: date) -> AsignacionPuesto | None:
+    """El cambio de puesto que sigue a ``desde``: hasta ahí vale uno con fecha anterior."""
+    return (
+        AsignacionPuesto.objects.filter(empleado=e, vigente_desde__gt=desde)
+        .select_related("puesto")
+        .order_by("vigente_desde", "creada_en")
+        .first()
+    )
+
+
+@sensitive_variables()
+@transaction.atomic
+def cambiar_puesto(
+    pk: int,
+    puesto_id: int,
+    desde: date,
+    texto_motivo: str,
+    actor: User,
+    ip: str | None = None,
+) -> Empleado:
+    """Desde hoy o una fecha pasada (D-112). Cada día se calcula en la zona del puesto
+    que tenía ese día; las checadas ya hechas conservan su puesto."""
+    errores: dict[str, str] = {}
+    try:
+        motivo = revisar_motivo(texto_motivo)
+    except DatosInvalidos as ex:
+        errores.update(ex.errores)
+        motivo = ""
+    e = _con_candado(pk)
+    nuevo = Puesto.objects.filter(pk=puesto_id, activo=True).first()
+    if nuevo is None:
+        errores["puesto"] = "Elige un puesto activo."
+    # "Hoy" en la zona más atrasada: la fecha ya llegó en todos los puestos, así
+    # que el puesto actual no cambia antes de tiempo (D-112, D-120).
+    if not (e.fecha_alta <= desde <= hoy_mas_atrasado()):
+        errores["desde"] = (
+            f"Debe ser hoy o una fecha pasada, desde su ingreso ({e.fecha_alta:%d/%m/%Y})."
+        )
+    elif e.fecha_baja is not None and desde > e.fecha_baja:
+        errores["desde"] = f"Tiene baja desde el {e.fecha_baja:%d/%m/%Y}."
+    if not errores and nuevo is not None and puesto_en(e, desde).pk == nuevo.pk:
+        if _reciente(e, TipoMovimiento.CAMBIO_PUESTO, actor, desde):
+            raise YaGuardado(e)
+        errores["puesto"] = "Ese día ya estaba en ese puesto."
+    if errores or nuevo is None:
+        campo, mensaje = next(iter(errores.items()))
+        raise DatosInvalidos(mensaje, campo, errores)
+    anterior = puesto_en(e, desde)
+    # Sin historial (datos de antes): primero, su puesto actual desde su ingreso.
+    if not AsignacionPuesto.objects.filter(empleado=e).exists():
+        AsignacionPuesto.objects.create(
+            empleado=e, puesto=e.puesto, vigente_desde=e.fecha_alta, autor=actor
+        )
+    AsignacionPuesto.objects.create(empleado=e, puesto=nuevo, vigente_desde=desde, autor=actor)
+    actual = (
+        AsignacionPuesto.objects.filter(empleado=e)
+        .order_by("-vigente_desde", "-creada_en")
+        .values_list("puesto_id", flat=True)
+        .first()
+    )
+    if actual is not None and actual != e.puesto_id:
+        e.puesto_id = actual
+        e.save(update_fields=["puesto", "actualizado_en"])
+    MovimientoEmpleado.objects.create(
+        empleado=e, tipo=TipoMovimiento.CAMBIO_PUESTO, fecha=desde, motivo=motivo, autor=actor
+    )
+    _bitacora(
+        "EMPLEADO_PUESTO",
+        e,
+        {"antes": anterior.pk, "despues": nuevo.pk, "desde": desde.isoformat()},
+        actor,
+        ip,
+    )
+    return e

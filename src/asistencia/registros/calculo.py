@@ -144,6 +144,17 @@ def checadas_vigentes(empleado: Empleado, fecha: date) -> list[ChecadaDia]:
     return por_dia.get(fecha, [])
 
 
+def dias_con_checadas(empleado: Empleado, desde: date, hasta: date) -> list[date]:
+    """Días de ``desde`` a ``hasta`` con checadas vigentes (ya con correcciones y
+    registros manuales): una baja no puede dejar checadas después de su fecha."""
+    if hasta < desde:
+        return []
+    originales, correcciones = _leer_checadas([empleado.pk], desde, hasta)
+    zona = ZoneInfo(empleado.puesto.zona_horaria)
+    por_dia = aplicar_correcciones(originales[empleado.pk], correcciones[empleado.pk], zona)
+    return sorted(f for f, checadas in por_dia.items() if checadas and desde <= f <= hasta)
+
+
 def evaluar_periodo(
     empleados: Iterable[Empleado], desde: date, hasta: date, ahora: datetime | None = None
 ) -> dict[int, list[DiaEmpleado]]:

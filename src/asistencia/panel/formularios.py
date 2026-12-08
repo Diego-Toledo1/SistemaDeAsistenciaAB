@@ -232,3 +232,39 @@ class AltaForm(DatosForm):
         self.fields["empresa"].choices = empresas  # type: ignore[attr-defined]
         self.fields["puesto"].choices = puestos  # type: ignore[attr-defined]
         self.fields["horario"].choices = [("", "Sin horario por ahora"), *horarios]  # type: ignore[attr-defined]
+
+
+class _Motivo(forms.CharField):
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(
+            label="Motivo",
+            max_length=1000,
+            error_messages={
+                "required": "escribe el motivo.",
+                "max_length": "el motivo es demasiado largo.",
+            },
+            **kwargs,
+        )
+
+
+class BajaForm(forms.Form):
+    fecha = _Fecha(label="Último día de trabajo", error_messages={"required": "pon la fecha."})
+    motivo = _Motivo()
+
+
+class MotivoForm(forms.Form):
+    motivo = _Motivo()
+
+
+class PuestoForm(forms.Form):
+    puesto = forms.TypedChoiceField(
+        label="Puesto nuevo",
+        coerce=int,
+        error_messages={"required": "elige el puesto.", "invalid_choice": "elige el puesto."},
+    )
+    desde = _Fecha(label="Desde", error_messages={"required": "pon la fecha."})
+    motivo = _Motivo()
+
+    def __init__(self, *args: Any, puestos: list[tuple[int, str]], **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["puesto"].choices = puestos  # type: ignore[attr-defined]

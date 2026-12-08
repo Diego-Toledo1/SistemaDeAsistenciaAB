@@ -21,7 +21,7 @@ from asistencia.dominio.identificacion import normalizar_nombre
 from asistencia.panel import presentacion as p
 from asistencia.panel.acceso import solo_administradores
 from asistencia.panel.acciones import _autor, _empleado, _texto_puesto
-from asistencia.panel.formularios import AltaForm, DatosForm
+from asistencia.panel.formularios import AltaForm, BajaForm, DatosForm, MotivoForm, PuestoForm
 from asistencia.panel.views import _pagina
 from asistencia.personal import empleados as servicio
 from asistencia.personal.models import Horario
@@ -54,9 +54,16 @@ def _persona(datos: dict[str, Any]) -> servicio.DatosPersona:
 def _errores_crudos(request: HttpRequest, form: Any) -> None:
     """Con el formulario inválido el servicio no corre: se agregan los errores
     del nombre y el teléfono para que se vean todos en un solo envío (D-117)."""
-    extra = servicio.errores_de_lo_escrito(
-        request.POST.get("nombre_completo", "")[:1000], request.POST.get("telefono", "")[:100]
-    )
+    extra: dict[str, str] = {}
+    if "nombre_completo" in form.fields:
+        extra = servicio.errores_de_lo_escrito(
+            request.POST.get("nombre_completo", "")[:1000], request.POST.get("telefono", "")[:100]
+        )
+    if "motivo" in form.fields:
+        try:
+            servicio.revisar_motivo(request.POST.get("motivo", "")[:1000])
+        except servicio.DatosInvalidos as ex:
+            extra.update(ex.errores)
     for campo, mensaje in extra.items():
         if campo in form.fields and campo not in form.errors:
             form.add_error(campo, mensaje[:1].lower() + mensaje[1:])
@@ -154,4 +161,109 @@ def datos(request: HttpRequest, pk: int) -> HttpResponse:
         alta=False,
         e=e,
         cancelar=reverse("panel:empleado", args=[e.pk]),
+    )
+
+
+# --- Baja y cambio de puesto (parte 7b2) ----------------------------------------------
+
+
+def _a_su_panel(e: Any) -> HttpResponse:
+    return redirect(reverse("panel:empleado", args=[e.pk]))
+
+
+@solo_administradores
+@require_http_methods(["GET", "POST"])
+def baja(request: HttpRequest, pk: int) -> HttpResponse:
+    e = _empleado(pk)
+    if e.fecha_baja is not None and request.method == "GET":
+        return redirect(reverse("panel:deshacer_baja", args=[e.pk]))
+    form = BajaForm(request.POST if request.method == "POST" else None)
+    error = ""
+    if request.method == "POST" and not form.is_valid():
+        _errores_crudos(request, form)
+    elif request.method == "POST":
+        d = form.cleaned_data
+        try:
+            servicio.dar_de_baja(
+                e.pk, d["fecha"], d["motivo"], _autor(request), ip_cliente(request)
+            )
+        except servicio.YaGuardado:
+            messages.info(request, "Esa baja ya estaba guardada.")
+            return _a_su_panel(e)
+        except servicio.DatosInvalidos as ex:
+            error = _error(form, ex)
+        else:
+            messages.success(
+                request,
+                f"Baja guardada: {e.nombre_completo}, último día {d['fecha']:%d/%m/%Y}."
+                " Desde el día siguiente el celular ya no la reconoce.",
+            )
+            return _a_su_panel(e)
+    return _pagina(request, "panel/baja.html", SECCION, e=e, form=form, error=error)
+
+
+@solo_administradores
+@require_http_methods(["GET", "POST"])
+def deshacer_baja(request: HttpRequest, pk: int) -> HttpResponse:
+    e = _empleado(pk)
+    if e.fecha_baja is None and request.method == "GET":
+        return _a_su_panel(e)
+    form = MotivoForm(request.POST if request.method == "POST" else None)
+    error = ""
+    if request.method == "POST" and not form.is_valid():
+        _errores_crudos(request, form)
+    elif request.method == "POST":
+        try:
+            servicio.deshacer_baja(
+                e.pk, form.cleaned_data["motivo"], _autor(request), ip_cliente(request)
+            )
+        except servicio.YaGuardado:
+            messages.info(request, "La baja ya estaba deshecha.")
+            return _a_su_panel(e)
+        except servicio.DatosInvalidos as ex:
+            error = _error(form, ex)
+        else:
+            messages.success(request, f"Baja deshecha: {e.nombre_completo} vuelve a estar activa.")
+            return _a_su_panel(e)
+    return _pagina(request, "panel/deshacer_baja.html", SECCION, e=e, form=form, error=error)
+
+
+@solo_administradores
+@require_http_methods(["GET", "POST"])
+def puesto(request: HttpRequest, pk: int) -> HttpResponse:
+    e = _empleado(pk)
+    puestos = _opciones()["puestos"]
+    form = PuestoForm(request.POST if request.method == "POST" else None, puestos=puestos)
+    error = ""
+    if request.method == "POST" and not form.is_valid():
+        _errores_crudos(request, form)
+    elif request.method == "POST":
+        d = form.cleaned_data
+        try:
+            servicio.cambiar_puesto(
+                e.pk, d["puesto"], d["desde"], d["motivo"], _autor(request), ip_cliente(request)
+            )
+        except servicio.YaGuardado:
+            messages.info(request, "Ese cambio de puesto ya estaba guardado.")
+            return _a_su_panel(e)
+        except servicio.DatosInvalidos as ex:
+            error = _error(form, ex)
+        else:
+            texto = f"Cambio de puesto guardado desde el {d['desde']:%d/%m/%Y}"
+            siguiente = servicio.cambio_siguiente(e, d["desde"])
+            if siguiente is not None:
+                texto += (
+                    f". Vale hasta el día anterior al {siguiente.vigente_desde:%d/%m/%Y},"
+                    f" cuando pasó a {_texto_puesto(siguiente.puesto)}"
+                )
+            messages.success(request, texto + ".")
+            return _a_su_panel(e)
+    return _pagina(
+        request,
+        "panel/cambiar_puesto.html",
+        SECCION,
+        e=e,
+        form=form,
+        error=error,
+        actual=_texto_puesto(e.puesto),
     )

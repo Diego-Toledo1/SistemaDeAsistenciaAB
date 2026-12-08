@@ -1,7 +1,7 @@
 {% extends "panel/base.html" %}
 {% block titulo %}{{ e.nombre_completo }}{% endblock %}
 {% block contenido %}
-<div class="cab"><div><h1>{{ e.nombre_completo }}</h1><p>{{ e.get_tipo_display }}, {{ e.puesto.servicio.nombre }}</p></div><div class="acciones"><a class="boton claro" href="{% url 'panel:empleados' %}">Volver a empleados</a><a class="boton claro" href="{% url 'panel:datos' e.pk %}">Editar datos</a><a class="boton" href="{% url 'panel:manual' %}?empleado={{ e.pk }}">Registro manual</a></div></div>
+<div class="cab"><div><h1>{{ e.nombre_completo }}</h1><p>{{ e.get_tipo_display }}, {{ e.puesto.servicio.nombre }}</p></div><div class="acciones"><a class="boton claro" href="{% url 'panel:empleados' %}">Volver a empleados</a><a class="boton claro" href="{% url 'panel:datos' e.pk %}">Editar datos</a>{% if trabaja %}<a class="boton claro" href="{% url 'panel:cambiar_puesto' e.pk %}">Cambiar de puesto</a>{% endif %}{% if not e.fecha_baja %}<a class="boton claro" href="{% url 'panel:baja' e.pk %}">Dar de baja</a>{% else %}<a class="boton claro" href="{% url 'panel:deshacer_baja' e.pk %}">Deshacer baja</a>{% endif %}<a class="boton" href="{% url 'panel:manual' %}?empleado={{ e.pk }}">Registro manual</a></div></div>
 <div class="dos">
   <section class="caja" aria-labelledby="t-datos"><h2 id="t-datos" class="vo">Datos</h2>
     <div class="ficha"><div class="foto" role="img" aria-label="Fotografía pendiente">{{ iniciales }}</div>
@@ -13,6 +13,12 @@
     {% include "panel/_barras.html" with barras=resumen %}
   </section>
 </div>
+<section class="caja" aria-labelledby="t-mov">
+  <header><h2 id="t-mov">Movimientos</h2></header>
+  {% if movimientos %}<ul class="cambios">{% for m, campos in movimientos %}
+    <li><span class="tipo-cambio">{{ m.get_tipo_display }}</span>{% if m.fecha %} <span class="suave">{{ m.fecha|date:"d/m/Y" }}</span>{% endif %}<span class="sub">{{ m.autor.get_username }}, {{ m.creada_en|date:"d/m/Y H:i" }}{% if m.motivo %}. {{ m.motivo }}{% endif %}{% if campos %}. Cambió: {{ campos }}{% endif %}</span></li>{% endfor %}
+  </ul>{% else %}<p class="suave">Sin movimientos registrados desde el panel.</p>{% endif %}
+</section>
 <section class="caja" aria-labelledby="t-vac">
   <header><h2 id="t-vac">Vacaciones</h2><a class="boton claro mini" href="{% url 'panel:vacaciones' e.pk %}">Registrar vacaciones</a></header>
   {% for ini, fin, vid in vacaciones %}<div class="pie"><span class="num">Del {{ ini }} al {{ fin }}</span><a class="boton claro mini" href="{% url 'panel:cancelar_vacaciones' e.pk vid %}" aria-label="Cancelar vacaciones del {{ ini }} al {{ fin }}">Cancelar</a></div>{% empty %}<p class="suave">Sin vacaciones registradas. Mientras no se registren, los días sin entrada cuentan como falta.</p>{% endfor %}

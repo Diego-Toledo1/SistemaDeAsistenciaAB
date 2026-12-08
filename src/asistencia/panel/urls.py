@@ -10,6 +10,9 @@ urlpatterns: list[URLPattern] = [
     path("empleados/<int:pk>/", views.empleado, name="empleado"),
     path("empleados/alta/", personal.alta, name="alta"),
     path("empleados/<int:pk>/datos/", personal.datos, name="datos"),
+    path("empleados/<int:pk>/baja/", personal.baja, name="baja"),
+    path("empleados/<int:pk>/deshacer-baja/", personal.deshacer_baja, name="deshacer_baja"),
+    path("empleados/<int:pk>/puesto/", personal.puesto, name="cambiar_puesto"),
     path("asistencia/", views.asistencia, name="asistencia"),
     path("empleados/<int:pk>/vacaciones/", acciones.vacaciones, name="vacaciones"),
     path(

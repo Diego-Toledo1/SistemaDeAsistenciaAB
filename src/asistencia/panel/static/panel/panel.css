@@ -173,3 +173,6 @@ fieldset.campo { border: 0; padding: 0; margin: 0; } fieldset.campo legend { fon
 .chico-b { min-height: 36px; padding: 4px 12px; font-size: 14px; }
 .lista-efectos { margin: 0 0 12px; padding-left: 20px; } .lista-efectos li { margin: 6px 0; max-width: 70ch; }
 .cab h1, .cab p, .aviso, .avisos { overflow-wrap: anywhere; } /* nombres largos sin espacios */
+/* Cambios recientes y movimientos (parte 7b2) */
+.cambios { list-style: none; margin: 0; padding: 0; } .cambios li { padding: 8px 0; border-top: 1px solid var(--linea); overflow-wrap: anywhere; } .cambios li:first-child { border-top: 0; } .cambios .sub { display: block; font-size: 14px; color: var(--suave); }
+.tipo-cambio { display: inline-block; font-size: 13px; font-weight: 600; padding: 1px 8px; border-radius: 8px; border: 1px solid var(--linea); margin-right: 4px; }
