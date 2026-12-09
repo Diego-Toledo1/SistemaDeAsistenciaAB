@@ -36,7 +36,7 @@ def _opciones() -> dict[str, list[tuple[int, str]]]:
         "puestos": sorted(((pu.pk, _texto_puesto(pu)) for pu in puestos), key=lambda x: x[1]),
         "horarios": [
             (h.pk, f"{h.nombre}: {p.horario_texto(h.a_dominio())}")
-            for h in Horario.objects.order_by("hora_entrada", "nombre")
+            for h in Horario.objects.filter(activo=True).order_by("hora_entrada", "nombre")
         ],
     }
 

@@ -43,6 +43,7 @@ from asistencia.dominio.reglas import ReglasAsistencia, ReglasInvalidas
 from asistencia.dominio.tiempo import fecha_local
 from asistencia.personal.models import (
     AJUSTES_FALTA,
+    ORDEN_HORARIO,
     AsignacionHorario,
     AsignacionPuesto,
     Empleado,
@@ -207,7 +208,7 @@ def evaluar_periodo(
     for a in (
         AsignacionHorario.objects.filter(empleado_id__in=ids, vigente_desde__lte=hasta)
         .select_related("horario")
-        .order_by("vigente_desde")
+        .order_by(*ORDEN_HORARIO)
     ):
         asignaciones[a.empleado_id].append(a)
     vacaciones: dict[int, list[tuple[date, date]]] = defaultdict(list)

@@ -20,6 +20,9 @@ const PAGINAS = [
   ["datos", `empleados/${EMPLEADO}/datos/`, "Editar datos"],
   ["sin-registrar", `asistencia/?fecha=${FECHA}&estado=SIN_REGISTRAR`, "Asistencia"],
   ["falta", `empleados/${EMPLEADO}/falta/?fecha=${FECHA}&accion=marcar`, "Marcar falta"],
+  ["horarios", "horarios/", "Horarios"],
+  ["horario-nuevo", "horarios/nuevo/", "Agregar horario"],
+  ["cambiar-horario", `empleados/${EMPLEADO}/horario/`, "Cambiar horario"],
 ];
 // Un día sin checadas de Amparo (las sembradas son de los últimos 14 días).
 const SIN_CHECADAS = new Date(Date.parse(FECHA + "T12:00:00Z") - 20 * 86400000).toISOString().slice(0, 10);
@@ -377,6 +380,46 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     await Promise.all([p.waitForNavigation(), p.click("button:has-text('Deshacer ajuste de falta')")]);
     ok("ajuste deshecho", (await p.locator(".avisos").innerText()).includes("Ajuste deshecho"));
     ok("vuelve a ofrecer marcar", (await p.locator("a:has-text('Marcar falta')").count()) >= 1);
+    await p.close();
+  }
+
+  // Horarios (D-124): crear uno, error junto a su campo, doble clic y asignarlo a
+  // quien no tiene horario desde Asistencia.
+  {
+    const p = await nueva({ viewport: { width: 375, height: 740 } });
+    await p.goto(BASE + "horarios/");
+    ok("horarios: en el menú", (await p.locator(".lado a[href='/panel/horarios/']").count()) === 1);
+    const sinHorario = async () => { const t = await p.locator(".aviso:has-text('horario hoy')").allInnerTexts(); return t.length ? parseInt(t[0], 10) : 0; };
+    const antesSin = await sinHorario();
+    ok("horarios: avisa quién no tiene", antesSin >= 1);
+    await Promise.all([p.waitForNavigation(), p.click(".cab a:has-text('Agregar horario')")]);
+    await p.fill("#id_nombre", "Vespertino del navegador");
+    await p.fill("#id_entrada", "15:00");
+    await p.fill("#id_salida", "07:00");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Guardar')")]);
+    ok("horario: salida antes de la entrada marca error", (await p.locator("#id_salida-e").count()) === 1);
+    await p.fill("#id_entrada", "14:00");
+    await p.fill("#id_salida", "22:00");
+    await Promise.all([p.waitForNavigation(), p.locator("button:has-text('Guardar')").dblclick()]);
+    await p.waitForLoadState();
+    ok("horario guardado", (await p.locator(".avisos").innerText()).includes("Horario"));
+    ok("horario: uno solo tras doble clic", (await p.locator("td[data-t='Nombre']:has-text('Vespertino del navegador')").count()) === 1);
+    ok("horarios sin desborde 375", (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-horarios-375-light.png`, fullPage: true });
+    await p.goto(BASE + "asistencia/?estado=ERROR");
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Asignar horario')")]);
+    ok("asignar horario: pantalla", (await p.locator("h1").innerText()) === "Asignar horario");
+    await p.selectOption("#id_horario", { label: "Vespertino del navegador: 2:00 p.m. a 10:00 p.m." });
+    await p.fill("#id_motivo", "Prueba del navegador: le faltaba horario");
+    await Promise.all([p.waitForNavigation(), p.locator("button:has-text('Guardar horario')").dblclick()]);
+    await p.waitForLoadState();
+    ok("horario asignado", (await p.locator(".avisos").innerText()).includes("Horario guardado desde"));
+    ok("ficha: ahora dice cambiar horario", (await p.locator(".cab a:has-text('Cambiar horario')").count()) === 1);
+    await p.goto(BASE);
+    ok("cambios recientes: un cambio de horario", (await p.locator("ul.cambios li:has-text('Cambio de horario')").count()) === 1);
+    await p.goto(BASE + "horarios/");
+    ok("horarios: una persona menos sin horario", (await sinHorario()) === antesSin - 1);
     await p.close();
   }
 

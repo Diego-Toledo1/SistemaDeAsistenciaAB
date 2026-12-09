@@ -268,3 +268,42 @@ class PuestoForm(forms.Form):
     def __init__(self, *args: Any, puestos: list[tuple[int, str]], **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.fields["puesto"].choices = puestos  # type: ignore[attr-defined]
+
+
+# --- Horarios (D-124) ---------------------------------------------------------------
+
+
+class _Hora(forms.TimeField):
+    def __init__(self, **kwargs: Any) -> None:
+        kwargs.setdefault("error_messages", {})
+        kwargs["error_messages"].setdefault("invalid", "la hora no es válida.")
+        super().__init__(input_formats=["%H:%M", "%H:%M:%S"], **kwargs)
+
+    def to_python(self, value: Any) -> Any:
+        # strptime acepta dígitos de otros alfabetos (ancho completo); aquí solo 0-9.
+        if isinstance(value, str) and not value.strip().isascii():
+            raise forms.ValidationError(self.error_messages["invalid"], code="invalid")
+        return super().to_python(value)
+
+
+class HorarioForm(forms.Form):
+    # El largo y las letras los revisa el servicio, para mostrar todos los errores.
+    nombre = forms.CharField(
+        label="Nombre", max_length=1000, error_messages={"required": "escribe el nombre."}
+    )
+    entrada = _Hora(label="Hora de entrada", error_messages={"required": "pon la hora de entrada."})
+    salida = _Hora(label="Hora de salida", error_messages={"required": "pon la hora de salida."})
+
+
+class AsignarHorarioForm(forms.Form):
+    horario = forms.TypedChoiceField(
+        label="Horario",
+        coerce=int,
+        error_messages={"required": "elige el horario.", "invalid_choice": "elige el horario."},
+    )
+    desde = _Fecha(label="Desde", error_messages={"required": "pon la fecha."})
+    motivo = _Motivo()
+
+    def __init__(self, *args: Any, horarios: list[tuple[int, str]], **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["horario"].choices = horarios  # type: ignore[attr-defined]

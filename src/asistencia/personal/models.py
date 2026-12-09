@@ -23,12 +23,15 @@ from asistencia.dominio.tiempo import edad_en
 class Horario(models.Model):
     """Hora de entrada y duración de la jornada. Solo turnos de día (D-026).
 
-    Los días laborales son globales y vienen de ``ConfiguracionReglas``.
+    Los días laborales son globales y vienen de ``ConfiguracionReglas``. Las horas
+    de un horario que ya se asignó no se cambian (D-124): cambiarían días pasados.
+    Uno inactivo ya no se ofrece para asignar; quien lo tiene lo conserva.
     """
 
     nombre = models.CharField(max_length=100, unique=True)
     hora_entrada = models.TimeField()
     duracion_min = models.PositiveSmallIntegerField()
+    activo = models.BooleanField(default=True)
 
     class Meta:
         ordering = ["hora_entrada"]
@@ -140,19 +143,33 @@ class Empleado(models.Model):
         return self.fecha_alta <= fecha and (self.fecha_baja is None or fecha <= self.fecha_baja)
 
 
-class AsignacionHorario(models.Model):
-    """Historial de horarios: cambiar de horario no recalcula días pasados."""
+# Orden del historial de horario: por fecha y, en la misma fecha, vale la creada después.
+# En la misma fecha vale la creada después. Por ``id`` y no por la hora de
+# creación: el candado por empleado los hace crecientes, y no depende del reloj.
+ORDEN_HORARIO = ("vigente_desde", "id")
+
+
+class AsignacionHorario(SoloInsercion):
+    """Horario de la persona desde una fecha (D-124), como el historial de puesto.
+
+    Cambiar de horario no recalcula los días anteriores a la fecha. No se
+    editan: un error se corrige con otra asignación de la misma fecha, y vale
+    la creada después (``ORDEN_HORARIO``).
+    """
 
     empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="horarios")
     horario = models.ForeignKey(Horario, on_delete=models.PROTECT, related_name="asignaciones")
     vigente_desde = models.DateField()
+    # Vacío en las anteriores a la parte de Horarios.
+    autor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
+    )
+    creada_en = models.DateTimeField(default=timezone.now, editable=False)
 
     class Meta:
-        ordering = ["empleado", "-vigente_desde"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["empleado", "vigente_desde"], name="asignacion_unica_por_fecha"
-            )
+        ordering = ["empleado", *ORDEN_HORARIO]
+        indexes = [
+            models.Index(fields=["empleado", "vigente_desde"], name="asig_horario_empleado_dia")
         ]
 
     def __str__(self) -> str:
@@ -234,6 +251,7 @@ class TipoMovimiento(models.TextChoices):
     BAJA = "BAJA", "Baja"
     BAJA_DESHECHA = "BAJA_DESHECHA", "Baja deshecha"
     CAMBIO_PUESTO = "CAMBIO_PUESTO", "Cambio de puesto"
+    CAMBIO_HORARIO = "CAMBIO_HORARIO", "Cambio de horario"
     # P-019 (parte 7c): la fecha es el día de trabajo; vale la última del día.
     FALTA_MARCADA = "FALTA_MARCADA", "Falta marcada"
     FALTA_QUITADA = "FALTA_QUITADA", "Falta quitada"
@@ -246,6 +264,7 @@ CON_MOTIVO = (
     TipoMovimiento.BAJA,
     TipoMovimiento.BAJA_DESHECHA,
     TipoMovimiento.CAMBIO_PUESTO,
+    TipoMovimiento.CAMBIO_HORARIO,
     TipoMovimiento.FALTA_MARCADA,
     TipoMovimiento.FALTA_QUITADA,
     TipoMovimiento.FALTA_DESHECHA,

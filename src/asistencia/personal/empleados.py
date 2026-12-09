@@ -210,9 +210,10 @@ def dar_de_alta(d: DatosAlta, actor: User, ip: str | None = None) -> Empleado:
         errores["puesto"] = "Elige un puesto activo."
     horario = None
     if d.horario_id is not None:
-        horario = Horario.objects.filter(pk=d.horario_id).first()
+        # Bloqueado: si lo desactivan en este momento, se espera y se vuelve a revisar.
+        horario = Horario.objects.select_for_update().filter(pk=d.horario_id, activo=True).first()
         if horario is None:
-            errores["horario"] = "Elige un horario de la lista."
+            errores["horario"] = "Elige un horario activo de la lista."
     if errores or persona is None or empresa is None or puesto is None:
         campo, mensaje = next(iter(errores.items()))
         raise DatosInvalidos(mensaje, campo, errores)
@@ -246,7 +247,9 @@ def dar_de_alta(d: DatosAlta, actor: User, ip: str | None = None) -> Empleado:
         empleado=e, puesto=puesto, vigente_desde=d.fecha_alta, autor=actor
     )
     if horario is not None:
-        AsignacionHorario.objects.create(empleado=e, horario=horario, vigente_desde=d.fecha_alta)
+        AsignacionHorario.objects.create(
+            empleado=e, horario=horario, vigente_desde=d.fecha_alta, autor=actor
+        )
     MovimientoEmpleado.objects.create(
         empleado=e, tipo=TipoMovimiento.ALTA, fecha=d.fecha_alta, autor=actor
     )

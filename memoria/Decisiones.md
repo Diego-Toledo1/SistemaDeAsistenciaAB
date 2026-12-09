@@ -162,3 +162,32 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
   - (4) Muchos ajustes de falta escondían altas y bajas en "Cambios recientes" y en el historial de la persona: ahora van en una lista aparte, con su propio límite.
   - (5) Un registro manual no quita una falta marcada: la confirmación y el mensaje lo avisan, con enlace para deshacer el ajuste.
   → [[P-019 Quitar falta y falta manual]]
+- **D-124** Plan de la parte de Horarios aprobado por el usuario:
+  - Pantalla Horarios: lista con personas por horario y gráfica por hora de entrada; crear, renombrar y desactivar (nunca borrar).
+  - Las horas de un horario que ya se usó no se cambian: se crea otro y se cambia a las personas con fecha "desde".
+  - "Cambiar horario" por persona, con fecha desde (pasada para corregir, o hasta 60 días adelante) y motivo; queda en su historial y en "Cambios recientes".
+  - Historial de horario de solo inserción, como el de puesto.
+  - "Asignar horario" donde un día sale sin horario.
+  - Sin cambio masivo por ahora ("después, si hace falta").
+  → [[P-018 Propuesta de paneles RH y supervisor]]
+- **D-125** Parte de Horarios, criterios de Claude dentro del plan aprobado (reversibles):
+  - Nombre del horario: al menos una letra, hasta 100 caracteres, sin repetirse (sin distinguir mayúsculas, acentos ni espacios), también contra los inactivos (el error lo dice y sugiere reactivarlo).
+  - Horas: solo turnos de día (salida después de la entrada, el mismo día, D-026); jornada de al menos 1 hora; se guardan sin segundos. Un horario "usado" es uno que se asignó alguna vez (aunque nadie lo tenga hoy).
+  - Desactivar: deja de salir en el alta y en "Cambiar horario"; quien lo tiene lo conserva. El alta también rechaza en el servidor un horario inactivo.
+  - Horario de una persona: desde su ingreso hasta hoy + 60 días, sin pasar de su baja; en la misma fecha vale la última asignación (así se corrige un error sin borrar); el mismo horario que ya tenía ese día se rechaza, salvo doble envío del mismo administrador en 2 min ("ya estaba guardado"). Movimiento `CAMBIO_HORARIO` con motivo obligatorio; la bitácora guarda horario antes, después y fecha, sin el motivo.
+  - Al guardar avisa si un cambio programado después lo reemplaza ("vale hasta el día anterior al…").
+  - La pantalla Horarios avisa cuántas personas activas no tienen horario hoy, con enlace a Asistencia filtrada por "No se pudo calcular", donde cada una tiene "Asignar horario".
+  - Las horas se escriben solo con dígitos 0-9.
+  → [[P-018 Propuesta de paneles RH y supervisor]]
+- **D-126** Revisión independiente de la parte de Horarios (0 altas, 2 medias, 7 bajas). Corregido:
+  - (Media) "Asignar horario" desde un día sin horario ahora propone ese día como fecha "desde" (antes proponía hoy y el día del botón seguía sin calcular).
+  - (Media) El aviso "vale hasta el día anterior al…, cuando cambia a…" nombra la asignación que vale en esa fecha, aunque haya correcciones.
+  - El horario se bloquea al asignarlo (cambio de horario y alta): si otro administrador lo desactiva en ese momento, se rechaza.
+  - En la misma fecha vale la de mayor `id`, no la de hora de creación (no depende del reloj del servidor).
+  - El límite de 60 días se cuenta desde el "hoy" de la zona del puesto, como la pantalla.
+  - Renombrar un horario usado solo lee el nombre (antes fallaba con uno que termina a las 24:00 o con segundos guardados); un horario no válido guardado fuera del panel ya no tumba la lista.
+  - Pruebas: la tabla entra en la prueba general de inmutabilidad (TRUNCATE y permisos) y el orden se prueba con la hora de creación invertida, también en el cálculo.
+  - Textos: "Cambios recientes" vacío menciona el horario; los datos de prueba sembrados llevan autor.
+  - La migración `personal.0005` queda documentada como no reversible en producción.
+  - Sin corregir (bajo): si el horario vigente de una persona no es válido, la ficha dice "Asignar horario" en vez de "Cambiar horario".
+  → [[P-018 Propuesta de paneles RH y supervisor]]

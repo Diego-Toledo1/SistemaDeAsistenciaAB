@@ -28,6 +28,7 @@ TABLAS = [
     "registros_mensajeduda",
     "registros_atencionmensaje",
     "personal_asignacionpuesto",
+    "personal_asignacionhorario",
     "personal_movimientoempleado",
 ]
 

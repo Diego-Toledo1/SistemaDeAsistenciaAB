@@ -19,7 +19,7 @@ from asistencia.catalogos.models import ZONAS_HORARIAS_MX, Ciudad, Empresa, Serv
 from asistencia.dominio.evaluacion import EstadoMomento, Horario, HorarioInvalido
 from asistencia.dominio.identificacion import LONGITUD_MAXIMA, normalizar_nombre
 from asistencia.panel.presentacion import ERROR
-from asistencia.personal.models import AsignacionHorario, Empleado, TipoEmpleado
+from asistencia.personal.models import ORDEN_HORARIO, AsignacionHorario, Empleado, TipoEmpleado
 from asistencia.registros.calculo import DiaEmpleado, evaluar_periodo, hoy_en
 
 # Zona de la fecha y la hora que muestra el panel arriba. El día de cada persona
@@ -192,7 +192,7 @@ def horarios_en(fechas: Mapping[int, date]) -> dict[int, Horario | None]:
             empleado_id__in=list(fechas), vigente_desde__lte=max(fechas.values())
         )
         .select_related("horario")
-        .order_by("empleado_id", "vigente_desde")
+        .order_by("empleado_id", *ORDEN_HORARIO)
     ):
         if a.vigente_desde <= fechas[a.empleado_id]:
             try:
@@ -211,7 +211,7 @@ def horarios_por_fecha(empleado_id: int, fechas: Iterable[date]) -> dict[date, H
     asignaciones = list(
         AsignacionHorario.objects.filter(empleado_id=empleado_id, vigente_desde__lte=fechas[-1])
         .select_related("horario")
-        .order_by("vigente_desde")
+        .order_by(*ORDEN_HORARIO)
     )
     for f in fechas:
         vigente = next((a for a in reversed(asignaciones) if a.vigente_desde <= f), None)

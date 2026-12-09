@@ -79,7 +79,7 @@ class Command(BaseCommand):
             empleado = self._empleado(azar, empresa, puestos[i % len(puestos)], ingreso)
             horario = azar.choice(horarios)
             AsignacionHorario.objects.create(
-                empleado=empleado, horario=horario, vigente_desde=ingreso
+                empleado=empleado, horario=horario, vigente_desde=ingreso, autor=autor
             )
             hoy = fecha_local(ahora, ZoneInfo(empleado.puesto.zona_horaria))
             libres: set[date] = set()

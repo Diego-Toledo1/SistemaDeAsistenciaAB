@@ -47,7 +47,7 @@ from asistencia.personal.models import (
     TipoMovimiento,
 )
 from asistencia.personal.servicios import vigentes as vacaciones_vigentes
-from asistencia.registros.calculo import DiaEmpleado, ajustes_de_falta, hoy_en
+from asistencia.registros.calculo import SIN_HORARIO, DiaEmpleado, ajustes_de_falta, hoy_en
 from asistencia.registros.models import AccionCorreccion, Checada, Correccion, MensajeDuda
 
 POR_PAGINA = 25
@@ -111,6 +111,7 @@ TIPOS_CAMBIO = (
     TipoMovimiento.BAJA,
     TipoMovimiento.BAJA_DESHECHA,
     TipoMovimiento.CAMBIO_PUESTO,
+    TipoMovimiento.CAMBIO_HORARIO,
 )
 
 
@@ -185,6 +186,8 @@ class Fila:
     dia_iso: str = ""
     acciones: tuple[tuple[str, str], ...] = ()
     registrable: bool = False
+    # El día no se pudo calcular por falta de horario: se ofrece asignarlo (D-088).
+    sin_horario: bool = False
 
 
 def _fila(
@@ -240,6 +243,7 @@ def _con_acciones(f: Fila, d: DiaEmpleado, vigente: AjusteFalta | None, ahora: d
     acciones = acciones_falta(d.resultado, vigente, futuro)
     return replace(
         f,
+        sin_horario=d.error == SIN_HORARIO,
         acciones=tuple((a.value, p.ACCIONES_FALTA[a]) for a in acciones),
         registrable=e.fecha_alta <= d.fecha <= hoy
         and (e.fecha_baja is None or d.fecha <= e.fecha_baja),
@@ -742,4 +746,5 @@ def empleado(request: HttpRequest, pk: int) -> HttpResponse:
         # Con baja futura sigue trabajando: se puede cambiar de puesto hasta su baja.
         trabaja=e.fecha_baja is None or e.fecha_baja >= hoy,
         zona_texto=e.puesto.get_zona_horaria_display(),
+        horario=horario,
     )

@@ -1,0 +1,17 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{% if obj %}Cambiar horario{% else %}Agregar horario{% endif %}{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>{% if obj %}Cambiar horario{% else %}Agregar horario{% endif %}</h1><p>{% if obj and usado %}Ya está asignado: solo se cambia el nombre. Para otras horas, agrega un horario nuevo y cambia a las personas con fecha "desde", así sus días pasados no cambian.{% elif obj %}Todavía no se asigna a nadie: se pueden cambiar el nombre y las horas.{% else %}Solo turnos de día: la salida es el mismo día, después de la entrada.{% endif %} Queda en la bitácora.</p></div><a class="boton claro" href="{% url 'panel:horarios' %}">Volver sin guardar</a></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% elif form.errors %}<p class="aviso" role="alert">Revisa los campos marcados.</p>{% endif %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  {% include "panel/_campo_texto.html" with campo=form.nombre todo=True maximo=maximo pista="Por ejemplo: Matutino. Con al menos una letra." %}
+  {% if obj and usado %}
+  <div class="campo todo" role="group" aria-labelledby="t-horas"><span id="t-horas">Entrada y salida</span><p><b class="num">{{ horas }}</b><span class="sub">Ya está asignado: las horas no se cambian.</span></p></div>
+  {% else %}
+  {% include "panel/_campo_texto.html" with campo=form.entrada tipo="time" pista="Hora del puesto." %}
+  {% include "panel/_campo_texto.html" with campo=form.salida tipo="time" pista="El mismo día; al menos una hora después." %}
+  {% endif %}
+  <div class="acciones todo"><button class="boton" type="submit">Guardar</button></div>
+</form>
+{% endblock %}

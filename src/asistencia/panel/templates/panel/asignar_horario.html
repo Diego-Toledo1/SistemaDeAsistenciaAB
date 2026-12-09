@@ -1,0 +1,23 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{% if actual %}Cambiar horario{% else %}Asignar horario{% endif %}{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>{% if actual %}Cambiar horario{% else %}Asignar horario{% endif %}</h1><p>{{ e.nombre_completo }}. {% if actual %}Horario actual: {{ actual }}{% else %}Hoy no tiene horario: sus días no se pueden calcular.{% endif %} Desde esa fecha sus días se calculan con el horario nuevo; los anteriores no cambian. Queda en la bitácora y en "Cambios recientes".</p></div><a class="boton claro" href="{% url 'panel:empleado' e.pk %}">Volver sin guardar</a></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% elif form.errors %}<p class="aviso" role="alert">Revisa los campos marcados.</p>{% endif %}
+{% if sin_opciones %}
+<p class="aviso" role="status">No hay horarios activos. <a href="{% url 'panel:horario_nuevo' %}">Agrega uno</a> y vuelve aquí.</p>
+{% else %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  {% include "panel/_campo_select.html" with campo=form.horario vacio="Elige" todo=True %}
+  {% include "panel/_campo_texto.html" with campo=form.desde tipo="date" pista=pista_desde %}
+  {% include "panel/_motivo.html" %}
+  <div class="acciones todo"><button class="boton" type="submit">Guardar horario</button></div>
+</form>
+{% endif %}
+<section class="caja" aria-labelledby="t-hist">
+  <header><h2 id="t-hist">Historial de horario</h2></header>
+  {% if historial %}<ul class="cambios">{% for a, texto in historial %}
+    <li><span class="tipo-cambio">Desde {{ a.vigente_desde|date:"d/m/Y" }}</span> {{ texto }}<span class="sub">{% if a.autor %}{{ a.autor.get_username }}, {{ a.creada_en|date:"d/m/Y H:i" }}{% else %}Registrado antes del historial{% endif %}</span></li>{% endfor %}
+  </ul>{% else %}<p class="suave">Nunca ha tenido horario.</p>{% endif %}
+</section>
+{% endblock %}

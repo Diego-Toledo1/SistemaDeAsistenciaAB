@@ -309,7 +309,12 @@ def test_el_dia_no_depende_del_rango_consultado(
         instante_corregido=datetime.combine(LUNES, time(7, 5), tzinfo=CANCUN),
         autor=admin,
     )
-    AsignacionHorario.objects.filter(empleado=con_horario).update(vigente_desde=date(2026, 11, 1))
+    # El historial de horario es de solo inserción: el mismo horario desde antes.
+    AsignacionHorario.objects.create(
+        empleado=con_horario,
+        horario=AsignacionHorario.objects.get(empleado=con_horario).horario,
+        vigente_desde=date(2026, 11, 1),
+    )
     solo = evaluar_periodo([con_horario], LUNES, LUNES, DESPUES)[con_horario.pk][0]
     amplio = evaluar_periodo([con_horario], date(2026, 11, 16), LUNES, DESPUES)[con_horario.pk][-1]
     assert solo.estado is amplio.estado is EstadoMomento.SALIDA_FALTANTE

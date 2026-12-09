@@ -1,0 +1,19 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{% if activo %}Desactivar{% else %}Reactivar{% endif %} {{ h.nombre }}{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>¿{% if activo %}Desactivar{% else %}Reactivar{% endif %} el horario {{ h.nombre }}?</h1><p class="num">{{ horas }}</p></div></div>
+<form class="caja" method="post">
+  {% csrf_token %}
+  <input type="hidden" name="activo" value="{% if activo %}0{% else %}1{% endif %}">
+  {% if activo %}
+    <ul class="lista-efectos">
+      <li>Deja de aparecer al dar de alta y al cambiar el horario de alguien.</li>
+      <li><b>{{ personas }} persona{{ personas|pluralize }}</b> lo {% if personas == 1 %}tiene{% else %}tienen{% endif %} hoy y lo {% if personas == 1 %}conserva{% else %}conservan{% endif %}: sus días se siguen calculando igual.</li>
+      <li>Se puede reactivar después. Queda en la bitácora.</li>
+    </ul>
+  {% else %}
+    <p class="suave">Vuelve a aparecer para asignarlo. Queda en la bitácora.</p>
+  {% endif %}
+  <div class="acciones"><a class="boton claro" href="{% url 'panel:horarios' %}{% if not activo %}?inactivos=1{% endif %}">No {% if activo %}desactivar{% else %}reactivar{% endif %}</a><button class="boton" type="submit">{% if activo %}Desactivar{% else %}Reactivar{% endif %}</button></div>
+</form>
+{% endblock %}

@@ -53,7 +53,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-12-02, parte 2) Cálculo con la zona de cada checada; reloj atrasado y huecos se marcan como anomalía sin detenerse.
 - [ ] (D-088) Historial de puesto del empleado, editable desde el panel: hoy un cambio de puesto a otro huso recalcula sus días anteriores con la zona nueva. → [[P-004 Faltas y retardos]]
 - [ ] (D-088) Ajustar y anular un registro manual desde el panel: el modelo `Correccion` hoy solo apunta a checadas originales; hay que permitir que apunte a una corrección (parte 5).
-- [ ] (D-088) En el panel, cada anomalía y cada día con error (sin horario, sin reglas) lleva su acción para resolverlo (partes 4, 5 y 7). → [[P-004 Faltas y retardos]]
+- [ ] (D-088) En el panel, cada anomalía y cada día con error (sin horario, sin reglas) lleva su acción para resolverlo (partes 4, 5 y 7). Sin horario: hecho el 2026-12-09 ("Asignar horario", D-124); falta sin reglas (parte Reglas). → [[P-004 Faltas y retardos]]
 - [x] (2026-11-30, D-048 y D-049) Diseño de las pantallas del empleado aprobado con cambios. → [[P-015 Fase 2 celular del puesto]]
 - [x] (2026-11-30, D-053) Playwright instalado solo para desarrollo.
 - [x] (2026-11-30) Commit de las skills, el manual y el diseño.
@@ -94,7 +94,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] CSP del admin de Django, con el panel. → [[P-005 Dashboard del administrador]]
 - [ ] Prueba de navegador: el paso posterior a instalar (pantalla de "Ya registraste") falló una vez por tiempo el 2026-11-30 y no se reprodujo (60 repeticiones y 3 corridas completas correctas). Causa no demostrada; si reaparece, la prueba imprime la pantalla.
 - [x] (2026-12-09) Parte 7c (Registrar asistencia, marcar y quitar falta) escrita, revisada (D-123) y en commit local. → [[P-019 Quitar falta y falta manual]]
-- [ ] Subir la 7c a GitHub (pedir autorización).
+- [x] (2026-12-09, `64839ef`) Subir la 7c a GitHub.
 - [ ] (D-122) Revisar con el usuario los criterios de la 7c: falta quitada fuera del porcentaje, marcar solo en días laborales sin vacaciones, ajuste que deja de aplicar si después hay vacaciones o baja. → [[P-019 Quitar falta y falta manual]]
 - [ ] (D-122) Reportes (parte 9): mostrar en el reporte exportado la falta marcada o quitada con la fecha y hora en que se registró (P-019). → [[P-006 Exportación cifrada Excel y PDF]]
 - [ ] Aprobación del jefe de todo lo anterior.
@@ -124,3 +124,6 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Corregir la fecha de ingreso desde el panel (no está en la 7b1: mueve el historial de puesto y horario). → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-12-07, hecho en la 7b2) 7b2: al cambiar de puesto a alguien sin historial (datos sembrados), crear primero su asignación desde el ingreso con el puesto anterior.
 - [x] (2026-12-07, hecho en la 7b2) 7b2: deshacer una baja revisa el nombre repetido con `_candado()` y `nombre_repetido` (D-118).
+- [ ] Subir la parte de Horarios (commit local del 2026-12-09) cuando el usuario lo autorice. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] Criterios de Horarios (D-125) para revisar con el usuario: jornada mínima de 1 hora, nombre no repetido también contra inactivos, mismo horario rechazado. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] Cambio de horario masivo (varias personas a la vez): "después, si hace falta" (D-124). → [[P-018 Propuesta de paneles RH y supervisor]]

@@ -3,7 +3,7 @@ tipo: peticion
 id: P-018
 estado: en-desarrollo
 creada: 2026-12-01
-actualizada: 2026-12-07
+actualizada: 2026-12-09
 aprobado_jefe: false
 ---
 
@@ -141,4 +141,5 @@ Cada caso aislado que el cálculo marque debe poder resolverlo el administrador 
 - 5c. Incidencias: lista de varios días con filtros y "Marcar revisada" con comentario (modelo nuevo, solo inserción). Revisar no cambia la checada.
 - Todo con confirmación antes de guardar, bitácora (D-058), formularios del servidor que funcionan sin JavaScript (la CSP prohíbe código incrustado) y una revisión independiente y un commit por subparte.
 - Fuera de la parte 5: historial de puesto y días sin horario (D-088) van con Horarios y Catálogos (parte 7).
-
+- **2026-12-09** El usuario autoriza subir la 7c (`64839ef`) y aprueba el plan de Horarios con lo recomendado: crear uno nuevo en vez de cambiar horas de uno usado, fecha desde hasta 60 días adelante, sin cambio masivo por ahora (D-124).
+- **2026-12-09** Parte de Horarios construida, revisada (D-125, D-126) y en commit local: pantalla Horarios (lista, gráfica por hora de entrada, crear, renombrar, desactivar), historial de horario de solo inserción, "Cambiar horario" y "Asignar horario" con fecha desde. Falta subirla (autorización).
