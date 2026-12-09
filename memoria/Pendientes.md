@@ -124,6 +124,9 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Corregir la fecha de ingreso desde el panel (no está en la 7b1: mueve el historial de puesto y horario). → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-12-07, hecho en la 7b2) 7b2: al cambiar de puesto a alguien sin historial (datos sembrados), crear primero su asignación desde el ingreso con el puesto anterior.
 - [x] (2026-12-07, hecho en la 7b2) 7b2: deshacer una baja revisa el nombre repetido con `_candado()` y `nombre_repetido` (D-118).
-- [ ] Subir la parte de Horarios (commit local del 2026-12-09) cuando el usuario lo autorice. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] (2026-12-09, `147f56f`) Subir la parte de Horarios. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] Criterios de Horarios (D-125) para revisar con el usuario: jornada mínima de 1 hora, nombre no repetido también contra inactivos, mismo horario rechazado. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] Cambio de horario masivo (varias personas a la vez): "después, si hace falta" (D-124). → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] Subir la parte Celulares (commit local del 2026-12-09) cuando el usuario lo autorice. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] Puesto inactivo: sus celulares hoy muestran la pantalla de activación (pedir código), igual que uno revocado; con el aviso de suspendido (D-127) quizá convenga un aviso parecido ("Este puesto está inactivo"). Proponer al usuario. → [[P-015 Fase 2 celular del puesto]]
+- [ ] Criterios de Celulares (D-128) para revisar con el usuario: revocar con motivo, la pantalla de activación también muestra el aviso de suspendido. → [[P-018 Propuesta de paneles RH y supervisor]]

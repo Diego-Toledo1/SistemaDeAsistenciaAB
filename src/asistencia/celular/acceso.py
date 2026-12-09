@@ -12,7 +12,7 @@ from typing import Any
 
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse, HttpResponseBase, JsonResponse
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.utils.cache import add_never_cache_headers
 from django.views.decorators.debug import sensitive_variables
 
@@ -77,6 +77,31 @@ _CABECERAS = {
 }
 
 
+def _suspendido(
+    request: HttpRequest, vista: Callable[..., HttpResponseBase]
+) -> HttpResponseBase | None:
+    """Celular suspendido (D-127): aviso fijo y nada más. La instalación y las
+    páginas "Sin conexión" siguen; la activación también muestra el aviso, para
+    no gastar un código en un celular que solo hay que reactivar."""
+    ruta = request.resolver_match
+    if getattr(vista, "sin_celular", False) and not (ruta and ruta.url_name == "activar"):
+        return None
+    if ruta and "api" in ruta.namespaces:
+        # Checar y enviar duda llegan a su servicio: un reintento de lo que ya se
+        # guardó antes de suspenderlo se confirma; lo nuevo se rechaza ahí mismo.
+        if ruta.url_name in _CON_REINTENTO:
+            return None
+        return JsonResponse({"error": "suspendido"}, status=423)
+    respuesta = render(request, "celular/suspendido.html", status=403)
+    # Se renueva como en el inicio: una suspensión larga no deja vencer la cookie,
+    # y al reactivarlo vuelve a funcionar sin código nuevo.
+    poner_cookie(respuesta, request.COOKIES[COOKIE_CELULAR])
+    return respuesta
+
+
+_CON_REINTENTO = frozenset({"checar", "duda"})
+
+
 def _es_del_celular(request: HttpRequest) -> bool:
     ruta = request.resolver_match
     return ruta is not None and ruta.namespaces[:1] == ["celular"]
@@ -106,6 +131,8 @@ class CelularMiddleware:
             return None
         celular = celular_de_token(request.COOKIES.get(COOKIE_CELULAR, ""))
         request.celular = celular  # type: ignore[attr-defined]
+        if celular is not None and celular.suspendido:
+            return _suspendido(request, vista)
         if celular is not None or getattr(vista, "sin_celular", False):
             return None
         if request.resolver_match and "api" in request.resolver_match.namespaces:

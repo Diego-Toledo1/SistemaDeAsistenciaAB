@@ -3,7 +3,7 @@ tipo: peticion
 id: P-015
 estado: hecha
 creada: 2026-11-27
-actualizada: 2026-11-30
+actualizada: 2026-12-09
 aprobado_jefe: false
 ---
 
@@ -18,7 +18,7 @@ aprobado_jefe: false
 - **Otro puesto:** se permite checar en un celular de otro puesto; se registra con el puesto donde checó e incidencia "checó fuera de su puesto" (D-028).
 - **Homónimos:** desempate por el puesto del celular; si siguen empatados, "Pide ayuda al administrador" y no se registra nada (D-029).
 - **Sin internet:** no se registra; mensaje grande para intentar otra vez (D-030).
-- **Códigos de activación:** pantalla mínima en el admin de Django, auditada en la bitácora (D-031).
+- **Códigos de activación:** (2026-12-09: ahora desde la sección Celulares del panel, D-127) pantalla mínima en el admin de Django, auditada en la bitácora (D-031).
 - Fuera de alcance: panel del administrador (salvo códigos y revocación), reportes y exportación, despliegue en Vultr, HTTPS real.
 - Claude muestra el plan detallado y espera la aprobación antes de crear archivos.
 
@@ -86,3 +86,4 @@ Relacionadas: [[P-001 Registro de entrada, comida y salida]], [[P-002 Identifica
 - **2026-11-30** Verificación final de la parte 4: sin impedimentos. Última corrida: pytest 438/438 y navegador 237 comprobaciones, 0 fallos. Observaciones aceptadas, de severidad baja: un atraso del reloj del celular de 2 s o más puede cerrar una pantalla antes de tiempo; la activación se rehabilita a los 20 s aunque el envío siga en curso. El usuario autorizó el commit y las partes 5 a 7.
 - **2026-11-30** Implementadas las partes 5 (manifiesto, ícono provisional, service worker que solo guarda la página "Sin conexión"), 6 (CSP estricta, Permissions-Policy y pruebas) y 7 (README y especificación). Sin commit, en revisión independiente.
 - **2026-11-30** Revisión independiente de las partes 5 a 7, en dos vueltas. Impedimento corregido y verificado: con la VPN caída la página "Sin conexión" quedaba en blanco. Se agregó la página "El sistema no está disponible". Aceptado: en el peor caso (servidor colgado y después lento) volver puede tardar cerca de 50 s. Fase 2 completa en desarrollo; sin probar en un celular real.
+- **2026-12-09** Celulares en el panel (D-127 a D-129): generar código, suspender y reactivar con motivo, revocar; el admin de Django ya no muestra celulares ni códigos.

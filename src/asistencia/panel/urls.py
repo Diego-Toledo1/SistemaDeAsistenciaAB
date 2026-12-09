@@ -3,6 +3,7 @@ from django.urls import URLPattern, path
 from asistencia.panel import (
     acciones,
     catalogos,
+    celulares,
     faltas,
     horarios,
     incidencias,
@@ -26,6 +27,9 @@ urlpatterns: list[URLPattern] = [
     path("empleados/<int:pk>/falta/", faltas.falta, name="falta"),
     path("empleados/<int:pk>/horario/", horarios.asignar, name="asignar_horario"),
     path("horarios/", horarios.lista, name="horarios"),
+    path("celulares/", celulares.lista, name="celulares"),
+    path("celulares/codigo/", celulares.codigo, name="celular_codigo"),
+    path("celulares/<str:pk>/<str:accion>/", celulares.accion, name="celular_accion"),
     path("horarios/nuevo/", horarios.nuevo, name="horario_nuevo"),
     path("horarios/<int:pk>/", horarios.cambiar, name="horario_cambiar"),
     path("horarios/<int:pk>/estado/", horarios.estado, name="horario_estado"),

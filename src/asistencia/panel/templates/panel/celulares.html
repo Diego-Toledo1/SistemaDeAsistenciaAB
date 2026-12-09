@@ -1,0 +1,33 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Celulares{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Celulares</h1><p>Los celulares de cada puesto, donde el personal registra su asistencia. {{ activos }} activo{{ activos|pluralize }} y {{ suspendidos }} suspendido{{ suspendidos|pluralize }}. Suspender lo detiene hasta reactivarlo; revocar es para siempre (robo o pérdida). Un celular no cambia de puesto: se revoca y se activa otro con un código del puesto nuevo.</p></div><a class="boton" href="{% url 'panel:celular_codigo' %}{% if puesto %}?puesto={{ puesto.pk }}{% endif %}">Generar código de activación</a></div>
+<form class="caja filtros" method="get" autocomplete="off">
+  <div class="campo"><label for="f-estado">Estado</label><select id="f-estado" name="estado">{% for v, t in estados %}<option value="{{ v }}"{% if v == estado %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="campo"><label for="f-zona">Zona</label><select id="f-zona" name="zona"><option value="">Todas</option>{% for z in zonas %}<option value="{{ z.pk }}"{% if z.pk == zona_id %} selected{% endif %}>{{ z.nombre }}</option>{% endfor %}</select></div>
+  {% if puesto %}<input type="hidden" name="puesto" value="{{ puesto.pk }}"><div class="campo"><span id="f-puesto-t">Puesto</span><p aria-labelledby="f-puesto-t"><b>{{ puesto_lugar }}</b></p></div>{% endif %}
+  <div class="acciones-filtro"><button class="boton" type="submit">Filtrar</button>{% if filtrado %}<a class="boton claro" href="{% url 'panel:celulares' %}">Quitar filtros</a>{% endif %}</div>
+</form>
+<section class="caja" aria-labelledby="t-lista">
+  <h2 id="t-lista" class="vo">Lista de celulares</h2>
+  {% if filas %}<p class="suave chico">Fechas y horas en la hora de cada puesto.</p>{% endif %}
+  {% if filas %}
+  <div class="tabla" tabindex="0" role="region" aria-label="Celulares"><table class="apila">
+    <thead><tr><th scope="col">Celular</th><th scope="col">Puesto</th><th scope="col">Estado</th><th scope="col">Activado</th><th scope="col">Última checada</th><th scope="col">Acciones</th></tr></thead>
+    <tbody>{% for f in filas %}<tr>
+      <td data-t="Celular"><b>{{ f.d.nombre }}</b></td>
+      <td data-t="Puesto">{{ f.lugar }}</td>
+      <td data-t="Estado">{% if f.estado == "Activo" %}{{ f.estado }}{% else %}<span class="inactivo">{{ f.estado }}</span>{% endif %}{% if f.desde %}<span class="sub">Desde {{ f.desde }}</span>{% endif %}</td>
+      <td data-t="Activado"><span class="num">{{ f.activado }}</span></td>
+      <td data-t="Última checada"><span class="num">{{ f.ultima }}</span></td>
+      <td data-t="Acciones"><div class="acciones-fila">{% if not f.d.revocado %}{% if f.d.suspendido %}<a class="boton claro mini" href="{% url 'panel:celular_accion' f.d.pk 'reactivar' %}?volver={{ volver|urlencode }}" aria-label="Reactivar {{ f.d.nombre }}, {{ f.lugar }}">Reactivar</a>{% else %}<a class="boton claro mini" href="{% url 'panel:celular_accion' f.d.pk 'suspender' %}?volver={{ volver|urlencode }}" aria-label="Suspender {{ f.d.nombre }}, {{ f.lugar }}">Suspender</a>{% endif %}<a class="boton claro mini" href="{% url 'panel:celular_accion' f.d.pk 'revocar' %}?volver={{ volver|urlencode }}" aria-label="Revocar {{ f.d.nombre }}, {{ f.lugar }}">Revocar</a>{% endif %}</div></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% include "panel/_paginacion.html" %}
+  {% elif filtrado %}
+  <p class="suave">No hay celulares con estos filtros.</p>
+  {% else %}
+  <div class="vacio"><h2>Todavía no hay celulares activados</h2><p class="suave">Genera un código para un puesto y escríbelo en el celular. El código vence en {{ minutos }} minutos y sirve una sola vez.</p><a class="boton" href="{% url 'panel:celular_codigo' %}">Generar código de activación</a></div>
+  {% endif %}
+</section>
+{% endblock %}

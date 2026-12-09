@@ -23,6 +23,8 @@ const PAGINAS = [
   ["horarios", "horarios/", "Horarios"],
   ["horario-nuevo", "horarios/nuevo/", "Agregar horario"],
   ["cambiar-horario", `empleados/${EMPLEADO}/horario/`, "Cambiar horario"],
+  ["celulares", "celulares/", "Celulares"],
+  ["celular-codigo", "celulares/codigo/", "Generar código de activación"],
 ];
 // Un día sin checadas de Amparo (las sembradas son de los últimos 14 días).
 const SIN_CHECADAS = new Date(Date.parse(FECHA + "T12:00:00Z") - 20 * 86400000).toISOString().slice(0, 10);
@@ -420,6 +422,65 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     ok("cambios recientes: un cambio de horario", (await p.locator("ul.cambios li:has-text('Cambio de horario')").count()) === 1);
     await p.goto(BASE + "horarios/");
     ok("horarios: una persona menos sin horario", (await sinHorario()) === antesSin - 1);
+    await p.close();
+  }
+
+  // Celulares (D-127): código desde el panel, activar un celular, suspenderlo
+  // (el celular muestra el aviso fijo) y reactivarlo.
+  {
+    const p = await nueva({ viewport: { width: 1366, height: 850 } });
+    await p.goto(BASE + "celulares/");
+    ok("celulares: en el menú", (await p.locator(".lado a[href='/panel/celulares/']").count()) === 1);
+    ok("celulares: lista", (await p.locator("td[data-t='Celular']:has-text('Celular del panel')").count()) === 1);
+    await Promise.all([p.waitForNavigation(), p.click(".cab a:has-text('Generar código de activación')")]);
+    const valor = await p.locator("#id_puesto option").evaluateAll((os) => (os.find((o) => / Acceso$/.test(o.textContent)) || {}).value);
+    await p.selectOption("#id_puesto", valor);
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Generar código')")]);
+    const codigo = (await p.locator(".codigo strong").allInnerTexts()).join("");
+    ok("código: dos grupos de cuatro", /^[2-9A-HJ-NP-Z]{8}$/.test(codigo));
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-celular-codigo-generado-1366-light.png`, fullPage: true });
+
+    const tel = await (await navegador.newContext({ viewport: { width: 375, height: 740 } })).newPage();
+    await tel.goto("http://localhost:8001/celular/activar/");
+    await tel.fill("#id_codigo", codigo);
+    await Promise.all([tel.waitForNavigation(), tel.click("button")]);
+    ok("celular activado con el código del panel", tel.url().endsWith("/celular/"));
+    // Sin señal (página "Sin conexión" del trabajador) mientras lo suspenden.
+    await tel.evaluate(() => navigator.serviceWorker.ready);
+    await tel.reload();
+    await tel.context().setOffline(true);
+    await tel.reload();
+    ok("celular sin señal antes de suspender", (await tel.innerText("main")).includes("No se puede registrar en este momento"));
+
+    await p.goto(BASE + "celulares/?estado=activos");
+    const fila = p.locator("tr", { has: p.locator("td[data-t='Puesto']:has-text('Acceso')") }).filter({ hasText: "Ninguna" }).filter({ hasNotText: "Celular del panel" });
+    ok("celulares: aparece el nuevo", (await fila.count()) === 1);
+    await Promise.all([p.waitForNavigation(), fila.locator("a:has-text('Suspender')").click()]);
+    ok("suspender: avisa del otro celular", (await p.locator("li:has-text('1 celular activo más')").count()) === 1);
+    await p.fill("#id_motivo", "Prueba del navegador: se queda en la oficina");
+    await Promise.all([p.waitForNavigation(), p.locator("button:has-text('Suspender')").dblclick()]);
+    await p.waitForLoadState();
+    ok("celular suspendido", (await p.locator(".avisos").innerText()).includes("Celular suspendido"));
+    ok("suspender: regresa a la lista filtrada", p.url().endsWith("/panel/celulares/?estado=activos"));
+
+    await tel.context().setOffline(false);
+    await tel.waitForSelector("h1:has-text('Este celular está suspendido')", { timeout: 25000 }).catch(() => {});
+    ok("sin conexión pasa sola al aviso de suspendido", (await tel.locator("h1").innerText()) === "Este celular está suspendido");
+    await tel.reload();
+    ok("celular: aviso de suspendido", (await tel.locator("h1").innerText()) === "Este celular está suspendido");
+    ok("celular: sin botones", (await tel.locator("button").count()) === 0);
+    ok("celular suspendido sin desborde", (await tel.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    await tel.screenshot({ path: `${CAPTURAS}/celular-suspendido-375.png`, fullPage: true });
+
+    await p.goto(BASE + "celulares/?estado=suspendidos");
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Reactivar')")]);
+    await p.fill("#id_motivo", "Prueba del navegador: ya regresó");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Reactivar')")]);
+    ok("celular reactivado", (await p.locator(".avisos").innerText()).includes("Celular reactivado"));
+    await tel.reload();
+    ok("celular: vuelve a funcionar sin código", (await tel.locator("h1").count()) === 0 || !(await tel.locator("h1").innerText()).includes("suspendido"));
+    await tel.context().close();
     await p.close();
   }
 

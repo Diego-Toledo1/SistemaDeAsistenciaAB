@@ -245,7 +245,7 @@ def test_sin_celular_sin_csrf_o_con_otro_metodo(
     suelto.cookies[COOKIE_CELULAR] = activado.token
     for metodo in ("get", "put", "patch", "delete"):
         assert getattr(suelto, metodo)(ruta).status_code == 405
-    celulares.revocar(activado.dispositivo, admin)
+    celulares.revocar(activado.dispositivo.pk, "Celular perdido", admin)
     assert _post(suelto, ruta, {}).status_code == 401
 
 

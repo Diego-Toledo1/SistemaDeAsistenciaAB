@@ -360,9 +360,35 @@ def test_celular_revocado_durante_la_peticion(
     empleado: Empleado, dispositivo: Dispositivo, admin: User
 ) -> None:
     ficha = _ficha(dispositivo)
-    celulares.revocar(dispositivo, admin)
+    celulares.revocar(dispositivo.pk, "Celular perdido", admin)
     with pytest.raises(servicios.CelularNoValido):
         servicios.registrar_checada(dispositivo, ficha, E, uuid.uuid4())
+
+
+def test_celular_suspendido_durante_la_peticion(
+    empleado: Empleado, dispositivo: Dispositivo, admin: User
+) -> None:
+    ficha = _ficha(dispositivo)
+    celulares.suspender(dispositivo.pk, "Se queda en la oficina", admin)
+    with pytest.raises(servicios.CelularSuspendido):
+        servicios.registrar_checada(dispositivo, ficha, E, uuid.uuid4())
+    assert not Checada.objects.exists()
+    celulares.reactivar(dispositivo.pk, "Ya regresó al puesto", admin)
+    assert servicios.registrar_checada(dispositivo, ficha, E, uuid.uuid4())
+
+
+def test_reintento_tras_suspender_confirma_lo_ya_registrado(
+    empleado: Empleado, dispositivo: Dispositivo, admin: User
+) -> None:
+    """Se registró pero la respuesta se perdió; mientras, lo suspendieron (D-128)."""
+    ficha, solicitud = _ficha(dispositivo), uuid.uuid4()
+    primera = servicios.registrar_checada(dispositivo, ficha, E, solicitud)
+    celulares.suspender(dispositivo.pk, "Se queda en la oficina", admin)
+    otra = servicios.registrar_checada(dispositivo, ficha, E, solicitud)
+    assert otra.repetida and otra.checada == primera.checada
+    with pytest.raises(servicios.CelularSuspendido):  # algo nuevo sí se rechaza
+        servicios.registrar_checada(dispositivo, ficha, E, uuid.uuid4())
+    assert Checada.objects.count() == 1
 
 
 def test_puesto_desactivado_durante_la_peticion(

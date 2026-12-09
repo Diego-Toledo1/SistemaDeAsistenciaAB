@@ -5,7 +5,7 @@ fecha: "2026-12-09"
 donde: Claude Code (terminal)
 ---
 
-# S09: Panel, parte 7c (Registrar asistencia, marcar y quitar falta) y Horarios
+# S09: Panel, parte 7c (Registrar asistencia, marcar y quitar falta), Horarios y Celulares
 
 Las sesiones de trabajo del 2026-12-07 (partes 6, 7a, 7b1 y 7b2) no dejaron nota propia; lo que se hizo quedó en [[Decisiones]] (D-101 a D-120) y en [[Estado actual]].
 
@@ -47,28 +47,43 @@ Las sesiones de trabajo del 2026-12-07 (partes 6, 7a, 7b1 y 7b2) no dejaron nota
   - ruff sin errores.
   - mypy con los 26 errores previos.
 - Especificación v0.15. Commit local de Horarios.
+- El usuario autoriza ("sí, súbela y sigue con Celulares"): Horarios en GitHub (`147f56f`).
+- Plan de Celulares aprobado con lo recomendado (D-127): suspender y reactivar con motivo, revocar y activar otro en vez de mover de puesto, aviso fijo en el celular suspendido, quitar celulares del admin de Django.
+- Construido:
+  - Celular suspendido e historial del celular de solo inserción (migración `dispositivos.0002`); servicio de suspender, reactivar y revocar con motivo, candado y doble envío.
+  - Celular: aviso fijo de suspendido (comprueba cada 30 s), API con 423 `suspendido`, checadas y dudas rechazadas a media petición.
+  - Panel: lista con filtros, generar código (se muestra una vez), pantallas de suspender, reactivar y revocar con historial; enlace desde Catálogos. Se quitó el admin de Django de celulares.
+- Error propio corregido durante el desarrollo: había puesto "solo vale el último código del puesto", que rompía activar varios celulares del mismo puesto (lo detectaron pruebas existentes); se quitó (D-128).
+- Revisión independiente: 0 altas, 2 medias y 4 bajas; corregidas todas (D-129). Verificación final:
+  - pytest 1458/1458.
+  - Navegador: celular 352 y panel 706 (la prueba nueva de "Sin conexión" a suspendido se comprobó quitando el arreglo).
+  - ruff sin errores.
+  - mypy con los 26 errores previos.
+- Especificación v0.16. Commit local de Celulares.
 
 ## Decisiones
 
 - D-121 plan de la 7c aprobado por el usuario; D-122 criterios de Claude dentro del plan; D-123 correcciones de la revisión.
 - D-124 plan de Horarios aprobado por el usuario; D-125 criterios de Claude; D-126 correcciones de la revisión.
+- D-127 plan de Celulares aprobado por el usuario (reemplaza D-031); D-128 criterios de Claude; D-129 correcciones de la revisión.
 
 ## Peticiones tocadas
 
 - [[P-019 Quitar falta y falta manual]] (en desarrollo)
-- [[P-018 Propuesta de paneles RH y supervisor]] (Horarios)
+- [[P-018 Propuesta de paneles RH y supervisor]] (Horarios y Celulares)
+- [[P-015 Fase 2 celular del puesto]] (códigos desde el panel)
 
 ## Dónde se quedó
 
-- 7c en GitHub. Horarios terminada, revisada y en commit local, sin subir.
+- 7c y Horarios en GitHub. Celulares terminada, revisada y en commit local, sin subir.
 
 ## Qué faltó
 
-- Subir Horarios (autorización).
+- Subir Celulares (autorización).
 - El reporte exportado con las faltas ajustadas va en la parte 9.
-- Aplicar las migraciones pendientes en la base de desarrollo antes de verla en vivo (ahora también `personal.0004` y `0005`).
+- Aplicar las migraciones pendientes en la base de desarrollo antes de verla en vivo (ahora también `personal.0004` y `0005`, y `dispositivos.0002`).
 
 ## Próxima sesión
 
-1. Subir Horarios cuando el usuario lo autorice.
-2. Siguiente parte del orden D-116: Celulares.
+1. Subir Celulares cuando el usuario lo autorice.
+2. Siguiente parte del orden D-116: Reglas.

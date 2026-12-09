@@ -15,7 +15,9 @@
     const limite = setTimeout(() => control.abort(), ESPERA_MS);
     try {
       const r = await fetch(boton.dataset.inicio, { cache: "no-store", credentials: "same-origin", signal: control.signal });
-      if (r.ok) {
+      // Una respuesta de la aplicación (lleva su CSP, como mira sw.js) ya es
+      // conexión, aunque no sea 2xx: por ejemplo el aviso de celular suspendido.
+      if (r.ok || (r.status < 500 && r.headers.has("Content-Security-Policy"))) {
         location.assign(boton.dataset.inicio);
         return;
       }

@@ -42,7 +42,7 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
 - **D-028** Un empleado puede checar en el celular de otro puesto: se registra con el puesto donde checó y queda la incidencia "checó fuera de su puesto" para revisión. → [[P-015 Fase 2 celular del puesto]]
 - **D-029** Homónimos (provisional): se desempata con el puesto del celular; si siguen empatados, mensaje "Pide ayuda al administrador" y no se registra nada. → [[P-002 Identificación del empleado]], [[P-015 Fase 2 celular del puesto]]
 - **D-030** Sin conexión no se registra ninguna checada (la hora la pone el servidor); el celular muestra un mensaje grande para intentar otra vez. → [[P-001 Registro de entrada, comida y salida]], [[P-015 Fase 2 celular del puesto]]
-- **D-031** Mientras no exista el panel del administrador, los códigos de activación y la revocación de celulares se hacen desde el admin de Django, auditados en la bitácora. → [[P-015 Fase 2 celular del puesto]]
+- ~~**D-031** Mientras no exista el panel del administrador, los códigos de activación y la revocación de celulares se hacen desde el admin de Django, auditados en la bitácora. → [[P-015 Fase 2 celular del puesto]]~~ Reemplazada por D-127.
 
 ## 2026-11-30
 
@@ -190,4 +190,27 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
   - Textos: "Cambios recientes" vacío menciona el horario; los datos de prueba sembrados llevan autor.
   - La migración `personal.0005` queda documentada como no reversible en producción.
   - Sin corregir (bajo): si el horario vigente de una persona no es válido, la ficha dice "Asignar horario" en vez de "Cambiar horario".
+  → [[P-018 Propuesta de paneles RH y supervisor]]
+- **D-127** Plan de la parte Celulares aprobado por el usuario (2026-12-09), con lo recomendado:
+  - Sección "Celulares" del panel: generar código de activación por puesto, suspender y reactivar (D-076), revocar (robo o pérdida).
+  - Suspender y reactivar piden motivo obligatorio.
+  - Un celular no se cambia de puesto: se revoca y se activa otro con un código del puesto nuevo.
+  - Un celular suspendido muestra un aviso fijo ("Este celular está suspendido. Pide ayuda a tu supervisor."), sin botones; al reactivarlo vuelve a funcionar sin código nuevo.
+  - Se quitan las pantallas de celulares y códigos del admin de Django (D-031 era provisional): todo desde el panel. Reemplaza a D-031.
+  → [[P-018 Propuesta de paneles RH y supervisor]], [[P-015 Fase 2 celular del puesto]]
+- **D-128** Parte Celulares, criterios de Claude dentro del plan aprobado (reversibles):
+  - Revocar también pide motivo (como suspender y reactivar).
+  - Un celular revocado no se suspende ni se reactiva; uno suspendido sí se puede revocar.
+  - El celular suspendido sigue pudiendo instalarse y ver "Sin conexión"; la pantalla de activación también muestra el aviso, para no gastar un código en un celular que solo hay que reactivar. Su pantalla comprueba cada 30 s si ya se reactivó.
+  - La API responde 423 `suspendido` (distinto del 403 de CSRF que ya usaba el celular para "recargar").
+  - La lista muestra la última checada de cada celular (no se usa `ultima_actividad`, que nunca se llenó).
+  - Se descartó durante el desarrollo "solo vale el último código del puesto": rompía activar varios celulares del mismo puesto con códigos seguidos (comportamiento ya probado). Un doble clic deja dos códigos válidos de 15 min.
+  → [[P-018 Propuesta de paneles RH y supervisor]], [[P-015 Fase 2 celular del puesto]]
+- **D-129** Revisión independiente de la parte Celulares (0 altas, 2 medias, 4 bajas). Corregido todo:
+  - (Media) Un celular en "Sin conexión" que suspendían mientras tanto se quedaba para siempre diciendo "Todavía no hay conexión": ahora cualquier respuesta de la aplicación (con su CSP, como ya mira el trabajador del celular) cuenta como conexión. Prueba de navegador comprobada quitando el arreglo.
+  - (Media) Un reintento de una checada o duda que sí se guardó antes de suspender ahora se confirma (el acceso del celular deja pasar checar y duda a su servicio, que confirma antes de rechazar por suspendido); si quedó sin confirmar, el celular lo dice antes del aviso.
+  - El aviso de suspendido renueva la cookie del celular (una suspensión larga no obliga a un código nuevo).
+  - "Activos" y el aviso de "el puesto se queda sin celular" no cuentan celulares de puestos inactivos.
+  - Todas las fechas de la lista en la hora del puesto.
+  - Prueba del código de activación reforzada (ninguna mitad aparece en otras páginas).
   → [[P-018 Propuesta de paneles RH y supervisor]]

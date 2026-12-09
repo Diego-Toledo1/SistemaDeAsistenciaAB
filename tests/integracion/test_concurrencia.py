@@ -124,7 +124,9 @@ def test_varios_codigos_a_la_vez_no_repiten_nombre(puesto_real: Puesto, usuario:
 def test_revocar_a_la_vez_se_audita_una_vez(puesto_real: Puesto, usuario: User) -> None:
     d = servicios.activar(servicios.generar_codigo(puesto_real, usuario).codigo).dispositivo
     with patch(f"{SERVICIOS}.timezone.now", _lento(timezone.now)):
-        resultados = _a_la_vez([lambda: servicios.revocar(d, usuario)] * HILOS)
+        resultados = _a_la_vez(
+            [lambda: servicios.revocar(d.pk, "Celular perdido", usuario)] * HILOS
+        )
     assert sorted(map(str, resultados)) == ["False"] * (HILOS - 1) + ["True"]
     assert Bitacora.objects.filter(accion="CELULAR_REVOCADO").count() == 1
 
@@ -229,7 +231,7 @@ def test_revocar_y_checar_a_la_vez(
 
     def revocar() -> None:
         with transaction.atomic():
-            servicios.revocar(celular, usuario)
+            servicios.revocar(celular.pk, "Celular perdido", usuario)
             time.sleep(0.4)  # la revocación sigue sin confirmarse
 
     def checar_despues() -> Any:

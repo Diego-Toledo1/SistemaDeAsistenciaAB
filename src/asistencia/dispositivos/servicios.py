@@ -1,4 +1,7 @@
-"""Activación, revocación y reconocimiento de los celulares del puesto.
+"""Activación, suspensión, revocación y reconocimiento de los celulares del puesto.
+
+Suspender y reactivar (D-076, D-127) y revocar piden motivo: queda en el historial
+del celular con su autor; a la bitácora va sin el motivo.
 
 El código de activación y el token solo existen en claro en el valor que
 devuelven ``generar_codigo`` y ``activar``: nunca se guardan ni se registran.
@@ -8,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+import uuid
 from dataclasses import dataclass, field
 from datetime import timedelta
 
@@ -20,7 +24,13 @@ from django.views.decorators.debug import sensitive_variables
 
 from asistencia.auditoria.models import Bitacora
 from asistencia.catalogos.models import Puesto
-from asistencia.dispositivos.models import CodigoActivacion, Dispositivo
+from asistencia.dispositivos.models import (
+    CodigoActivacion,
+    Dispositivo,
+    MovimientoCelular,
+    TipoMovimientoCelular,
+)
+from asistencia.personal.empleados import DatosInvalidos, revisar_motivo
 
 # Sin 0/O ni 1/I, que se confunden al copiarlos a mano (32 símbolos).
 ALFABETO_CODIGO = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
@@ -141,17 +151,41 @@ def activar(texto: str, ip: str | None = None) -> CelularActivado:
     return CelularActivado(dispositivo=dispositivo, token=token)
 
 
-@transaction.atomic
-def revocar(dispositivo: Dispositivo, actor: User, ip: str | None = None) -> bool:
-    """Revoca el celular. ``False`` si ya estaba revocado (no se audita otra vez)."""
-    actual = Dispositivo.objects.select_for_update().get(pk=dispositivo.pk)
+def _cambiar(
+    pk: uuid.UUID | str,
+    tipo: TipoMovimientoCelular,
+    texto_motivo: str,
+    actor: User,
+    ip: str | None,
+) -> bool:
+    """Suspende, reactiva o revoca. ``False`` si ya estaba así (doble envío)."""
+    motivo = revisar_motivo(texto_motivo)
+    actual = Dispositivo.objects.select_for_update().filter(pk=pk).first()
+    if actual is None:
+        raise DatosInvalidos("Ese celular no existe.")
     if actual.revocado:
-        return False
-    actual.revocado_en = timezone.now()
-    actual.save(update_fields=["revocado_en"])
+        if tipo is TipoMovimientoCelular.REVOCADO:
+            return False
+        raise DatosInvalidos("Este celular está revocado: ya no se puede usar.")
+    ahora = timezone.now()
+    if tipo is TipoMovimientoCelular.SUSPENDIDO:
+        if actual.suspendido:
+            return False
+        actual.suspendido_en = ahora
+        campos, accion = ["suspendido_en"], "CELULAR_SUSPENDIDO"
+    elif tipo is TipoMovimientoCelular.REACTIVADO:
+        if not actual.suspendido:
+            return False
+        actual.suspendido_en = None
+        campos, accion = ["suspendido_en"], "CELULAR_REACTIVADO"
+    else:
+        actual.revocado_en = ahora
+        campos, accion = ["revocado_en"], "CELULAR_REVOCADO"
+    actual.save(update_fields=campos)
+    MovimientoCelular.objects.create(dispositivo=actual, tipo=tipo, motivo=motivo, autor=actor)
     Bitacora.objects.create(
         actor=actor,
-        accion="CELULAR_REVOCADO",
+        accion=accion,
         objeto_tipo="Dispositivo",
         objeto_id=str(actual.pk),
         detalle={"puesto_id": actual.puesto_id},
@@ -160,9 +194,29 @@ def revocar(dispositivo: Dispositivo, actor: User, ip: str | None = None) -> boo
     return True
 
 
+@transaction.atomic
+def suspender(pk: uuid.UUID | str, texto_motivo: str, actor: User, ip: str | None = None) -> bool:
+    """Deja de checar hasta que se reactive; no hace falta un código nuevo."""
+    return _cambiar(pk, TipoMovimientoCelular.SUSPENDIDO, texto_motivo, actor, ip)
+
+
+@transaction.atomic
+def reactivar(pk: uuid.UUID | str, texto_motivo: str, actor: User, ip: str | None = None) -> bool:
+    return _cambiar(pk, TipoMovimientoCelular.REACTIVADO, texto_motivo, actor, ip)
+
+
+@transaction.atomic
+def revocar(pk: uuid.UUID | str, texto_motivo: str, actor: User, ip: str | None = None) -> bool:
+    """Para siempre (robo o pérdida). Para volver a usarlo se activa con un código nuevo."""
+    return _cambiar(pk, TipoMovimientoCelular.REVOCADO, texto_motivo, actor, ip)
+
+
 @sensitive_variables()
 def celular_de_token(token: str) -> Dispositivo | None:
-    """El celular vigente de ese token; ``None`` si está revocado o su puesto, inactivo."""
+    """El celular de ese token; ``None`` si está revocado o su puesto, inactivo.
+
+    Un celular suspendido sí se devuelve: quien lo use decide (el acceso del
+    celular muestra el aviso de suspendido)."""
     if not token or len(token) > _LARGO_MAXIMO_TOKEN:
         return None
     return (

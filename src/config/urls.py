@@ -2,7 +2,8 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import URLPattern, URLResolver, include, path
 
-import asistencia.dispositivos.admin  # noqa: F401 (registra celulares y códigos)
+# El admin de Django solo se usa para entrar (contraseña y segundo factor): no
+# registra modelos; todo se hace desde el panel (D-127).
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("celular/", include("asistencia.celular.urls")),

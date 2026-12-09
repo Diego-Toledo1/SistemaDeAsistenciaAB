@@ -1,0 +1,33 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{% if accion == "suspender" %}Suspender{% elif accion == "reactivar" %}Reactivar{% else %}Revocar{% endif %} {{ d.nombre }}{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>¿{% if accion == "suspender" %}Suspender{% elif accion == "reactivar" %}Reactivar{% else %}Revocar{% endif %} {{ d.nombre }}?</h1><p>{{ lugar }}. Estado: {{ estado }}.</p></div><a class="boton claro" href="{{ volver }}">Volver sin guardar</a></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% elif form.errors %}<p class="aviso" role="alert">Revisa los campos marcados.</p>{% endif %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  <input type="hidden" name="volver" value="{{ volver }}">
+  <ul class="lista-efectos todo">
+    {% if accion == "suspender" %}
+    <li>Desde ahora este celular no registra: muestra "Este celular está suspendido. Pide ayuda a tu supervisor."</li>
+    <li>{% if otros %}El puesto tiene {{ otros }} celular{{ otros|pluralize:"es" }} activo{{ otros|pluralize }} más.{% else %}<b>El puesto se queda sin celular activo:</b> nadie podrá registrar ahí hasta que lo reactives o actives otro.{% endif %}</li>
+    <li>Al reactivarlo vuelve a funcionar solo, sin código nuevo.</li>
+    {% elif accion == "reactivar" %}
+    <li>Vuelve a registrar desde ahora; la pantalla del celular se actualiza sola en menos de un minuto.</li>
+    {% else %}
+    <li><b>Es para siempre:</b> el celular ya no registra y no se puede reactivar. Para robo o pérdida.</li>
+    <li>Para volver a usar ese aparato, se activa con un código nuevo, como uno nuevo.</li>
+    <li>{% if otros %}El puesto tiene {{ otros }} celular{{ otros|pluralize:"es" }} activo{{ otros|pluralize }} más.{% else %}<b>El puesto se queda sin celular activo.</b>{% endif %}</li>
+    {% endif %}
+    <li>Las checadas ya hechas no cambian. Queda en la bitácora (sin el motivo).</li>
+  </ul>
+  {% include "panel/_motivo.html" %}
+  <div class="acciones todo"><button class="boton" type="submit">{% if accion == "suspender" %}Suspender{% elif accion == "reactivar" %}Reactivar{% else %}Revocar para siempre{% endif %}</button></div>
+</form>
+<section class="caja" aria-labelledby="t-hist">
+  <header><h2 id="t-hist">Historial del celular</h2></header>
+  <ul class="cambios">
+    {% for m in historial %}<li><span class="tipo-cambio">{{ m.get_tipo_display }}</span> {{ m.motivo }}<span class="sub">{{ m.autor.get_username }}, {{ m.creada_en|date:"d/m/Y H:i" }}</span></li>{% endfor %}
+    <li><span class="tipo-cambio">Activado</span> con un código del puesto<span class="sub">{{ d.activado_en|date:"d/m/Y H:i" }}</span></li>
+  </ul>
+</section>
+{% endblock %}

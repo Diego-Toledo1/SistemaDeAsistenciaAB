@@ -109,6 +109,9 @@ def _enviar(
         ):
             raise servicios.SolicitudInvalida
         return DudaEnviada(anterior, repetida=True)
+    # Suspendido después de confirmar: confirmar no guarda nada nuevo (D-128).
+    if celular.suspendido:
+        raise servicios.CelularSuspendido
     servicios.leer_ficha_duda(
         celular,
         ficha,

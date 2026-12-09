@@ -133,7 +133,7 @@ def test_activar_y_revocar_bloquean_la_fila(
 ) -> None:
     with CaptureQueriesContext(connection) as consultas:
         d = servicios.activar(generado.codigo).dispositivo
-        servicios.revocar(d, admin)
+        servicios.revocar(d.pk, "Celular perdido", admin)
     sql = [c["sql"] for c in consultas]
     for tabla, bloqueo in (
         ("dispositivos_codigoactivacion", "FOR UPDATE"),
@@ -153,11 +153,11 @@ def test_dos_celulares_en_el_mismo_puesto(puesto: Puesto, admin: User) -> None:
 
 def test_revocar(generado: servicios.CodigoGenerado, admin: User) -> None:
     activado = servicios.activar(generado.codigo)
-    assert servicios.revocar(activado.dispositivo, admin, "10.0.0.5") is True
+    assert servicios.revocar(activado.dispositivo.pk, "Celular perdido", admin, "10.0.0.5") is True
     assert servicios.celular_de_token(activado.token) is None
     # La segunda vez no cambia nada ni se audita de nuevo.
     antes = Dispositivo.objects.get().revocado_en
-    assert servicios.revocar(activado.dispositivo, admin) is False
+    assert servicios.revocar(activado.dispositivo.pk, "Celular perdido", admin) is False
     assert Dispositivo.objects.get().revocado_en == antes
     b = Bitacora.objects.get(accion="CELULAR_REVOCADO")
     assert (b.actor, b.objeto_id) == (admin, str(activado.dispositivo.pk))
@@ -165,7 +165,7 @@ def test_revocar(generado: servicios.CodigoGenerado, admin: User) -> None:
 
 def test_revocar_uno_no_afecta_a_otro(puesto: Puesto, admin: User) -> None:
     a, b = (servicios.activar(servicios.generar_codigo(puesto, admin).codigo) for _ in range(2))
-    servicios.revocar(a.dispositivo, admin)
+    servicios.revocar(a.dispositivo.pk, "Celular perdido", admin)
     assert servicios.celular_de_token(a.token) is None
     assert servicios.celular_de_token(b.token) == b.dispositivo
 

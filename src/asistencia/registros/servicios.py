@@ -80,6 +80,10 @@ class CelularNoValido(ErrorDeChecada):
     """El celular se revocó o su puesto se desactivó."""
 
 
+class CelularSuspendido(ErrorDeChecada):
+    """El celular está suspendido (D-127): vuelve a funcionar al reactivarlo."""
+
+
 class EmpleadoNoActivo(ErrorDeChecada):
     pass
 
@@ -452,6 +456,9 @@ def _registrar(
     anterior = _ya_registrada(celular, empleado_id, tipo, id_solicitud)
     if anterior is not None:
         return anterior
+    # Suspendido después de confirmar: confirmar no registra nada nuevo (D-128).
+    if celular.suspendido:
+        raise CelularSuspendido
     _leer_ficha(celular, ficha, max_age=settings.CELULAR_FICHA_SEGUNDOS)
 
     ahora = timezone.now()

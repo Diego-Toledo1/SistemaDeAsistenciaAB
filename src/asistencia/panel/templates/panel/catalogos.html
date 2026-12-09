@@ -40,7 +40,7 @@
         <div class="arbol">
         {% for pu in sv.puestos %}
           <div class="cat" id="puesto-{{ pu.pk }}">
-            <div><b>{{ pu.nombre }}</b>{% if not pu.activo %} <span class="inactivo">Inactivo</span>{% endif %}<span class="sub">Puesto. {{ pu.get_zona_horaria_display }}. {{ pu.personas }} persona{{ pu.personas|pluralize }}, {{ pu.celulares }} celular{{ pu.celulares|pluralize:"es" }}</span></div>
+            <div><b>{{ pu.nombre }}</b>{% if not pu.activo %} <span class="inactivo">Inactivo</span>{% endif %}<span class="sub">Puesto. {{ pu.get_zona_horaria_display }}. {{ pu.personas }} persona{{ pu.personas|pluralize }}, <a href="{% url 'panel:celulares' %}?puesto={{ pu.pk }}">{{ pu.celulares }} celular{{ pu.celulares|pluralize:"es" }}</a></span></div>
             {% include "panel/_acciones_catalogo.html" with clave="puesto" o=pu activo=pu.activo %}
           </div>
         {% empty %}<p class="suave chico">Sin puestos{% if not inactivos %} activos{% endif %}.</p>

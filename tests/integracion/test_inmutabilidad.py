@@ -29,6 +29,7 @@ TABLAS = [
     "registros_atencionmensaje",
     "personal_asignacionpuesto",
     "personal_asignacionhorario",
+    "dispositivos_movimientocelular",
     "personal_movimientoempleado",
 ]
 

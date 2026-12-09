@@ -91,7 +91,7 @@ def test_lista_muestra_el_arbol_con_cuentas(
     html = cliente.get(LISTA).content.decode()
     for nombre in ("Zona ficticia", "Ciudad ficticia", "Servicio ficticio", puesto.nombre):
         assert nombre in html
-    assert "1 persona, 1 celular" in html
+    assert f'1 persona, <a href="/panel/celulares/?puesto={puesto.pk}">1 celular</a>' in html
     assert "Empresa ficticia" in html and "1 persona activa" in html
 
 

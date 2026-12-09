@@ -1,0 +1,24 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Código de activación{% endblock %}
+{% block contenido %}
+{% if generado %}
+<div class="cab"><div><h1>Código de activación</h1><p>Para {{ lugar }}.</p></div><a class="boton claro" href="{% url 'panel:celulares' %}">Ir a celulares</a></div>
+<section class="caja codigo-activacion" aria-labelledby="t-codigo">
+  <h2 id="t-codigo">Escribe este código en el celular del puesto</h2>
+  <p class="codigo num" aria-label="Código: {{ partes.0|make_list|join:' ' }} {{ partes.1|make_list|join:' ' }}"><strong>{{ partes.0 }}</strong> <strong>{{ partes.1 }}</strong></p>
+  <ul class="lista-efectos">
+    <li>Sirve una sola vez y vence a las <b class="num">{{ expira|time:"g:i a" }}</b> ({{ minutos }} minutos).</li>
+    <li>Solo se muestra ahora: no se guarda. Si se pierde, genera otro.</li>
+    <li>Para varios celulares del mismo puesto, genera un código para cada uno.</li>
+  </ul>
+</section>
+{% else %}
+<div class="cab"><div><h1>Generar código de activación</h1><p>Con el código, un celular queda activado para el puesto que elijas. Vence en {{ minutos }} minutos y sirve una sola vez. Queda en la bitácora (sin el código).</p></div><a class="boton claro" href="{% url 'panel:celulares' %}">Volver sin generar</a></div>
+{% if form.errors %}<p class="aviso" role="alert">Revisa los campos marcados.</p>{% endif %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  {% include "panel/_campo_select.html" with campo=form.puesto vacio="Elige el puesto" todo=True pista="Solo puestos activos. Zona, ciudad, servicio y puesto." %}
+  <div class="acciones todo"><button class="boton" type="submit">Generar código</button></div>
+</form>
+{% endif %}
+{% endblock %}

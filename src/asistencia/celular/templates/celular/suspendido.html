@@ -1,0 +1,13 @@
+{% extends "celular/base.html" %}
+{% load static %}
+{% block titulo %}Celular suspendido{% endblock %}
+{% block cabeza %}<script src="{% static 'celular/suspendido.js' %}" defer></script>{% endblock %}
+{% block contenido %}
+<main class="vista corrida" data-inicio="{% url 'celular:inicio' %}">
+  <div class="cuerpo alerta">
+    <h1>Este celular está suspendido</h1>
+    <p>No se puede registrar aquí.</p>
+    <p>Pide ayuda a tu supervisor.</p>
+  </div>
+</main>
+{% endblock %}

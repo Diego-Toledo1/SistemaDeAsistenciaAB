@@ -118,7 +118,7 @@ def test_revocado_pierde_el_acceso_de_inmediato(
 ) -> None:
     cliente = _con_token(activado.token)
     assert cliente.get("/celular/api/quien/").status_code == 200
-    servicios.revocar(activado.dispositivo, admin)
+    servicios.revocar(activado.dispositivo.pk, "Celular perdido", admin)
     assert cliente.get("/celular/api/quien/").status_code == 401
     assert cliente.get("/celular/")["Location"] == ACTIVAR
 

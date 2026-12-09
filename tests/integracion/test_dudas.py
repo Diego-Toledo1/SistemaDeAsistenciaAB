@@ -434,10 +434,35 @@ def test_empleado_dado_de_baja(cliente: Client, empleado: Empleado) -> None:
 
 def test_celular_revocado(cliente: Client, empleado: Empleado, activado: Any, admin: User) -> None:
     ficha = _entrar(cliente)["duda"]["ficha"]
-    celulares.revocar(activado.dispositivo, admin)
+    celulares.revocar(activado.dispositivo.pk, "Celular perdido", admin)
     r = _duda(cliente, ficha)
     assert (r.status_code, r.json()["error"]) == (401, "no_autorizado")
     assert not MensajeDuda.objects.exists()
+
+
+def test_celular_suspendido(
+    cliente: Client, empleado: Empleado, activado: Any, admin: User
+) -> None:
+    ficha = _entrar(cliente)["duda"]["ficha"]
+    celulares.suspender(activado.dispositivo.pk, "Se queda en la oficina", admin)
+    r = _duda(cliente, ficha)
+    assert (r.status_code, r.json()["error"]) == (423, "suspendido")
+    assert not MensajeDuda.objects.exists()
+
+
+def test_reintento_de_duda_tras_suspender_la_confirma(
+    cliente: Client, empleado: Empleado, activado: Any, admin: User
+) -> None:
+    ficha = _entrar(cliente)["duda"]["ficha"]
+    solicitud = str(uuid.uuid4())
+    assert _duda(cliente, ficha, id_solicitud=solicitud).status_code == 200
+    celulares.suspender(activado.dispositivo.pk, "Se queda en la oficina", admin)
+    r = _duda(cliente, ficha, id_solicitud=solicitud)
+    assert r.status_code == 200 and r.json()["enviada"] is True
+    assert MensajeDuda.objects.count() == 1
+    # Identificarse ya no se puede: 423 desde el acceso del celular.
+    r = _post(cliente, IDENTIFICAR, {"nombre": NOMBRE})
+    assert (r.status_code, r.json()) == (423, {"error": "suspendido"})
 
 
 def test_puesto_inactivo(cliente: Client, empleado: Empleado, puesto: Puesto) -> None:

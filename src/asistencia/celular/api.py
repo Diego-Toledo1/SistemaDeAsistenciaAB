@@ -35,6 +35,7 @@ _ERRORES: dict[type[servicios.ErrorDeChecada], tuple[int, str]] = {
     servicios.DemasiadosIntentos: (429, "demasiados_intentos"),
     servicios.FichaInvalida: (422, "ficha_invalida"),
     servicios.CelularNoValido: (401, "no_autorizado"),
+    servicios.CelularSuspendido: (423, "suspendido"),
     servicios.EmpleadoNoActivo: (422, "empleado_no_activo"),
     servicios.PantallaDesactualizada: (422, "pantalla_desactualizada"),
     servicios.DemasiadoPronto: (422, "demasiado_pronto"),

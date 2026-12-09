@@ -508,6 +508,7 @@
         mensaje("Escribe tu nombre otra vez", ["Pasó mucho tiempo. Tu duda no se envió."], "Volver", inicio, AVISO);
         break;
       case "no_autorizado":
+      case "suspendido":
       case "recargar":
       case "empleado_no_activo":
         mostrarError(r);
@@ -571,6 +572,12 @@
         break;
       case "no_autorizado":
         mensaje("Este celular no está activado", [...duda, "Avisa al administrador. No se puede registrar aquí."], "Revisar otra vez", recargar, FIJO);
+        break;
+      case "suspendido":
+        // La página del inicio muestra el aviso de suspendido (D-127); si un envío
+        // anterior quedó sin confirmar, primero se dice.
+        if (duda.length) mensaje("Este celular está suspendido", [...duda, "Pide ayuda a tu supervisor."], "Entendido", recargar, FIJO);
+        else location.assign(vista.dataset.inicio);
         break;
       case "recargar":
         mensaje("Escribe tu nombre otra vez", [...duda, "La página se actualizó.", "Escribe tu nombre para ver qué sigue."], "Volver", recargar, FIJO);
