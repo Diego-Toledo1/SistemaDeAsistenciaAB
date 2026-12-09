@@ -15,7 +15,7 @@ vigentes (se pueden cambiar cuando el jefe apruebe):
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 from enum import StrEnum
 from itertools import pairwise
@@ -88,6 +88,13 @@ class Incidencia(StrEnum):
     CHECADA_SUSTITUIDA = "CHECADA_SUSTITUIDA"  # una checada quedó oculta por otra del mismo tipo
 
 
+class AjusteFalta(StrEnum):
+    """Lo que un administrador decidió sobre la falta de un día (P-019, D-116, D-121)."""
+
+    MARCADA = "MARCADA"  # el día es falta y nada más, aunque tenga checadas
+    QUITADA = "QUITADA"  # el día ya no cuenta como falta
+
+
 class SituacionDia(StrEnum):
     NO_APLICA = "NO_APLICA"  # antes del alta o después de la baja
     DESCANSO = "DESCANSO"  # día no laboral sin checadas
@@ -116,12 +123,16 @@ class ResultadoDia:
     # Ya le tocaba llegar (hora de entrada más tolerancia, o día cerrado) y
     # es un día que debía trabajar: cuenta para el porcentaje de asistencia.
     esperado: bool = False
+    # Ajuste de un administrador que sí cambió el día (``None``: lo que dice el sistema).
+    falta: AjusteFalta | None = None
 
     def hora(self, tipo: TipoChecada) -> datetime | None:
         return next((c.instante for c in self.checadas if c.tipo is tipo), None)
 
     @property
     def asistio(self) -> bool:
+        if self.falta is AjusteFalta.MARCADA:
+            return False
         return self.hora(TipoChecada.ENTRADA) is not None
 
 
@@ -340,6 +351,75 @@ def _evaluar_activo(
     )
 
 
+def admite_ajuste_falta(r: ResultadoDia) -> bool:
+    """Día de trabajo de la persona: laboral, dentro de su periodo y sin vacaciones."""
+    return (
+        r.situacion in (SituacionDia.EN_CURSO, SituacionDia.CERRADO)
+        and r.dia_laboral
+        and not r.vacaciones
+    )
+
+
+def aplicar_ajuste_falta(r: ResultadoDia, ajuste: AjusteFalta | None) -> ResultadoDia:
+    """Aplica la decisión del administrador sobre el resultado que calculó el sistema.
+
+    - Falta marcada: el día queda solo como falta (D-121): sin retardo, comida ni
+      otras incidencias; las checadas se conservan para verlas.
+    - Falta quitada: si el sistema la calculó, el día deja de ser falta y sale del
+      porcentaje de asistencia; las demás incidencias se quedan.
+
+    Si el día ya no admite el ajuste (después se registraron vacaciones, se movió
+    la baja, el día dejó de ser falta), se queda como lo calcula el sistema.
+    """
+    if ajuste is None or not admite_ajuste_falta(r):
+        return r
+    if ajuste is AjusteFalta.MARCADA:
+        return replace(
+            r,
+            entrada=None,
+            minutos_comida=None,
+            incidencias=frozenset({Incidencia.FALTA}),
+            esperado=True,
+            falta=AjusteFalta.MARCADA,
+        )
+    if Incidencia.FALTA not in r.incidencias:
+        return r
+    return replace(
+        r,
+        incidencias=r.incidencias - {Incidencia.FALTA},
+        esperado=False,
+        falta=AjusteFalta.QUITADA,
+    )
+
+
+class AccionFalta(StrEnum):
+    """Lo que el panel ofrece hacer con la falta de un día (P-019)."""
+
+    MARCAR = "marcar"
+    QUITAR = "quitar"
+    DESHACER = "deshacer"
+
+
+def acciones_falta(
+    r: ResultadoDia | None, vigente: AjusteFalta | None, futuro: bool
+) -> tuple[AccionFalta, ...]:
+    """Qué se puede hacer con la falta del día.
+
+    ``vigente`` es el último ajuste guardado, aunque ya no cambie el día (por
+    ejemplo, una falta quitada a quien después se le registró la entrada): solo
+    se deshace. Sin ajuste, se quita la falta que calculó el sistema o se marca
+    en un día de trabajo que no es falta, hoy o antes (``futuro``: todavía no
+    empieza en su puesto).
+    """
+    if vigente is not None:
+        return (AccionFalta.DESHACER,)
+    if r is None or futuro or not admite_ajuste_falta(r):
+        return ()
+    if Incidencia.FALTA in r.incidencias:
+        return (AccionFalta.QUITAR,)
+    return (AccionFalta.MARCAR,)
+
+
 class EstadoMomento(StrEnum):
     """Lo que el panel muestra de cada persona en un día (D-061, diseño aprobado)."""
 
@@ -352,6 +432,7 @@ class EstadoMomento(StrEnum):
     EN_COMIDA = "EN_COMIDA"
     TERMINO = "TERMINO"
     FALTA = "FALTA"
+    FALTA_QUITADA = "FALTA_QUITADA"  # P-019: un administrador quitó la falta
     SALIDA_FALTANTE = "SALIDA_FALTANTE"
 
 
@@ -364,6 +445,10 @@ def estado_momento(r: ResultadoDia) -> EstadoMomento:
         return EstadoMomento.VACACIONES
     if r.situacion is SituacionDia.DESCANSO:
         return EstadoMomento.DESCANSO
+    if r.falta is AjusteFalta.MARCADA:
+        return EstadoMomento.FALTA
+    if r.falta is AjusteFalta.QUITADA:
+        return EstadoMomento.FALTA_QUITADA
     cerrado = r.situacion is SituacionDia.CERRADO
     if not r.asistio:  # sin entrada, aunque haya otras checadas
         if cerrado:

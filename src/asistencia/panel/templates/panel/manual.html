@@ -19,6 +19,7 @@
     </section>
   </div>
   {% if resumen.vacaciones %}<p class="aviso">Ese día está de vacaciones. Se guarda y queda como incidencia.</p>{% endif %}
+  {% if resumen.falta_marcada %}<p class="aviso">Ese día tiene una falta marcada: el registro no la quita. Si sí vino, <a href="{{ resumen.falta_url }}">deshaz el ajuste de falta</a>.</p>{% endif %}
   <input type="hidden" name="version" value="{{ resumen.version }}">
   {% for campo in form %}<input type="hidden" name="{{ campo.html_name }}" value="{{ campo.value|default_if_none:''|stringformat:'s' }}">{% endfor %}
   <div class="acciones"><button class="boton claro" type="submit" name="paso" value="editar">Cambiar algo</button><button class="boton" type="submit" name="paso" value="guardar">Guardar registro</button></div>

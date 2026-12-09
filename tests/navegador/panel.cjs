@@ -18,6 +18,8 @@ const PAGINAS = [
   ["catalogos", "catalogos/", "Catálogos"],
   ["alta", "empleados/alta/", "Dar de alta"],
   ["datos", `empleados/${EMPLEADO}/datos/`, "Editar datos"],
+  ["sin-registrar", `asistencia/?fecha=${FECHA}&estado=SIN_REGISTRAR`, "Asistencia"],
+  ["falta", `empleados/${EMPLEADO}/falta/?fecha=${FECHA}&accion=marcar`, "Marcar falta"],
 ];
 // Un día sin checadas de Amparo (las sembradas son de los últimos 14 días).
 const SIN_CHECADAS = new Date(Date.parse(FECHA + "T12:00:00Z") - 20 * 86400000).toISOString().slice(0, 10);
@@ -342,6 +344,39 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     ok("baja deshecha", (await p.locator(".avisos").innerText()).includes("Baja deshecha"));
     ok("vuelve a tener 'Dar de baja'", (await p.locator("a:has-text('Dar de baja')").count()) === 1);
     ok("ficha sin desborde 375 tras la 7b2", (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    await p.close();
+  }
+
+  // Parte 7c: marcar falta desde Asistencia, doble clic, "Cambios recientes" y deshacer.
+  {
+    const p = await nueva({ viewport: { width: 375, height: 740 } });
+    await p.goto(BASE + `asistencia/?fecha=${FECHA}&nombre=amparo`);
+    ok("asistencia: qué dice el sistema", (await p.locator("td[data-t='Qué dice el sistema']").count()) === 1);
+    const desdeLista = p.url();
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Marcar falta')")]);
+    ok("falta: pantalla de confirmación", (await p.locator("h1").innerText()) === "Marcar falta");
+    await p.fill("#id_motivo", "123");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Marcar falta')")]);
+    ok("falta: motivo con números marca error", (await p.locator("#id_motivo-e").count()) === 1);
+    await p.fill("#id_motivo", "Prueba del navegador: no estaba en su puesto");
+    await Promise.all([p.waitForNavigation(), p.locator("button:has-text('Marcar falta')").dblclick()]);
+    await p.waitForLoadState();
+    const filtros = (u) => { const x = new URL(u); x.searchParams.sort(); return x.pathname + "?" + x.searchParams; };
+    ok("falta: regresa a la lista con su filtro", filtros(p.url()) === filtros(desdeLista));
+    ok("falta marcada", (await p.locator(".avisos").innerText()).includes("Falta marcada"));
+    ok("falta: la fila lo dice", (await p.locator("td[data-t='Qué dice el sistema']").innerText()).includes("Falta marcada por un administrador"));
+    ok("falta: ofrece deshacer", (await p.locator("a:has-text('Deshacer ajuste de falta')").count()) === 1);
+    ok("asistencia sin desborde 375 tras marcar", (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-asistencia-falta-375-light.png`, fullPage: true });
+    await p.goto(BASE);
+    ok("cambios recientes: una sola falta marcada", (await p.locator("ul.cambios li:has-text('Amparo'):has-text('Falta marcada')").count()) === 1);
+    await p.goto(BASE + `empleados/${EMPLEADO}/`);
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Deshacer ajuste de falta')")]);
+    await p.fill("#id_motivo", "Fue un error de prueba");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Deshacer ajuste de falta')")]);
+    ok("ajuste deshecho", (await p.locator(".avisos").innerText()).includes("Ajuste deshecho"));
+    ok("vuelve a ofrecer marcar", (await p.locator("a:has-text('Marcar falta')").count()) >= 1);
     await p.close();
   }
 

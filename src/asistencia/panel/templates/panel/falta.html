@@ -1,0 +1,30 @@
+{% extends "panel/base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>{{ titulo }}</h1><p>{{ explica }} Queda con tu nombre, tu motivo y la hora en que lo guardas; va a la bitácora y a "Cambios recientes".</p></div><a class="boton claro" href="{{ regreso }}">Volver sin guardar</a></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% elif form.errors %}<p class="aviso" role="alert">Revisa los campos marcados.</p>{% endif %}
+<section class="caja" aria-labelledby="t-dia">
+  <h2 id="t-dia">Cómo está el día</h2>
+  <dl class="datos">
+    <div><dt>Persona</dt><dd><a href="{% url 'panel:empleado' e.pk %}?mes={{ fecha|date:'Y-m' }}">{{ e.nombre_completo }}</a><span class="sub">{{ e.get_tipo_display }}, {{ e.empresa.nombre }}, {{ e.puesto.servicio.nombre }}, {{ e.puesto.nombre }}</span></dd></div>
+    <div><dt>Día</dt><dd>{{ fecha_texto }}</dd></div>
+    <div><dt>Qué dice el sistema</dt><dd>{{ que_dice }}</dd></div>
+    <div><dt>Checadas</dt><dd>{{ jornada }}</dd></div>
+    {% if ultimo %}<div><dt>Último ajuste</dt><dd>{{ ultimo.get_tipo_display }}. {{ ultimo.motivo }}<span class="sub">{{ ultimo.autor.get_username }}, {{ ultimo.creada_en|date:"d/m/Y H:i" }}</span></dd></div>{% endif %}
+  </dl>
+</section>
+{% if not posible %}
+<p class="aviso" role="status">{{ por_que_no }}</p>
+{% else %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  <input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+  <input type="hidden" name="accion" value="{{ accion }}">
+  <input type="hidden" name="antes" value="{{ antes }}">
+  <input type="hidden" name="origen" value="{{ origen }}">
+  <input type="hidden" name="volver" value="{{ volver }}">
+  {% include "panel/_motivo.html" %}
+  <div class="acciones todo">{% if accion == "quitar" %}<a class="boton claro" href="{% url 'panel:manual' %}?empleado={{ e.pk }}&amp;fecha={{ fecha|date:'Y-m-d' }}">Si sí vino: registro manual de su entrada</a>{% endif %}<button class="boton" type="submit">{{ titulo }}</button></div>
+</form>
+{% endif %}
+{% endblock %}

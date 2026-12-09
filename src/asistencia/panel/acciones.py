@@ -25,6 +25,7 @@ from django.views.decorators.http import require_http_methods
 
 from asistencia.catalogos.models import ZONAS_HORARIAS_MX, Puesto
 from asistencia.comun.ip import ip_cliente
+from asistencia.dominio.evaluacion import AjusteFalta
 from asistencia.dominio.identificacion import normalizar_nombre
 from asistencia.dominio.jornada import TipoChecada
 from asistencia.dominio.tiempo import a_local
@@ -53,6 +54,7 @@ from asistencia.registros.correcciones import (
     revisar_motivo,
     version_del_dia,
 )
+from asistencia.registros.faltas import ajuste_vigente
 from asistencia.registros.manual import registrar_manual, revisar_registro
 from asistencia.registros.models import AccionCorreccion, Correccion
 
@@ -77,6 +79,16 @@ def _volver(e: Empleado, fecha: date | None = None) -> HttpResponse:
     if fecha is not None:
         url += "?" + urlencode({"mes": f"{fecha:%Y-%m}"})
     return redirect(url)
+
+
+AVISO_FALTA_MARCADA = (
+    "Ese día tiene una falta marcada: el registro no la quita. Si sí vino, deshaz el ajuste"
+    " de falta."
+)
+
+
+def _falta_marcada(e: Empleado, fecha: date) -> bool:
+    return ajuste_vigente(e.pk, fecha) is AjusteFalta.MARCADA
 
 
 def _empleado(pk: int) -> Empleado:
@@ -355,9 +367,10 @@ def manual(request: HttpRequest) -> HttpResponse:
                     registrar_manual(
                         *datos, motivo, _autor(request), ahora, ip_cliente(request), version=vista
                     )
-                    messages.success(
-                        request, "Registro manual guardado. Queda con tu nombre y el motivo."
-                    )
+                    texto = "Registro manual guardado. Queda con tu nombre y el motivo."
+                    if _falta_marcada(e, d["fecha"]):
+                        texto += f" {AVISO_FALTA_MARCADA}"
+                    messages.success(request, texto)
                     return _volver(e, d["fecha"])
             except CorreccionInvalida as ex:
                 if paso == "guardar" and _ya_guardado(e, d, opciones_zona):
@@ -375,6 +388,10 @@ def manual(request: HttpRequest) -> HttpResponse:
             "ubicacion": previa.ubicacion,
             "motivo": revisar_motivo(form.cleaned_data["motivo"]),
             "vacaciones": previa.en_vacaciones,
+            "falta_marcada": _falta_marcada(e, form.cleaned_data["fecha"]),
+            "falta_url": reverse("panel:falta", args=[e.pk])
+            + "?"
+            + urlencode({"fecha": form.cleaned_data["fecha"].isoformat(), "accion": "deshacer"}),
             "version": previa.version,
             "ficha": [("Nombre", e.nombre_completo), *ficha_de(e, hoy)],
         }

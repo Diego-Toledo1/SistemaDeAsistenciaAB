@@ -25,21 +25,30 @@ from asistencia.dominio.correcciones import (
     CorreccionDato,
     aplicar_correcciones,
 )
-from asistencia.dominio.evaluacion import Checada as ChecadaDia
 from asistencia.dominio.evaluacion import (
+    AjusteFalta,
     ChecadaRepetida,
     EstadoMomento,
     Horario,
     HorarioInvalido,
     ResultadoDia,
+    aplicar_ajuste_falta,
     estado_momento,
     evaluar_dia,
     fuera_del_periodo,
 )
+from asistencia.dominio.evaluacion import Checada as ChecadaDia
 from asistencia.dominio.jornada import TipoChecada
 from asistencia.dominio.reglas import ReglasAsistencia, ReglasInvalidas
 from asistencia.dominio.tiempo import fecha_local
-from asistencia.personal.models import AsignacionHorario, AsignacionPuesto, Empleado
+from asistencia.personal.models import (
+    AJUSTES_FALTA,
+    AsignacionHorario,
+    AsignacionPuesto,
+    Empleado,
+    MovimientoEmpleado,
+    TipoMovimiento,
+)
 from asistencia.personal.servicios import vigentes as vacaciones_vigentes
 from asistencia.registros.models import Checada, Correccion
 
@@ -132,6 +141,30 @@ def _leer_checadas(
     return originales, correcciones
 
 
+_AJUSTE_POR_TIPO: dict[str, AjusteFalta | None] = {
+    TipoMovimiento.FALTA_MARCADA: AjusteFalta.MARCADA,
+    TipoMovimiento.FALTA_QUITADA: AjusteFalta.QUITADA,
+    TipoMovimiento.FALTA_DESHECHA: None,
+}
+
+
+def ajustes_de_falta(
+    ids: Iterable[int], desde: date, hasta: date
+) -> dict[tuple[int, date], AjusteFalta]:
+    """Ajuste vigente de cada (empleado, día) del periodo (P-019): el último que se
+    guardó; "deshecho" vuelve a lo que dice el sistema. Una consulta."""
+    vigentes: dict[tuple[int, date], AjusteFalta | None] = {}
+    for empleado_id, fecha, tipo in (
+        MovimientoEmpleado.objects.filter(
+            empleado_id__in=list(ids), tipo__in=AJUSTES_FALTA, fecha__range=(desde, hasta)
+        )
+        .order_by("creada_en", "id")
+        .values_list("empleado_id", "fecha", "tipo")
+    ):
+        vigentes[(empleado_id, fecha)] = _AJUSTE_POR_TIPO[tipo]
+    return {k: v for k, v in vigentes.items() if v is not None}
+
+
 def checadas_vigentes(empleado: Empleado, fecha: date) -> list[ChecadaDia]:
     """Checadas que valen hoy en ``fecha`` (ya con correcciones), sin evaluar el día.
 
@@ -183,6 +216,7 @@ def evaluar_periodo(
     ):
         vacaciones[v.empleado_id].append((v.primer_dia, v.ultimo_dia))
     reglas = _ReglasPorFecha(ConfiguracionReglas.objects.order_by("vigente_desde"))
+    ajustes = ajustes_de_falta(ids, desde, hasta)
     puestos: dict[int, list[tuple[date, str]]] = defaultdict(list)
     for p in (
         AsignacionPuesto.objects.filter(empleado_id__in=ids, vigente_desde__lte=hasta)
@@ -203,12 +237,30 @@ def evaluar_periodo(
             del_dia = zona_del_dia(puestos[e.pk], fecha, zona)
             dias.append(
                 _evaluar(
-                    e, fecha, del_dia, por_dia, asignaciones[e.pk], vacaciones[e.pk], reglas, ahora
+                    e,
+                    fecha,
+                    del_dia,
+                    por_dia,
+                    asignaciones[e.pk],
+                    vacaciones[e.pk],
+                    reglas,
+                    ahora,
+                    ajustes.get((e.pk, fecha)),
                 )
             )
             fecha += timedelta(days=1)
         salida[e.pk] = dias
     return salida
+
+
+def zona_en(empleado: Empleado, fecha: date) -> ZoneInfo:
+    """Zona del puesto que tenía la persona en ``fecha`` (D-106)."""
+    historial = list(
+        AsignacionPuesto.objects.filter(empleado=empleado, vigente_desde__lte=fecha)
+        .order_by("vigente_desde", "creada_en")
+        .values_list("vigente_desde", "puesto__zona_horaria")
+    )
+    return zona_del_dia(historial, fecha, ZoneInfo(empleado.puesto.zona_horaria))
 
 
 def zona_del_dia(historial: list[tuple[date, str]], fecha: date, respaldo: ZoneInfo) -> ZoneInfo:
@@ -249,6 +301,7 @@ def _evaluar(
     vacaciones: list[tuple[date, date]],
     reglas: _ReglasPorFecha,
     ahora: datetime,
+    ajuste: AjusteFalta | None = None,
 ) -> DiaEmpleado:
     def error(texto: str) -> DiaEmpleado:
         return DiaEmpleado(e.pk, fecha, None, None, texto)
@@ -278,4 +331,5 @@ def _evaluar(
         )
     except ChecadaRepetida:
         return error(CHECADAS_REPETIDAS)
+    r = aplicar_ajuste_falta(r, ajuste)
     return DiaEmpleado(e.pk, fecha, r, estado_momento(r))

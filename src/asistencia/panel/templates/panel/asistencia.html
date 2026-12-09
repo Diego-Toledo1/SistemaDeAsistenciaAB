@@ -1,7 +1,7 @@
 {% extends "panel/base.html" %}
 {% block titulo %}Asistencia{% endblock %}
 {% block contenido %}
-<div class="cab"><div><h1>Asistencia</h1><p>{{ dia_texto }}. La barra muestra la jornada de 4 a.m. a 11 p.m. en la hora del puesto: azul es trabajo, amarillo es comida y la línea punteada, el horario esperado.</p></div></div>
+<div class="cab"><div><h1>Asistencia</h1><p>{{ dia_texto }}. La barra muestra la jornada de 4 a.m. a 11 p.m. en la hora del puesto: azul es trabajo, amarillo es comida y la línea punteada, el horario esperado. Desde aquí puedes hacer un registro manual y marcar o quitar una falta. "Sin registrar" muestra a quien no tiene entrada, tiene falta o no registró su salida.</p></div>{% if estado != sin_registrar %}<a class="boton claro" href="?{% if not fecha_es_hoy %}fecha={{ fecha|date:'Y-m-d' }}&amp;{% endif %}estado={{ sin_registrar }}">Ver quién no ha registrado</a>{% endif %}</div>
 {% if aviso %}<p class="aviso" role="status">{{ aviso }}</p>{% endif %}
 <form class="caja filtros" method="get" role="search" autocomplete="off">
   <div class="campo"><label for="f-nombre">Nombre</label><input id="f-nombre" name="nombre" type="search" maxlength="200" value="{{ filtros.nombre }}"></div>
@@ -16,7 +16,7 @@
   <h2 id="t-lista" class="vo">Asistencia del día</h2>
   {% if filas %}
   <div class="tabla" tabindex="0" role="region" aria-label="Asistencia"><table class="apila">
-    <thead><tr><th scope="col">Nombre</th><th scope="col">Estado</th><th scope="col">Jornada</th><th scope="col">Entrada</th><th scope="col">Comida</th><th scope="col">Salida</th></tr></thead>
+    <thead><tr><th scope="col">Nombre</th><th scope="col">Estado</th><th scope="col">Jornada</th><th scope="col">Entrada</th><th scope="col">Comida</th><th scope="col">Salida</th><th scope="col">Qué dice el sistema</th><th scope="col">Acciones</th></tr></thead>
     <tbody>{% for f in filas %}<tr>
       {% include "panel/_quien.html" %}
       <td data-t="Estado">{% include "panel/_estado.html" with color=f.color texto=f.estado_texto %}{% if f.error %}<span class="sub">{{ f.error }}</span>{% elif f.incidencias %}<span class="sub">{{ f.incidencias|join:", " }}</span>{% endif %}</td>
@@ -24,6 +24,8 @@
       <td data-t="Entrada"><span class="num">{% if f.entrada %}{{ f.entrada.texto }}{% if f.entrada.corregida %}<span class="sub">Corregida</span>{% endif %}{% else %}{{ f.entrada_falta }}{% endif %}</span></td>
       <td data-t="Comida"><span class="num">{{ f.comida }}{% if f.comida_corregida %}<span class="sub">Corregida</span>{% endif %}</span></td>
       <td data-t="Salida"><span class="num">{% if f.salida %}{{ f.salida.texto }}{% if f.salida.corregida %}<span class="sub">Corregida</span>{% endif %}{% else %}{{ f.falta_texto }}{% endif %}</span></td>
+      <td data-t="Qué dice el sistema">{{ f.que_dice }}</td>
+      <td data-t="Acciones"><div class="acciones-fila">{% if f.registrable %}<a class="boton claro mini" href="{% url 'panel:manual' %}?empleado={{ f.empleado.pk }}&amp;fecha={{ f.dia_iso }}" aria-label="Registro manual de {{ f.empleado.nombre_completo }}">Registro manual</a>{% endif %}{% for valor, texto in f.acciones %}<a class="boton claro mini" href="{% url 'panel:falta' f.empleado.pk %}?fecha={{ f.dia_iso }}&amp;accion={{ valor }}&amp;origen=asistencia&amp;volver={{ volver|urlencode }}" aria-label="{{ texto }} de {{ f.empleado.nombre_completo }}">{{ texto }}</a>{% endfor %}</div></td>
     </tr>{% endfor %}</tbody>
   </table></div>
   {% include "panel/_paginacion.html" %}

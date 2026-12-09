@@ -11,6 +11,8 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from asistencia.dominio.evaluacion import (
+    AccionFalta,
+    AjusteFalta,
     EstadoMomento,
     Horario,
     Incidencia,
@@ -33,6 +35,7 @@ ESTADOS: dict[str, tuple[str, str]] = {
     EstadoMomento.VACACIONES: ("Vacaciones", "vac"),
     EstadoMomento.DESCANSO: ("Descanso", "linea"),
     EstadoMomento.FALTA: ("Falta", "sin"),
+    EstadoMomento.FALTA_QUITADA: ("Falta quitada", "linea"),
     EstadoMomento.SALIDA_FALTANTE: ("Salida faltante", "sin"),
     EstadoMomento.NO_APLICA: ("Fuera de su periodo", "linea"),
     ERROR: ("No se pudo calcular", "error"),
@@ -45,6 +48,8 @@ ORDEN_HOY: tuple[str, ...] = (
     EstadoMomento.TERMINO,
     EstadoMomento.POR_LLEGAR,
     EstadoMomento.SIN_ENTRADA,
+    # Solo con una falta marcada hoy por un administrador (P-019).
+    EstadoMomento.FALTA,
     EstadoMomento.VACACIONES,
     EstadoMomento.DESCANSO,
     ERROR,
@@ -64,6 +69,20 @@ INCIDENCIAS: dict[str, str] = {
     Incidencia.HORAS_DESORDENADAS: "Horas desordenadas",
     Incidencia.FUERA_DEL_PERIODO: "Checada fuera de su periodo",
     Incidencia.CHECADA_SUSTITUIDA: "Checada sustituida",
+}
+
+# Filtro de Asistencia: quienes no han registrado lo que les tocaba (P-019).
+SIN_REGISTRAR = "SIN_REGISTRAR"
+ESTADOS_SIN_REGISTRAR = (
+    EstadoMomento.SIN_ENTRADA,
+    EstadoMomento.FALTA,
+    EstadoMomento.SALIDA_FALTANTE,
+)
+
+ACCIONES_FALTA: dict[AccionFalta, str] = {
+    AccionFalta.MARCAR: "Marcar falta",
+    AccionFalta.QUITAR: "Quitar falta",
+    AccionFalta.DESHACER: "Deshacer ajuste de falta",
 }
 
 MESES = (
@@ -94,7 +113,75 @@ def estado(valor: str) -> tuple[str, str]:
 def incidencias_texto(r: ResultadoDia | None) -> list[str]:
     if r is None:
         return []
+    if r.falta is AjusteFalta.MARCADA:
+        return ["Falta marcada"]
     return [INCIDENCIAS[i] for i in Incidencia if i in r.incidencias]
+
+
+def duracion_texto(minutos: int) -> str:
+    """25 min, 1 h, 2 h 5 min."""
+    h, m = divmod(max(0, minutos), 60)
+    if not h:
+        return f"{m} min"
+    return f"{h} h" + (f" {m} min" if m else "")
+
+
+def que_dice(
+    r: ResultadoDia | None, horario: Horario | None, zona_puesto: ZoneInfo, ahora: datetime
+) -> str:
+    """Lo que dice el sistema del día de una persona, en palabras (P-019).
+
+    Las horas ya terminan en punto ("7:00 a.m."): no se les agrega otro.
+    """
+    if r is None:
+        return "No se pudo calcular el día."
+    if r.falta is AjusteFalta.MARCADA:
+        return "Falta marcada por un administrador."
+    if r.situacion is SituacionDia.NO_APLICA:
+        return "Fuera de su periodo de trabajo."
+    if r.vacaciones:
+        return "De vacaciones, pero checó." if r.checadas else "De vacaciones."
+    if r.situacion is SituacionDia.DESCANSO:
+        return "Día de descanso."
+    quitada = "Falta quitada por un administrador." if r.falta is AjusteFalta.QUITADA else ""
+    m = marcas(r, zona_puesto)
+    cerrado = r.situacion is SituacionDia.CERRADO
+    if TipoChecada.ENTRADA not in m:
+        if quitada:
+            return quitada
+        if not r.dia_laboral:
+            return "Checó en su día de descanso, sin entrada."
+        if cerrado:
+            return "Nunca registró su entrada."
+        if horario is None:
+            return "No ha registrado su entrada."
+        hora = hora_12(horario.hora_entrada)
+        if not r.esperado:
+            return f"Entra a las {hora}"
+        inicio = datetime.combine(r.fecha, horario.hora_entrada, tzinfo=zona_puesto)
+        tarde = int((ahora - inicio).total_seconds() // 60)
+        return (
+            f"No ha registrado su entrada: debía llegar a las {hora}"
+            f" (hace {duracion_texto(tarde)})."
+        )
+    partes = []
+    if r.entrada is None:
+        partes.append(f"Checó en su día de descanso a las {m[TipoChecada.ENTRADA].texto}")
+    elif r.entrada.retardo:
+        partes.append(f"Entrada tardía por {duracion_texto(r.entrada.minutos_tarde)}.")
+    elif r.entrada.minutos_tarde:
+        partes.append(
+            f"Llegó {duracion_texto(r.entrada.minutos_tarde)} tarde, dentro de la tolerancia."
+        )
+    else:
+        partes.append("Llegó a tiempo.")
+    if TipoChecada.SALIDA in m:
+        partes.append(f"Salió a las {m[TipoChecada.SALIDA].texto}")
+    elif cerrado:
+        partes.append("No registró su salida.")
+    elif TipoChecada.SALIDA_COMIDA in m and TipoChecada.REGRESO_COMIDA not in m:
+        partes.append(f"En comida desde las {m[TipoChecada.SALIDA_COMIDA].texto}")
+    return " ".join(partes)
 
 
 def hora_12(instante: datetime | time) -> str:

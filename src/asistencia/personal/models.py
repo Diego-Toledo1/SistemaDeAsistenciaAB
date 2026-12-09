@@ -234,11 +234,28 @@ class TipoMovimiento(models.TextChoices):
     BAJA = "BAJA", "Baja"
     BAJA_DESHECHA = "BAJA_DESHECHA", "Baja deshecha"
     CAMBIO_PUESTO = "CAMBIO_PUESTO", "Cambio de puesto"
+    # P-019 (parte 7c): la fecha es el día de trabajo; vale la última del día.
+    FALTA_MARCADA = "FALTA_MARCADA", "Falta marcada"
+    FALTA_QUITADA = "FALTA_QUITADA", "Falta quitada"
+    FALTA_DESHECHA = "FALTA_DESHECHA", "Ajuste de falta deshecho"
 
 
 MOTIVO_MOVIMIENTO_MAXIMO = 200
 # Los que piden motivo (D-113).
-CON_MOTIVO = (TipoMovimiento.BAJA, TipoMovimiento.BAJA_DESHECHA, TipoMovimiento.CAMBIO_PUESTO)
+CON_MOTIVO = (
+    TipoMovimiento.BAJA,
+    TipoMovimiento.BAJA_DESHECHA,
+    TipoMovimiento.CAMBIO_PUESTO,
+    TipoMovimiento.FALTA_MARCADA,
+    TipoMovimiento.FALTA_QUITADA,
+    TipoMovimiento.FALTA_DESHECHA,
+)
+# Ajustes de falta de un día (P-019): siempre llevan fecha.
+AJUSTES_FALTA = (
+    TipoMovimiento.FALTA_MARCADA,
+    TipoMovimiento.FALTA_QUITADA,
+    TipoMovimiento.FALTA_DESHECHA,
+)
 
 
 class MovimientoEmpleado(SoloInsercion):
@@ -261,7 +278,10 @@ class MovimientoEmpleado(SoloInsercion):
 
     class Meta:
         ordering = ["-creada_en"]
-        indexes = [models.Index(fields=["creada_en"], name="movimiento_creado")]
+        indexes = [
+            models.Index(fields=["creada_en"], name="movimiento_creado"),
+            models.Index(fields=["empleado", "fecha"], name="movimiento_empleado_fecha"),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(tipo__in=TipoMovimiento.values),
@@ -271,6 +291,11 @@ class MovimientoEmpleado(SoloInsercion):
                 condition=~models.Q(tipo__in=[t.value for t in CON_MOTIVO])
                 | models.Q(motivo__regex=r"\S{3,}"),
                 name="movimiento_motivo_obligatorio",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(tipo__in=[t.value for t in AJUSTES_FALTA])
+                | models.Q(fecha__isnull=False),
+                name="movimiento_ajuste_falta_con_fecha",
             ),
         ]
 

@@ -19,11 +19,13 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from asistencia.dominio.evaluacion import (
+    AjusteFalta,
     EstadoMomento,
     Horario,
     Incidencia,
     ResultadoDia,
     SituacionDia,
+    acciones_falta,
     porcentaje_asistencia,
 )
 from asistencia.dominio.jornada import TipoChecada
@@ -38,9 +40,14 @@ from asistencia.panel.datos_incidencias import (
     renglones,
 )
 from asistencia.panel.menu import MENU
-from asistencia.personal.models import Empleado, MovimientoEmpleado, TipoMovimiento
+from asistencia.personal.models import (
+    AJUSTES_FALTA,
+    Empleado,
+    MovimientoEmpleado,
+    TipoMovimiento,
+)
 from asistencia.personal.servicios import vigentes as vacaciones_vigentes
-from asistencia.registros.calculo import DiaEmpleado
+from asistencia.registros.calculo import DiaEmpleado, ajustes_de_falta, hoy_en
 from asistencia.registros.models import AccionCorreccion, Checada, Correccion, MensajeDuda
 
 POR_PAGINA = 25
@@ -82,12 +89,18 @@ _ETIQUETAS_CAMPO = {
 
 
 def _movimientos(e: Empleado) -> list[tuple[MovimientoEmpleado, str]]:
-    """Historial de la persona, con los campos cambiados en palabras."""
+    """Historial de la persona, con los campos cambiados en palabras.
+
+    Los ajustes de falta llevan su propio límite: muchos no deben esconder el
+    alta, la baja o un cambio de puesto.
+    """
     qs = MovimientoEmpleado.objects.filter(empleado=e).select_related("autor")
-    return [
-        (m, ", ".join(_ETIQUETAS_CAMPO.get(c, c) for c in m.campos))
-        for m in qs.order_by("-creada_en")[:50]
+    lista = [
+        *qs.exclude(tipo__in=AJUSTES_FALTA).order_by("-creada_en")[:50],
+        *qs.filter(tipo__in=AJUSTES_FALTA).order_by("-creada_en")[:50],
     ]
+    lista.sort(key=lambda m: m.creada_en, reverse=True)
+    return [(m, ", ".join(_ETIQUETAS_CAMPO.get(c, c) for c in m.campos)) for m in lista]
 
 
 # "Cambios recientes" del Inicio (D-115): lo que cambia quién trabaja y dónde.
@@ -101,9 +114,16 @@ TIPOS_CAMBIO = (
 )
 
 
-def cambios_recientes(ahora: datetime) -> tuple[list[MovimientoEmpleado], int]:
+def cambios_recientes(
+    ahora: datetime, tipos: Sequence[str] = TIPOS_CAMBIO
+) -> tuple[list[MovimientoEmpleado], int]:
+    """Los más recientes de ``tipos`` y cuántos hubo en esos días.
+
+    Quién trabaja y dónde (``TIPOS_CAMBIO``) y los ajustes de falta se piden por
+    separado: muchos ajustes no deben esconder un alta o una baja.
+    """
     qs = MovimientoEmpleado.objects.filter(
-        tipo__in=TIPOS_CAMBIO, creada_en__gte=ahora - timedelta(days=DIAS_CAMBIOS)
+        tipo__in=tipos, creada_en__gte=ahora - timedelta(days=DIAS_CAMBIOS)
     )
     lista = list(qs.select_related("empleado", "autor").order_by("-creada_en")[:MAX_CAMBIOS])
     return lista, qs.count() if len(lista) == MAX_CAMBIOS else len(lista)
@@ -160,6 +180,11 @@ class Fila:
     fecha_texto: str = ""
     horario: str = ""
     fecha_iso: str = ""
+    # Asistencia y el historial de la persona (P-019).
+    que_dice: str = ""
+    dia_iso: str = ""
+    acciones: tuple[tuple[str, str], ...] = ()
+    registrable: bool = False
 
 
 def _fila(
@@ -202,6 +227,22 @@ def _fila(
         fecha_texto=p.fecha_larga(d.fecha) if con_fecha else "",
         fecha_iso=d.fecha.isoformat() if con_fecha else "",
         horario=p.horario_texto(horario) if horario else "Sin horario",
+        que_dice=d.error or p.que_dice(r, horario, zona, ahora),
+        dia_iso=d.fecha.isoformat(),
+    )
+
+
+def _con_acciones(f: Fila, d: DiaEmpleado, vigente: AjusteFalta | None, ahora: datetime) -> Fila:
+    """Lo que se puede hacer ese día desde la lista: registro manual y la falta."""
+    e = f.empleado
+    hoy = hoy_en(e.puesto.zona_horaria, ahora)
+    futuro = d.fecha > hoy
+    acciones = acciones_falta(d.resultado, vigente, futuro)
+    return replace(
+        f,
+        acciones=tuple((a.value, p.ACCIONES_FALTA[a]) for a in acciones),
+        registrable=e.fecha_alta <= d.fecha <= hoy
+        and (e.fecha_baja is None or d.fecha <= e.fecha_baja),
     )
 
 
@@ -226,7 +267,7 @@ def inicio(request: HttpRequest) -> HttpResponse:
     estados = [
         Segmento(v, *p.estado(v), conteo[v], _url("panel:asistencia", estado=v))
         for v in p.ORDEN_HOY
-        if conteo[v] or v not in (EstadoMomento.DESCANSO, p.ERROR)
+        if conteo[v] or v not in (EstadoMomento.DESCANSO, EstadoMomento.FALTA, p.ERROR)
     ]
     tira, x = [], 0.0
     for s in estados:
@@ -291,6 +332,7 @@ def inicio(request: HttpRequest) -> HttpResponse:
     sin_calcular = conteo[p.ERROR]
     sin_atender = mensajes_sin_atender()
     cambios, total_cambios = cambios_recientes(ahora)
+    cambios_falta, total_falta = cambios_recientes(ahora, AJUSTES_FALTA)
     atencion = [
         (
             sin_atender,
@@ -343,6 +385,8 @@ def inicio(request: HttpRequest) -> HttpResponse:
         mensajes_sin_atender=sin_atender,
         cambios=cambios,
         total_cambios=total_cambios,
+        cambios_falta=cambios_falta,
+        total_falta=total_falta,
         dias_cambios=DIAS_CAMBIOS,
         laborales=len(laborales),
         faltas=p.columnas(
@@ -434,7 +478,7 @@ def asistencia(request: HttpRequest) -> HttpResponse:
     maximo = q.hoy_mas_adelantado(ahora)
     fecha, aviso = q.leer_fecha(request.GET.get("fecha"), maximo)
     estado = request.GET.get("estado", "")
-    estado = estado if estado in p.ESTADOS else ""
+    estado = estado if estado in p.ESTADOS or estado == p.SIN_REGISTRAR else ""
     incidencia = request.GET.get("incidencia", "")
     incidencia = incidencia if incidencia in p.INCIDENCIAS else ""
 
@@ -450,7 +494,10 @@ def asistencia(request: HttpRequest) -> HttpResponse:
 
     def pasa(e: Empleado) -> bool:
         d = dias[e.pk]
-        if estado and q.valor_estado(d) != estado:
+        if estado == p.SIN_REGISTRAR:
+            if q.valor_estado(d) not in p.ESTADOS_SIN_REGISTRAR:
+                return False
+        elif estado and q.valor_estado(d) != estado:
             return False
         return not incidencia or (
             d.resultado is not None and Incidencia(incidencia) in d.resultado.incidencias
@@ -460,7 +507,20 @@ def asistencia(request: HttpRequest) -> HttpResponse:
     pagina, resto = _paginar(request, visibles_todos)
     visibles: list[Empleado] = list(pagina.object_list)
     horarios = q.horarios_en({e.pk: dias[e.pk].fecha for e in visibles})
-    filas = [_fila(e, dias[e.pk], horarios[e.pk], ahora) for e in visibles]
+    ajustes: dict[tuple[int, date], AjusteFalta] = {}
+    if visibles:
+        fechas = [dias[e.pk].fecha for e in visibles]
+        ajustes = ajustes_de_falta([e.pk for e in visibles], min(fechas), max(fechas))
+    filas = [
+        _con_acciones(
+            _fila(e, dias[e.pk], horarios[e.pk], ahora),
+            dias[e.pk],
+            ajustes.get((e.pk, dias[e.pk].fecha)),
+            ahora,
+        )
+        for e in visibles
+    ]
+    volver = request.GET.urlencode()
 
     # Comparación con el mismo día de la semana anterior (día completo).
     antes = (fecha or hoy) - timedelta(days=7)
@@ -485,7 +545,12 @@ def asistencia(request: HttpRequest) -> HttpResponse:
         aviso=aviso,
         estado=estado,
         incidencia=incidencia,
-        estados=[(v, t) for v, (t, _) in p.ESTADOS.items() if v != EstadoMomento.NO_APLICA],
+        estados=[
+            (p.SIN_REGISTRAR, "Sin registrar"),
+            *((v, t) for v, (t, _) in p.ESTADOS.items() if v != EstadoMomento.NO_APLICA),
+        ],
+        sin_registrar=p.SIN_REGISTRAR,
+        volver=volver,
         incidencias=list(p.INCIDENCIAS.items()),
         dia_texto=dia_texto,
         comparacion=p.barras(
@@ -527,7 +592,8 @@ def _celda(f: date, d: DiaEmpleado | None, vacaciones: bool) -> Celda:
         # Las incidencias van antes que descanso y fuera del periodo: una checada
         # en esos días es una anomalía que debe verse.
         if d.estado is EstadoMomento.FALTA:
-            texto, color = "Falta", "sin"
+            texto = "Falta marcada" if r is not None and r.falta else "Falta"
+            color = "sin"
         elif incid:
             texto = incid[0] if len(incid) == 1 else f"{len(incid)} incidencias"
             graves = d.estado is EstadoMomento.SALIDA_FALTANTE
@@ -538,6 +604,8 @@ def _celda(f: date, d: DiaEmpleado | None, vacaciones: bool) -> Celda:
             texto, color = "Descanso", "linea"
         elif d.estado is EstadoMomento.VACACIONES:
             texto, color = "Vacaciones", "vac"
+        elif d.estado is EstadoMomento.FALTA_QUITADA:
+            texto, color = "Falta quitada", "linea"
         elif r is not None and r.situacion is SituacionDia.EN_CURSO:
             texto, color = p.estado(q.valor_estado(d))
         else:
@@ -623,8 +691,14 @@ def empleado(request: HttpRequest, pk: int) -> HttpResponse:
             ("Salida faltante", n(Incidencia.SALIDA_FALTANTE), "sin", None),
         ]
     )
+    ajustes = ajustes_de_falta([e.pk], dias_mes[0], hasta) if hasta >= dias_mes[0] else {}
     filas = [
-        _fila(e, d, horarios_mes[d.fecha], ahora, con_fecha=True)
+        _con_acciones(
+            _fila(e, d, horarios_mes[d.fecha], ahora, con_fecha=True),
+            d,
+            ajustes.get((e.pk, d.fecha)),
+            ahora,
+        )
         for d in reversed(lista)
         if d.error is not None
         or (d.resultado is not None and d.resultado.checadas)

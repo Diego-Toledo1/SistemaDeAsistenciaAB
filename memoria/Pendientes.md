@@ -1,6 +1,6 @@
 ---
 tipo: pendientes
-actualizado: 2026-12-07
+actualizado: 2026-12-09
 ---
 
 # Pendientes
@@ -85,7 +85,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Celular de 320 px con homónimo (puesto a la vista), empresa de nombre largo y botón de duda: el botón principal queda a la vista solo en parte (hay que desplazar). Revisar con el usuario si molesta.
 - [ ] mypy: 26 errores previos en pruebas de la parte 5 (tipos del cliente de pruebas y `CorreccionInvalida` sin exportar); antes no se vieron por la caché compartida. Corregir en un commit aparte (pedir autorización).
 - [x] (2026-12-07, D-101) Parte 6: plan aprobado; 3 dudas por día, 10 min, comentario al marcar atendido, sin duda después de la salida. → [[P-018 Propuesta de paneles RH y supervisor]]
-- [ ] Aplicar `registros.0004` a `0007`, `personal.0003`, `catalogos.0003` y `configuracion.0004` en la base de desarrollo antes de la siguiente demostración en vivo. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] Aplicar `registros.0004` a `0007`, `personal.0003`, `personal.0004`, `catalogos.0003` y `configuracion.0004` en la base de desarrollo antes de la siguiente demostración en vivo. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-11-30) Parte 4 de P-015 terminada, revisada y subida a GitHub. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.
 - [ ] Aviso de privacidad antes de pedir la ubicación a personal real. → [[P-012 Ubicación en el reporte]]
@@ -93,6 +93,10 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] PWA en un Android real con HTTPS: instalación, permiso de ubicación, VPN cortada. Chrome puede generar la app instalada en servidores de Google con el nombre, los íconos y el dominio (sin datos de empleados): comprobarlo. → [[P-010 Infraestructura y acceso privado]]
 - [ ] CSP del admin de Django, con el panel. → [[P-005 Dashboard del administrador]]
 - [ ] Prueba de navegador: el paso posterior a instalar (pantalla de "Ya registraste") falló una vez por tiempo el 2026-11-30 y no se reprodujo (60 repeticiones y 3 corridas completas correctas). Causa no demostrada; si reaparece, la prueba imprime la pantalla.
+- [x] (2026-12-09) Parte 7c (Registrar asistencia, marcar y quitar falta) escrita, revisada (D-123) y en commit local. → [[P-019 Quitar falta y falta manual]]
+- [ ] Subir la 7c a GitHub (pedir autorización).
+- [ ] (D-122) Revisar con el usuario los criterios de la 7c: falta quitada fuera del porcentaje, marcar solo en días laborales sin vacaciones, ajuste que deja de aplicar si después hay vacaciones o baja. → [[P-019 Quitar falta y falta manual]]
+- [ ] (D-122) Reportes (parte 9): mostrar en el reporte exportado la falta marcada o quitada con la fecha y hora en que se registró (P-019). → [[P-006 Exportación cifrada Excel y PDF]]
 - [ ] Aprobación del jefe de todo lo anterior.
 
 ## Tareas técnicas

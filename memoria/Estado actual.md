@@ -1,8 +1,8 @@
 ---
 tipo: estado
-actualizado: 2026-12-07
-ultima_sesion: "[[2026-12-04 S08 - Panel parte 5c incidencias]]"
-fase: Fase 2 completa en desarrollo; panel, partes 1 a 6 en GitHub; parte 7 en curso
+actualizado: 2026-12-09
+ultima_sesion: "[[2026-12-09 S09 - Panel parte 7c registrar asistencia]]"
+fase: Fase 2 completa en desarrollo; panel, partes 1 a 7b2 en GitHub; 7c en commit local
 ---
 
 # Estado actual
@@ -10,22 +10,24 @@ fase: Fase 2 completa en desarrollo; panel, partes 1 a 6 en GitHub; parte 7 en c
 ## Dónde nos quedamos
 
 - Fases 1 y 2 completas en desarrollo. → [[P-015 Fase 2 celular del puesto]], [[P-016 Alta y contraseña de administradores]]
-- Panel, partes 1 a 6 terminadas, revisadas y en GitHub. → [[P-018 Propuesta de paneles RH y supervisor]]
-  - Parte 6a (`eac7652`): título del celular según la empresa de la persona.
-  - Parte 6b (`a1dd734`): botón "Tengo una duda" en el celular (3 por día, configurable; solo entre la entrada y la salida).
-  - Parte 6c (`562866e`): pantalla Mensajes y "Marcar atendido"; limpieza de caracteres invisibles compartida en todos los textos del panel (D-104).
-- Parte 7 aprobada (D-105 a D-108): 7a Catálogos, 7b Empleados (con historial de puesto), 7c Horarios, 7d Celulares, 7e Reglas (solo desde hoy), 7f Bitácora y Administradores (solo ver y desactivar).
-- Parte 7a (`32e541e`, subida el 2026-12-07): Catálogos (D-109, D-110).
-- Parte 7b1 (`8f6fc98`, subida el 2026-12-07): alta y datos del personal, historial de puesto (D-117, D-118).
-- Parte 7b2 (baja, deshacer baja, cambio de puesto, Movimientos, Cambios recientes): terminada y revisada (D-119, D-120), en commit local.
-- Última verificación (2026-12-07): pytest 1273/1273; navegador 352 + panel 459; ruff sin errores; mypy con 26 errores previos en tres archivos de pruebas.
-- Especificación en v0.13 (con 6c y 7a). Sin desplegar ni probar en un celular real. Nada aprobado por el jefe.
-- La base de desarrollo no tiene aplicadas `registros.0004` a `0007`, `catalogos.0003`, `configuracion.0004` ni `personal.0003`: aplicar `migrate` antes de verla en vivo.
+- Panel, partes 1 a 6 y 7a, 7b1 y 7b2 en GitHub (7b2: `21c1a15`, subida el 2026-12-09). → [[P-018 Propuesta de paneles RH y supervisor]]
+- Parte 7c (Registrar asistencia, marcar, quitar y deshacer falta; D-121 a D-123) terminada, revisada y en commit local. → [[P-019 Quitar falta y falta manual]]
+  - Asistencia con "Qué dice el sistema", filtro "Sin registrar" y botones por persona; los mismos botones por día en el historial de la persona.
+  - Falta marcada: el día queda solo como falta. Falta quitada: deja de contar. Las dos se deshacen con motivo.
+  - Se guarda en el historial de la persona (solo inserción) y en la bitácora sin motivo; sale en una lista aparte de "Cambios recientes".
+- Última verificación (2026-12-09):
+  - pytest 1351/1351.
+  - Navegador: celular 352 y panel 530.
+  - ruff sin errores.
+  - mypy con los 26 errores previos en tres archivos de pruebas.
+  - Sin migraciones pendientes de generar.
+- Especificación en v0.14. Sin desplegar ni probar en un celular real. Nada aprobado por el jefe.
+- La base de desarrollo no tiene aplicadas estas migraciones: `registros.0004` a `0007`, `catalogos.0003`, `configuracion.0004`, `personal.0003` ni `personal.0004`. Hay que correr `migrate` antes de verla en vivo.
 
 ## Próximo paso
 
-1. Subir la 7b2 cuando el usuario lo autorice.
-2. 7c Registrar asistencia con marcar y quitar falta (D-116, P-019).
+1. Subir la 7c cuando el usuario lo autorice.
+2. Siguiente parte (orden D-116): Horarios; después Celulares, Reglas, Bitácora y Administradores.
 3. Despliegue (VPS, dominio, HTTPS, archivos estáticos, VPN, registro del proxy D-092): espera a la empresa. → [[P-010 Infraestructura y acceso privado]]
 
 ## Esperando respuesta del usuario o del jefe
@@ -35,6 +37,7 @@ fase: Fase 2 completa en desarrollo; panel, partes 1 a 6 en GitHub; parte 7 en c
 - Tope de duración de vacaciones y si se bloquea anular en la jornada en curso (D-096).
 - Al entrar, mandar directo a `/panel/` (propuesta sin respuesta).
 - Turnos de noche o 24 h (D-087). → [[Pendientes]]
+- Criterios de la 7c (D-122), que se pueden cambiar.
 - Reglas de negocio y catálogos de la empresa, aprobación del jefe. → [[Pendientes]]
 
 ## Reglas de trabajo
