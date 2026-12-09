@@ -1,0 +1,28 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Confirmar reglas{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>¿Guardar estas reglas?</h1><p>Valen desde el <b>{{ datos.vigente_desde|date:"d/m/Y" }}</b> para todo el personal; los días anteriores no cambian.{% if reemplaza %} Ya hay una versión para esa fecha: esta la reemplaza (la anterior queda en el historial).{% endif %}</p></div></div>
+{% if hasta %}<p class="aviso" role="status">Ojo: estas reglas valen solo hasta el <b>{{ hasta|date:"d/m/Y" }}</b>. Al día siguiente empieza otra versión que ya estaba programada, y esa no cambia con esta. Si el cambio también debe valer después, cambia también esa versión.</p>{% endif %}
+<section class="caja" aria-labelledby="t-cambios">
+  <h2 id="t-cambios">Qué cambia</h2>
+  <div class="tabla" tabindex="0" role="region" aria-label="Qué cambia"><table class="apila">
+    <thead><tr><th scope="col">Regla</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead>
+    <tbody>{% for c in cambios %}<tr><td data-t="Regla"><b>{{ c.nombre }}</b></td><td data-t="Antes">{{ c.antes }}</td><td data-t="Después"><b>{{ c.despues }}</b></td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="suave chico">Motivo: {{ motivo }}</p>
+</section>
+<form class="caja" method="post">
+  {% csrf_token %}
+  <input type="hidden" name="version" value="{{ version }}">
+  <input type="hidden" name="vigente_desde" value="{{ datos.vigente_desde|date:'Y-m-d' }}">
+  <input type="hidden" name="tolerancia_entrada_min" value="{{ datos.tolerancia_entrada_min }}">
+  {% for d in datos.dias_laborales %}<input type="hidden" name="dias_laborales" value="{{ d }}">{% endfor %}
+  <input type="hidden" name="duracion_comida_min" value="{{ datos.duracion_comida_min }}">
+  <input type="hidden" name="tolerancia_comida_min" value="{{ datos.tolerancia_comida_min }}">
+  <input type="hidden" name="minutos_entre_checadas" value="{{ datos.minutos_entre_checadas }}">
+  <input type="hidden" name="dudas_por_dia" value="{{ datos.dudas_por_dia }}">
+  {% for f in festivos_iso %}<input type="hidden" name="festivos" value="{{ f }}">{% endfor %}
+  <input type="hidden" name="motivo" value="{{ motivo }}">
+  <div class="acciones"><button class="boton claro" type="submit" name="paso" value="editar">Cambiar algo</button><button class="boton" type="submit" name="paso" value="guardar">Guardar reglas</button></div>
+</form>
+{% endblock %}

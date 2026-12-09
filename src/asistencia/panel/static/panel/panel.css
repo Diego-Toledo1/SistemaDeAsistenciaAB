@@ -179,3 +179,8 @@ fieldset.campo { border: 0; padding: 0; margin: 0; } fieldset.campo legend { fon
 /* Código de activación de un celular (D-127): grande, en dos grupos de cuatro, para copiarlo a mano. */
 .codigo-activacion .codigo { margin: 8px 0 18px; display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .codigo-activacion .codigo strong { font: 700 clamp(34px, 9vw, 52px)/1.1 ui-monospace, "Adwaita Mono", Consolas, monospace; letter-spacing: .14em; padding: 10px 14px; border: 1px solid var(--linea); border-radius: 12px; background: var(--hundido); }
+/* Reglas (D-130): valores en dos columnas, días y festivos como casillas en fila. */
+dl.reglas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; margin: 0; }
+dl.reglas > div { min-width: 0; } dl.reglas dt { font-size: 14px; color: var(--suave); } dl.reglas dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; }
+.opciones-dias { display: flex; flex-wrap: wrap; gap: 8px; } .opciones-dias .opcion + .opcion { margin-top: 0; }
+details.version { border-top: 1px solid var(--linea); padding: 10px 0; } details.version summary { cursor: pointer; min-height: 44px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }

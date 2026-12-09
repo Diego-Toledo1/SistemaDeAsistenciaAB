@@ -1,0 +1,30 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Cambiar reglas{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Cambiar reglas</h1><p>Se guarda como una versión nueva que vale desde la fecha que elijas (hoy o después) para todo el personal. Antes de guardar verás qué cambia. Si te equivocaste en una versión, guarda otra con la misma fecha: vale la última.</p></div><a class="boton claro" href="{% url 'panel:reglas' %}">Volver sin guardar</a></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% elif form.errors %}<p class="aviso" role="alert">Revisa los campos marcados.</p>{% endif %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  {% include "panel/_campo_texto.html" with campo=form.vigente_desde tipo="date" pista="Desde hoy y a lo más un año adelante." %}
+  {% include "panel/_campo_texto.html" with campo=form.tolerancia_entrada_min modo="numeric" pista="Minutos después de la hora de entrada antes de contar retardo. De 0 a 120." %}
+  <fieldset class="campo todo"{% if form.dias_laborales.errors %} aria-describedby="id_dias_laborales-e" aria-invalid="true"{% endif %}>
+    <legend>Días laborales</legend>
+    <div class="opciones-dias">{% for v, t in form.dias_laborales.field.choices %}<label class="opcion"><input type="checkbox" name="dias_laborales" value="{{ v }}"{% for x in form.dias_laborales.value %}{% if x|stringformat:'s' == v|stringformat:'s' %} checked{% endif %}{% endfor %}> {{ t }}</label>{% endfor %}</div>
+    {% if form.dias_laborales.errors %}<span class="error" id="id_dias_laborales-e">{{ form.dias_laborales.errors.0|capfirst }}</span>{% endif %}
+    <span class="suave chico">Los demás días son de descanso: no cuentan como falta.</span>
+  </fieldset>
+  {% include "panel/_campo_texto.html" with campo=form.duracion_comida_min modo="numeric" pista="Lo que debe durar la comida. De 1 a 240." %}
+  {% include "panel/_campo_texto.html" with campo=form.tolerancia_comida_min modo="numeric" pista="Minutos de más o de menos sin que sea incidencia. 0 = sin tolerancia." %}
+  {% include "panel/_campo_texto.html" with campo=form.minutos_entre_checadas modo="numeric" pista="Evita dos checadas seguidas por error. De 0 a 60." %}
+  {% include "panel/_campo_texto.html" with campo=form.dudas_por_dia modo="numeric" pista="Dudas que una persona puede enviar al día desde el celular. 0 quita el botón. De 0 a 20." %}
+  <fieldset class="campo todo"{% if form.festivos.errors %} aria-describedby="id_festivos-e" aria-invalid="true"{% endif %}>
+    <legend>Días festivos</legend>
+    {% if form.festivos.field.choices %}<div class="opciones-dias">{% for v, t in form.festivos.field.choices %}<label class="opcion"><input type="checkbox" name="festivos" value="{{ v }}"{% if v in form.festivos.value %} checked{% endif %}> <span class="num">{{ v|slice:"8:10" }}/{{ v|slice:"5:7" }}/{{ v|slice:":4" }}</span></label>{% endfor %}</div>{% endif %}
+    {% if form.festivos.errors %}<span class="error" id="id_festivos-e">{{ form.festivos.errors.0|capfirst }}</span>{% endif %}
+    <span class="suave chico">Un festivo cuenta como descanso. Desmarca los que ya no van; agrega nuevos abajo.</span>
+  </fieldset>
+  {% for campo in nuevos %}{% include "panel/_campo_texto.html" with campo=campo tipo="date" %}{% endfor %}
+  {% include "panel/_motivo.html" %}
+  <div class="acciones todo"><button class="boton" type="submit" name="paso" value="revisar">Revisar cambios</button></div>
+</form>
+{% endblock %}

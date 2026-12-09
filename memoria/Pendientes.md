@@ -14,7 +14,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] Tolerancia en la hora de comida (2026-11-27: sin tolerancia, D-022). → [[P-003 Hora de comida obligatoria]]
 - [x] Dónde vive el servidor WireGuard (2026-11-27: en el VPS, D-018). → [[P-010 Infraestructura y acceso privado]]
 - [ ] ¿Cuántos retardos equivalen a una falta? → [[P-004 Faltas y retardos]]
-- [ ] Días festivos: ¿se trabajan? → [[P-004 Faltas y retardos]]
+- [ ] Días festivos: ¿se trabajan? Mientras tanto se capturan en Reglas y cuentan como descanso (D-130). → [[P-004 Faltas y retardos]]
 - [x] (2026-12-01, D-064 y D-072) Incapacidades y permisos no se capturan; vacaciones sí. → [[P-004 Faltas y retardos]]
 - [ ] Homónimos: qué hacer si dos empleados tienen el mismo nombre completo (provisional: D-029, desempate por puesto). → [[P-002 Identificación del empleado]]
 - [ ] PIN: sí o no. → [[P-002 Identificación del empleado]]
@@ -53,7 +53,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-12-02, parte 2) Cálculo con la zona de cada checada; reloj atrasado y huecos se marcan como anomalía sin detenerse.
 - [ ] (D-088) Historial de puesto del empleado, editable desde el panel: hoy un cambio de puesto a otro huso recalcula sus días anteriores con la zona nueva. → [[P-004 Faltas y retardos]]
 - [ ] (D-088) Ajustar y anular un registro manual desde el panel: el modelo `Correccion` hoy solo apunta a checadas originales; hay que permitir que apunte a una corrección (parte 5).
-- [ ] (D-088) En el panel, cada anomalía y cada día con error (sin horario, sin reglas) lleva su acción para resolverlo (partes 4, 5 y 7). Sin horario: hecho el 2026-12-09 ("Asignar horario", D-124); falta sin reglas (parte Reglas). → [[P-004 Faltas y retardos]]
+- [ ] (D-088) En el panel, cada anomalía y cada día con error (sin horario, sin reglas) lleva su acción para resolverlo (partes 4, 5 y 7). Sin horario: hecho el 2026-12-09 ("Asignar horario", D-124); sin reglas: hecho el 2026-12-09 (sección Reglas, D-130). → [[P-004 Faltas y retardos]]
 - [x] (2026-11-30, D-048 y D-049) Diseño de las pantallas del empleado aprobado con cambios. → [[P-015 Fase 2 celular del puesto]]
 - [x] (2026-11-30, D-053) Playwright instalado solo para desarrollo.
 - [x] (2026-11-30) Commit de las skills, el manual y el diseño.

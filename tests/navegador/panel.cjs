@@ -25,6 +25,8 @@ const PAGINAS = [
   ["cambiar-horario", `empleados/${EMPLEADO}/horario/`, "Cambiar horario"],
   ["celulares", "celulares/", "Celulares"],
   ["celular-codigo", "celulares/codigo/", "Generar código de activación"],
+  ["reglas", "reglas/", "Reglas"],
+  ["reglas-nueva", "reglas/nueva/", "Cambiar reglas"],
 ];
 // Un día sin checadas de Amparo (las sembradas son de los últimos 14 días).
 const SIN_CHECADAS = new Date(Date.parse(FECHA + "T12:00:00Z") - 20 * 86400000).toISOString().slice(0, 10);
@@ -481,6 +483,39 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     await tel.reload();
     ok("celular: vuelve a funcionar sin código", (await tel.locator("h1").count()) === 0 || !(await tel.locator("h1").innerText()).includes("suspendido"));
     await tel.context().close();
+    await p.close();
+  }
+
+  // Reglas (D-130): cambiar una regla, error junto a su campo, confirmar con
+  // resumen, doble clic y la versión nueva en el historial.
+  {
+    const p = await nueva({ viewport: { width: 375, height: 740 } });
+    await p.goto(BASE + "reglas/");
+    ok("reglas: en el menú", (await p.locator(".lado a[href='/panel/reglas/']").count()) === 1);
+    const versionesAntes = await p.locator("details.version").count();
+    await Promise.all([p.waitForNavigation(), p.click(".cab a:has-text('Cambiar reglas')")]);
+    // Otro valor que el actual, para no depender de lo que ya haya en la base.
+    const tol = (Number(await p.inputValue("#id_tolerancia_entrada_min")) % 100) + 1;
+    const desde = await p.inputValue("#id_vigente_desde");
+    await p.fill("#id_tolerancia_entrada_min", "200");
+    await p.fill("#id_motivo", "Prueba del navegador: tolerancia nueva");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Revisar cambios')")]);
+    ok("reglas: fuera de rango marca el campo", (await p.locator("#id_tolerancia_entrada_min-e").count()) === 1);
+    await p.fill("#id_tolerancia_entrada_min", String(tol));
+    // Un festivo dos días después de la fecha mínima que propone el formulario.
+    const manana = new Date(Date.parse(desde + "T12:00:00Z") + 2 * 86400000).toISOString().slice(0, 10);
+    await p.fill("#id_festivo_1", manana);
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Revisar cambios')")]);
+    ok("reglas: confirmación", (await p.locator("h1").innerText()) === "¿Guardar estas reglas?");
+    ok("reglas: resumen antes y después", (await p.locator("td[data-t='Después']").allInnerTexts()).some((t) => t.includes(`${tol} minuto`)));
+    ok("reglas confirmar sin desborde 375", (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-reglas-confirmar-375-light.png`, fullPage: true });
+    await Promise.all([p.waitForNavigation(), p.locator("button:has-text('Guardar reglas')").dblclick()]);
+    await p.waitForLoadState();
+    ok("reglas guardadas", (await p.locator(".avisos").innerText()).includes("Reglas guardadas"));
+    ok("reglas: una sola versión nueva", (await p.locator("details.version").count()) === Math.min(versionesAntes + 1, 50));
+    ok("reglas: la nueva en el historial", (await p.locator("details.version").first().innerText()).includes(`${tol} minuto`));
     await p.close();
   }
 

@@ -1,0 +1,28 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Reglas{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Reglas</h1><p>Con estas reglas se calculan retardos, faltas y la comida de todo el personal. Un cambio vale desde hoy o después: los días pasados no se recalculan. Nada se borra; cada versión queda en el historial con quién, cuándo y por qué.</p></div><a class="boton" href="{% url 'panel:reglas_nueva' %}">Cambiar reglas</a></div>
+<div class="dos">
+<section class="caja" aria-labelledby="t-vigente">
+  <header><h2 id="t-vigente">Vigentes hoy</h2>{% if vigente %}<span class="suave chico">Desde el {{ vigente.vigente_desde|date:"d/m/Y" }}</span>{% endif %}</header>
+  {% if vigente %}<dl class="reglas">{% for t, v in valores %}<div><dt>{{ t }}</dt><dd class="num">{{ v }}</dd></div>{% endfor %}<div><dt>Comida</dt><dd>Se registran salida y regreso; si no dura lo esperado es incidencia.</dd></div></dl>
+  {% else %}<p class="aviso" role="status">No hay reglas vigentes hoy: los días salen como "No se pudo calcular".</p>{% endif %}
+</section>
+<section class="caja" aria-labelledby="t-prog">
+  <header><h2 id="t-prog">Programadas</h2></header>
+  {% if programadas %}<ul class="cambios">{% for h in programadas %}<li><span class="tipo-cambio">Desde {{ h.v.vigente_desde|date:"d/m/Y" }}</span> {{ h.v.motivo }}<span class="sub">{{ h.v.autor.get_username|default:"Valores iniciales" }}, {{ h.v.creada_en|date:"d/m/Y H:i" }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="suave">No hay cambios programados.</p>{% endif %}
+</section>
+</div>
+<section class="caja" aria-labelledby="t-hist">
+  <header><h2 id="t-hist">Historial de versiones</h2>{% if total > limite %}<span class="suave chico">Las {{ limite }} más recientes de {{ total }}</span>{% endif %}</header>
+  {% for h in historial %}
+  <details class="version"{% if forloop.first %} open{% endif %}>
+    <summary><b>Desde {{ h.v.vigente_desde|date:"d/m/Y" }}</b>{% if h.reemplazada %} <span class="inactivo">Reemplazada</span>{% endif %} <span class="suave chico">{{ h.v.autor.get_username|default:"Valores iniciales" }}, {{ h.v.creada_en|date:"d/m/Y H:i" }}</span></summary>
+    <p>{{ h.v.motivo }}</p>
+    <dl class="reglas">{% for t, v in h.valores %}<div><dt>{{ t }}</dt><dd class="num">{{ v }}</dd></div>{% endfor %}</dl>
+  </details>
+  {% empty %}<p class="suave">Todavía no hay versiones.</p>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -9,6 +9,7 @@ from asistencia.panel import (
     incidencias,
     mensajes,
     personal,
+    reglas,
     views,
 )
 
@@ -28,6 +29,8 @@ urlpatterns: list[URLPattern] = [
     path("empleados/<int:pk>/horario/", horarios.asignar, name="asignar_horario"),
     path("horarios/", horarios.lista, name="horarios"),
     path("celulares/", celulares.lista, name="celulares"),
+    path("reglas/", reglas.lista, name="reglas"),
+    path("reglas/nueva/", reglas.nueva, name="reglas_nueva"),
     path("celulares/codigo/", celulares.codigo, name="celular_codigo"),
     path("celulares/<str:pk>/<str:accion>/", celulares.accion, name="celular_accion"),
     path("horarios/nuevo/", horarios.nuevo, name="horario_nuevo"),

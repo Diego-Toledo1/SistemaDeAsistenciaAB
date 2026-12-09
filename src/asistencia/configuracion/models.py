@@ -31,9 +31,14 @@ class SinConfiguracion(LookupError):
     """No hay reglas vigentes para la fecha pedida."""
 
 
+# En la misma fecha vale la creada al último (D-130): así se corrige una versión
+# sin borrarla. El servicio garantiza que ``creada_en`` siempre crezca.
+ORDEN_REGLAS = ("vigente_desde", "creada_en")
+
+
 class ConfiguracionReglas(SoloInsercion):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    vigente_desde = models.DateField(unique=True)
+    vigente_desde = models.DateField()
     tolerancia_entrada_min = models.PositiveSmallIntegerField()
     dias_laborales = ArrayField(models.PositiveSmallIntegerField(), size=7)
     regla_comida = models.CharField(max_length=2, choices=REGLAS_COMIDA)
@@ -50,8 +55,9 @@ class ConfiguracionReglas(SoloInsercion):
     creada_en = models.DateTimeField(default=timezone.now, editable=False)
 
     class Meta:
-        ordering = ["-vigente_desde"]
-        get_latest_by = "vigente_desde"
+        ordering = [f"-{c}" for c in ORDEN_REGLAS]
+        get_latest_by = list(ORDEN_REGLAS)
+        indexes = [models.Index(fields=list(ORDEN_REGLAS), name="config_vigente_orden")]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(tolerancia_entrada_min__lte=MAX_TOLERANCIA_MIN),
@@ -105,7 +111,7 @@ class ConfiguracionReglas(SoloInsercion):
 def reglas_vigentes(fecha: date) -> ReglasAsistencia:
     config: ConfiguracionReglas | None = (
         ConfiguracionReglas.objects.filter(vigente_desde__lte=fecha)
-        .order_by("-vigente_desde")
+        .order_by(*(f"-{c}" for c in ORDEN_REGLAS))
         .first()
     )
     if config is None:

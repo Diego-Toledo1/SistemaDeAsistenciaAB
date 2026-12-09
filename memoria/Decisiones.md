@@ -214,3 +214,20 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
   - Todas las fechas de la lista en la hora del puesto.
   - Prueba del código de activación reforzada (ninguna mitad aparece en otras páginas).
   → [[P-018 Propuesta de paneles RH y supervisor]]
+- **D-130** Plan de la parte Reglas aprobado por el usuario (2026-12-09), con lo recomendado:
+  - Sección "Reglas" del panel: la versión vigente, las programadas y el historial; una versión nueva desde hoy o después (D-108) con tolerancia de entrada, días laborales, comida (duración y tolerancia), tiempo entre checadas, dudas por día y festivos.
+  - Festivos: lista de fechas en cada versión; un festivo cuenta como descanso (como ya calcula el sistema). Sigue pendiente con el jefe si se trabajan.
+  - Una versión equivocada se corrige guardando otra con la misma fecha desde: vale la última; nada se borra.
+  - Antes de guardar se confirma con un resumen de qué cambia (antes y después) y desde cuándo, con motivo obligatorio.
+  → [[P-018 Propuesta de paneles RH y supervisor]]
+- **D-131** Criterios de Claude en la parte Reglas (se pueden cambiar) y correcciones de la revisión independiente (2026-12-09):
+  - "Hoy" para la fecha mínima es el día más adelantado entre las zonas de México (Cancún va adelante): una versión nueva no cambia ningún día pasado en ninguna zona. A lo más un año adelante; hasta 60 festivos.
+  - Para corregir, ya no hay una versión única por fecha (migración `configuracion.0005`): vale la creada al último, y el servidor garantiza que `creada_en` siempre crezca aunque el reloj se atrase. Revertir esa migración falla si ya hay fechas repetidas.
+  - Si no cambia nada, no se guarda. La bitácora guarda la fecha, qué reglas cambiaron y si reemplaza otra, sin el motivo.
+  - Revisión: 1 importante y 3 menores, corregidas todas:
+    - Una versión con fecha anterior a otra ya programada vale solo hasta esa otra: ahora la confirmación lo avisa, y la comprobación de "otro administrador en medio" también detecta una versión posterior guardada mientras se revisaba.
+    - "Cambiar algo" conserva como casilla los festivos desmarcados.
+    - El aviso de fecha mínima explica que es el día de la zona más adelantada.
+    - La prueba de navegador ya no depende del estado de la base ni de la hora.
+  - Las fechas del panel rechazan dígitos de otros alfabetos (antes los aceptaba `strptime`).
+  → [[P-018 Propuesta de paneles RH y supervisor]]

@@ -18,7 +18,7 @@ from django.db.models import Q
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
-from asistencia.configuracion.models import ConfiguracionReglas
+from asistencia.configuracion.models import ORDEN_REGLAS, ConfiguracionReglas
 from asistencia.dominio.correcciones import (
     AccionCorreccion,
     ChecadaOriginal,
@@ -216,7 +216,7 @@ def evaluar_periodo(
         empleado_id__in=ids, primer_dia__lte=hasta, ultimo_dia__gte=desde
     ):
         vacaciones[v.empleado_id].append((v.primer_dia, v.ultimo_dia))
-    reglas = _ReglasPorFecha(ConfiguracionReglas.objects.order_by("vigente_desde"))
+    reglas = _ReglasPorFecha(ConfiguracionReglas.objects.order_by(*ORDEN_REGLAS))
     ajustes = ajustes_de_falta(ids, desde, hasta)
     puestos: dict[int, list[tuple[date, str]]] = defaultdict(list)
     for p in (

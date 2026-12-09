@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from django import forms
@@ -22,6 +23,12 @@ class _Fecha(forms.DateField):
         kwargs.setdefault("error_messages", {})
         kwargs["error_messages"].setdefault("invalid", "la fecha no es válida.")
         super().__init__(input_formats=["%Y-%m-%d"], **kwargs)
+
+    def to_python(self, value: Any) -> Any:
+        # strptime acepta dígitos de otros alfabetos (ancho completo); aquí solo 0-9.
+        if isinstance(value, str) and not value.strip().isascii():
+            raise forms.ValidationError(self.error_messages["invalid"], code="invalid")
+        return super().to_python(value)
 
     def validate(self, value: Any) -> None:
         super().validate(value)
@@ -307,3 +314,88 @@ class AsignarHorarioForm(forms.Form):
     def __init__(self, *args: Any, horarios: list[tuple[int, str]], **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.fields["horario"].choices = horarios  # type: ignore[attr-defined]
+
+
+# --- Reglas (D-130) -----------------------------------------------------------------
+
+
+class _Entero(forms.IntegerField):
+    """Solo dígitos 0-9: ``int()`` también acepta dígitos de otros alfabetos."""
+
+    def to_python(self, value: Any) -> Any:
+        if isinstance(value, str) and value.strip() and not value.strip().isascii():
+            raise forms.ValidationError(self.error_messages["invalid"], code="invalid")
+        return super().to_python(value)
+
+
+def _minutos(etiqueta: str, requerido: str) -> _Entero:
+    # Los rangos los revisa el servicio, para mostrar todos los errores juntos.
+    return _Entero(
+        label=etiqueta,
+        min_value=0,
+        max_value=10_000,
+        error_messages={
+            "required": requerido,
+            "invalid": "escribe un número entero.",
+            "min_value": "no puede ser negativo.",
+            "max_value": "es demasiado grande.",
+        },
+    )
+
+
+DIAS_SEMANA = [
+    (0, "Lunes"),
+    (1, "Martes"),
+    (2, "Miércoles"),
+    (3, "Jueves"),
+    (4, "Viernes"),
+    (5, "Sábado"),
+    (6, "Domingo"),
+]
+NUEVOS_FESTIVOS = 3
+
+
+class ReglasForm(forms.Form):
+    vigente_desde = _Fecha(label="Desde", error_messages={"required": "pon la fecha."})
+    tolerancia_entrada_min = _minutos("Tolerancia de entrada (minutos)", "pon la tolerancia.")
+    dias_laborales = forms.TypedMultipleChoiceField(
+        label="Días laborales",
+        choices=DIAS_SEMANA,
+        coerce=int,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        error_messages={"invalid_choice": "elige días de la lista."},
+    )
+    duracion_comida_min = _minutos("Duración de la comida (minutos)", "pon la duración.")
+    tolerancia_comida_min = _minutos("Tolerancia de la comida (minutos)", "pon la tolerancia.")
+    minutos_entre_checadas = _minutos("Tiempo mínimo entre checadas (minutos)", "pon el tiempo.")
+    dudas_por_dia = _minutos("Dudas por persona al día", "pon el número de dudas.")
+    # Festivos que ya estaban: se quedan los marcados. Cualquier fecha válida.
+    festivos = forms.MultipleChoiceField(label="Días festivos", required=False)
+    festivo_1 = _Fecha(label="Agregar festivo", required=False)
+    festivo_2 = _Fecha(label="Agregar otro", required=False)
+    festivo_3 = _Fecha(label="Agregar otro", required=False)
+    motivo = _Motivo(required=False)
+
+    def __init__(self, *args: Any, existentes: list[str] | None = None, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        datos = self.data.getlist("festivos") if hasattr(self.data, "getlist") else []
+        valores = sorted({*(existentes or []), *datos})
+        self.fields["festivos"].choices = [(v, v) for v in valores]  # type: ignore[attr-defined]
+
+    def clean_festivos(self) -> list[Any]:
+        salida = []
+        for v in self.cleaned_data.get("festivos") or []:
+            try:
+                d = date.fromisoformat(v) if v.isascii() and len(v) == 10 else None
+            except ValueError:
+                d = None
+            if d is None or not (d >= PRIMERA_FECHA and d.year <= ULTIMO_AÑO):
+                raise forms.ValidationError("hay una fecha festiva que no es válida.")
+            salida.append(d)
+        return salida
+
+    def todos_los_festivos(self) -> list[Any]:
+        d = self.cleaned_data
+        nuevos = [d.get(f"festivo_{i}") for i in range(1, NUEVOS_FESTIVOS + 1)]
+        return [*d.get("festivos", []), *(f for f in nuevos if f)]
