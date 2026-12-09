@@ -3,7 +3,7 @@ tipo: peticion
 id: P-016
 estado: hecha
 creada: 2026-11-30
-actualizada: 2026-11-30
+actualizada: 2026-12-09
 aprobado_jefe: false
 ---
 
@@ -31,3 +31,4 @@ Una contraseña predeterminada común permitiría a cualquiera que la conozca to
 - **2026-11-30** Segunda revisión independiente, con otro revisor: sin impedimentos para el commit. Se corrigieron cinco hallazgos de severidad baja y uno propio (alta de app o respaldos en curso durante un restablecimiento). Se agregó un límite de 5 intentos en 15 min a la contraseña actual al cambiarla, y el procedimiento de incidente en `README.md`.
 
 Relacionadas: [[P-015 Fase 2 celular del puesto]]
+- **2026-12-09** En el panel: sección "Administradores" para ver las cuentas y desactivarlas con el código de la app de quien lo hace (D-107, D-132). Nuevo comando `reactivar_administrador` (con motivo y contraseña temporal nueva).

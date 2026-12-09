@@ -5,7 +5,7 @@ fecha: "2026-12-09"
 donde: Claude Code (terminal)
 ---
 
-# S09: Panel, parte 7c (Registrar asistencia, marcar y quitar falta), Horarios, Celulares y Reglas
+# S09: Panel, parte 7c (Registrar asistencia, marcar y quitar falta), Horarios, Celulares, Reglas, Bitácora y Administradores
 
 Las sesiones de trabajo del 2026-12-07 (partes 6, 7a, 7b1 y 7b2) no dejaron nota propia; lo que se hizo quedó en [[Decisiones]] (D-101 a D-120) y en [[Estado actual]].
 
@@ -64,6 +64,9 @@ Las sesiones de trabajo del 2026-12-07 (partes 6, 7a, 7b1 y 7b2) no dejaron nota
 - Plan de Reglas aprobado con lo recomendado (D-130): sección "Reglas" con vigentes, programadas e historial; versión nueva desde hoy o después con confirmación (antes y después) y motivo; festivos como lista de fechas; corregir con otra versión de la misma fecha.
 - Revisión independiente: 1 importante y 3 menores, corregidas todas (D-131). Verificación final: pytest 1500/1500, navegador celular 352 y panel 774, ruff limpio, mypy con los 26 previos, sin migraciones pendientes. Prueba de mutación: sin la protección del reloj, la prueba falla.
 - Especificación v0.17. Commit local de Reglas.
+- El usuario pide "termina los puntos 1, 2 y 3": Reglas en GitHub (`5e388a7`); migraciones aplicadas en la base de desarrollo (quedan 0 pendientes); Bitácora y Administradores.
+- Plan aprobado con lo recomendado (D-132). Revisión independiente: 1 importante (códigos sin límite al desactivar) y 5 menores, corregidas todas (D-133). Verificación final: pytest 1536/1536, navegador celular 352 y panel 845, ruff limpio, mypy con los 26 previos, sin migraciones pendientes. Prueba de mutación del límite de intentos: falla sin el arreglo.
+- Especificación v0.18. Commit local de Bitácora y Administradores.
 
 ## Decisiones
 
@@ -71,24 +74,25 @@ Las sesiones de trabajo del 2026-12-07 (partes 6, 7a, 7b1 y 7b2) no dejaron nota
 - D-124 plan de Horarios aprobado por el usuario; D-125 criterios de Claude; D-126 correcciones de la revisión.
 - D-127 plan de Celulares aprobado por el usuario (reemplaza D-031); D-128 criterios de Claude; D-129 correcciones de la revisión.
 - D-130 plan de Reglas aprobado por el usuario; D-131 criterios de Claude y correcciones de la revisión.
+- D-132 plan de Bitácora y Administradores aprobado por el usuario; D-133 criterios y correcciones.
 
 ## Peticiones tocadas
 
 - [[P-019 Quitar falta y falta manual]] (en desarrollo)
-- [[P-018 Propuesta de paneles RH y supervisor]] (Horarios, Celulares y Reglas)
+- [[P-018 Propuesta de paneles RH y supervisor]] (Horarios, Celulares, Reglas, Bitácora y Administradores)
+- [[P-016 Alta y contraseña de administradores]] (desactivar en el panel, reactivar por comando)
 - [[P-015 Fase 2 celular del puesto]] (códigos desde el panel)
 
 ## Dónde se quedó
 
-- 7c, Horarios y Celulares en GitHub. Reglas terminada, revisada y en commit local, sin subir.
+- 7c, Horarios, Celulares y Reglas en GitHub. Bitácora y Administradores terminadas, revisadas y en commit local, sin subir. Parte 7 del panel completa.
 
 ## Qué faltó
 
-- Subir Reglas (autorización).
+- Subir Bitácora y Administradores (autorización).
 - El reporte exportado con las faltas ajustadas va en la parte 9.
-- Aplicar las migraciones pendientes en la base de desarrollo antes de verla en vivo (ahora también `personal.0004` y `0005`, `dispositivos.0002` y `configuracion.0005`).
 
 ## Próxima sesión
 
-1. Subir Reglas cuando el usuario lo autorice.
-2. Siguiente parte del orden D-116: Bitácora; después Administradores.
+1. Subir Bitácora y Administradores cuando el usuario lo autorice.
+2. Siguiente: lo que decida el usuario (reportes, parte 9, o el despliegue).

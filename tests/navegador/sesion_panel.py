@@ -33,6 +33,8 @@ if not str(settings.DATABASES["default"]["NAME"]).endswith("_navegador"):
 
 usuario = User.objects.create_user("admin_navegador", is_staff=True)
 app = TOTPDevice.objects.create(user=usuario, name="app", confirmed=True)
+# Otro administrador, para la pantalla de Administradores (se puede desactivar).
+User.objects.create_user("supervisora_panel", is_staff=True)
 
 # Datos del panel: dos zonas (una en otro huso) y una semana de checadas.
 ahora = timezone.now()

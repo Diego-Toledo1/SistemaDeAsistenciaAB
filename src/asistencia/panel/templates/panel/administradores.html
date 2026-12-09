@@ -1,0 +1,19 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Administradores{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Administradores</h1><p>{{ activos }} cuenta{{ activos|pluralize }} activa{{ activos|pluralize }}. Desde aquí se puede desactivar una cuenta (pide el código de tu app); deja de entrar en ese momento. Crear una cuenta, darle una contraseña temporal nueva o reactivarla se hace con un comando en el servidor.</p></div></div>
+<section class="caja" aria-labelledby="t-lista">
+  <h2 id="t-lista" class="vo">Lista de administradores</h2>
+  <div class="tabla" tabindex="0" role="region" aria-label="Administradores"><table class="apila">
+    <thead><tr><th scope="col">Cuenta</th><th scope="col">Estado</th><th scope="col">Último acceso</th><th scope="col">Seguridad</th><th scope="col">Acciones</th></tr></thead>
+    <tbody>{% for c, sus_acciones in filas %}<tr>
+      <td data-t="Cuenta"><b>{{ c.usuario.get_username }}</b>{% if c.usuario.pk == yo %} <span class="suave">(tú)</span>{% endif %}</td>
+      <td data-t="Estado">{% if c.usuario.is_active %}Activa{% else %}<span class="inactivo">Desactivada</span>{% endif %}{% if c.ultimo_movimiento %}<span class="sub">{{ c.ultimo_movimiento.get_tipo_display }} el {{ c.ultimo_movimiento.creada_en|date:"d/m/Y H:i" }} por {{ c.ultimo_movimiento.autor.get_username|default:"el servidor" }}: {{ c.ultimo_movimiento.motivo }}</span>{% endif %}</td>
+      <td data-t="Último acceso"><span class="num">{% if c.ultimo_acceso %}{{ c.ultimo_acceso|date:"d/m/Y H:i" }}{% else %}Nunca{% endif %}</span></td>
+      <td data-t="Seguridad">{% if c.app %}App de códigos configurada{% else %}<span class="inactivo">Sin app de códigos</span>{% endif %}<span class="sub">{{ c.respaldos }} código{{ c.respaldos|pluralize }} de respaldo sin usar{% if c.temporal %}. Contraseña temporal pendiente{% endif %}</span></td>
+      <td data-t="Acciones"><div class="acciones-fila"><a class="boton claro mini" href="{{ sus_acciones }}" aria-label="Acciones de {{ c.usuario.get_username }} en la bitácora">Sus acciones</a>{% if c.usuario.is_active and c.usuario.pk != yo %}<a class="boton claro mini" href="{% url 'panel:administrador_desactivar' c.usuario.pk %}" aria-label="Desactivar {{ c.usuario.get_username }}">Desactivar</a>{% endif %}</div></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="suave chico">Horas en la hora del centro de México. "Sus acciones" abre la bitácora de los últimos 7 días.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Bitácora{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Bitácora</h1><p>Todo lo que hacen los administradores, quién y cuándo. No se puede cambiar ni borrar. No guarda motivos ni datos personales: esos quedan en el historial de cada persona, celular o regla.</p></div></div>
+{% if aviso %}<p class="aviso" role="status">{{ aviso }}</p>{% endif %}
+<form class="caja filtros" method="get" autocomplete="off">
+  <div class="campo"><label for="f-desde">Desde</label><input id="f-desde" name="desde" type="date" min="2020-01-01" max="{{ maximo|date:'Y-m-d' }}" value="{{ desde|date:'Y-m-d' }}"></div>
+  <div class="campo"><label for="f-hasta">Hasta</label><input id="f-hasta" name="hasta" type="date" min="2020-01-01" max="{{ maximo|date:'Y-m-d' }}" value="{{ hasta|date:'Y-m-d' }}"></div>
+  <div class="campo"><label for="f-admin">Administrador</label><select id="f-admin" name="admin"><option value="">Todos</option>{% for u in admins %}<option value="{{ u.pk }}"{% if admin == u.pk|stringformat:'s' %} selected{% endif %}>{{ u.get_username }}{% if not u.is_active %} (desactivado){% endif %}</option>{% endfor %}<option value="ninguno"{% if admin == "ninguno" %} selected{% endif %}>Sistema y servidor</option></select></div>
+  <div class="campo"><label for="f-tipo">Tipo</label><select id="f-tipo" name="tipo"><option value="">Todos</option>{% for v, t in grupos %}<option value="{{ v }}"{% if v == grupo %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="acciones-filtro"><button class="boton" type="submit">Filtrar</button>{% if filtrado %}<a class="boton claro" href="{% url 'panel:bitacora' %}">Quitar filtros</a>{% endif %}</div>
+</form>
+<section class="caja" aria-labelledby="t-lista">
+  <h2 id="t-lista">Del {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}: {{ total }} acci{{ total|pluralize:"ón,ones" }}</h2>
+  {% if filas %}
+  <p class="suave chico">Horas en la hora del centro de México. La más reciente primero.</p>
+  <div class="tabla" tabindex="0" role="region" aria-label="Bitácora"><table class="apila">
+    <thead><tr><th scope="col">Cuándo</th><th scope="col">Quién</th><th scope="col">Qué hizo</th><th scope="col">Tipo</th></tr></thead>
+    <tbody>{% for f in filas %}<tr>
+      <td data-t="Cuándo"><span class="num">{{ f.b.creada_en|date:"d/m/Y H:i" }}</span></td>
+      <td data-t="Quién">{% if f.b.actor %}<b>{{ f.quien }}</b>{% else %}<span class="suave">{{ f.quien }}</span>{% endif %}</td>
+      <td data-t="Qué hizo">{{ f.que }}{% if f.objeto %} {% if f.href %}<a href="{{ f.href }}">{{ f.objeto }}</a>{% else %}{{ f.objeto }}{% endif %}{% endif %}{% if f.extra %}<span class="sub">{{ f.extra }}</span>{% endif %}</td>
+      <td data-t="Tipo">{{ f.grupo }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% include "panel/_paginacion.html" %}
+  {% else %}
+  <p class="suave">No hay acciones con estos filtros.</p>
+  {% endif %}
+</section>
+{% endblock %}

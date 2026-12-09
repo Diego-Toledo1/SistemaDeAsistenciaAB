@@ -27,6 +27,8 @@ const PAGINAS = [
   ["celular-codigo", "celulares/codigo/", "Generar código de activación"],
   ["reglas", "reglas/", "Reglas"],
   ["reglas-nueva", "reglas/nueva/", "Cambiar reglas"],
+  ["bitacora", "bitacora/", "Bitácora"],
+  ["administradores", "administradores/", "Administradores"],
 ];
 // Un día sin checadas de Amparo (las sembradas son de los últimos 14 días).
 const SIN_CHECADAS = new Date(Date.parse(FECHA + "T12:00:00Z") - 20 * 86400000).toISOString().slice(0, 10);
@@ -516,6 +518,42 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     ok("reglas guardadas", (await p.locator(".avisos").innerText()).includes("Reglas guardadas"));
     ok("reglas: una sola versión nueva", (await p.locator("details.version").count()) === Math.min(versionesAntes + 1, 50));
     ok("reglas: la nueva en el historial", (await p.locator("details.version").first().innerText()).includes(`${tol} minuto`));
+    await p.close();
+  }
+
+  // Bitácora (D-132): lo hecho arriba aparece en español, con filtro por tipo.
+  {
+    const p = await nueva({ viewport: { width: 375, height: 740 } });
+    await p.goto(BASE + "bitacora/?tipo=reglas");
+    ok("bitácora: en el menú", (await p.locator(".lado a[href='/panel/bitacora/']").count()) === 1);
+    ok("bitácora: reglas guardadas", (await p.locator("td[data-t='Qué hizo']").first().innerText()).includes("Guardó reglas nuevas"));
+    ok("bitácora: enlace a reglas", (await p.locator("td[data-t='Qué hizo'] a[href='/panel/reglas/']").count()) >= 1);
+    ok("bitácora sin desborde 375", (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    await p.goto(BASE + "bitacora/");
+    ok("bitácora: también lo de celulares", (await p.locator("td[data-t='Tipo']").allInnerTexts()).includes("Celulares"));
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-bitacora-375-light.png`, fullPage: true });
+    await p.close();
+  }
+
+  // Administradores (D-132): no a uno mismo; un código incorrecto no desactiva
+  // ni se vuelve a mostrar.
+  {
+    const p = await nueva({ viewport: { width: 1366, height: 900 } });
+    await p.goto(BASE + "administradores/");
+    ok("administradores: en el menú", (await p.locator(".lado a[href='/panel/administradores/']").count()) === 1);
+    ok("administradores: sin desactivarse a sí mismo", (await p.locator("tr:has-text('(tú)') a:has-text('Desactivar')").count()) === 0);
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-administradores-1366-light.png`, fullPage: true });
+    await Promise.all([p.waitForNavigation(), p.click("tr:has-text('supervisora_panel') a:has-text('Desactivar')")]);
+    await p.fill("#id_motivo", "Prueba del navegador: código incorrecto");
+    await p.fill("#id_codigo", "000000");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Desactivar cuenta')")]);
+    ok("administradores: código incorrecto marcado", (await p.locator("#id_codigo-e").count()) === 1);
+    ok("administradores: el código no se vuelve a mostrar", (await p.inputValue("#id_codigo")) === "");
+    ok("administradores: el motivo se conserva", (await p.inputValue("#id_motivo")).includes("código incorrecto"));
+    await p.goto(BASE + "administradores/");
+    ok("administradores: sigue activa", (await p.locator("tr:has-text('supervisora_panel') td[data-t='Estado']").innerText()).startsWith("Activa"));
     await p.close();
   }
 

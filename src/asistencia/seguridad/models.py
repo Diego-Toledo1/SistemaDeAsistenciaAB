@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import uuid
+
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
+from django.utils import timezone
+
+from asistencia.comun.inmutable import SoloInsercion
 
 
 class LimiteIntentos(models.Model):
@@ -62,3 +67,46 @@ class ContrasenaTemporal(models.Model):
 
     def __str__(self) -> str:
         return f"Contraseña temporal de {self.usuario}"
+
+
+MOTIVO_MAXIMO = 200
+
+
+class TipoMovimientoAdministrador(models.TextChoices):
+    DESACTIVADO = "DESACTIVADO", "Desactivado"
+    REACTIVADO = "REACTIVADO", "Reactivado"
+
+
+class MovimientoAdministrador(SoloInsercion):
+    """Historial de la cuenta: desactivar (panel) y reactivar (comando), con motivo
+    (D-107, D-132). ``autor`` vacío: desde el servidor. El motivo no va a la bitácora."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="movimientos_admin"
+    )
+    tipo = models.CharField(max_length=12, choices=TipoMovimientoAdministrador.choices)
+    motivo = models.CharField(max_length=MOTIVO_MAXIMO)
+    autor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    creada_en = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        ordering = ["-creada_en"]
+        indexes = [models.Index(fields=["usuario", "creada_en"], name="mov_admin_usuario")]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(tipo__in=TipoMovimientoAdministrador.values),
+                name="mov_admin_tipo_valido",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(motivo__regex=r"\S{3,}"), name="mov_admin_con_motivo"
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(autor=models.F("usuario")), name="mov_admin_no_a_si_mismo"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.get_tipo_display()} de {self.usuario_id}"

@@ -1,0 +1,22 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Desactivar {{ cuenta.get_username }}{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>¿Desactivar la cuenta {{ cuenta.get_username }}?</h1></div><a class="boton claro" href="{% url 'panel:administradores' %}">Volver sin guardar</a></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% elif form.errors %}<p class="aviso" role="alert">Revisa los campos marcados.</p>{% endif %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  <ul class="lista-efectos todo">
+    <li>Desde ahora ya no puede entrar, y si tiene el panel abierto, se le cierra.</li>
+    <li>Lo que ya hizo no cambia y sigue en la bitácora con su nombre.</li>
+    <li>Para reactivarla hace falta un comando en el servidor, que le da una contraseña temporal nueva.</li>
+  </ul>
+  {% include "panel/_motivo.html" %}
+  <div class="campo todo">
+    <label for="id_codigo">Código de tu app</label>
+    <input id="id_codigo" name="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" maxlength="40" value=""{% if form.codigo.errors %} aria-describedby="id_codigo-e id_codigo-pista" aria-invalid="true"{% else %} aria-describedby="id_codigo-pista"{% endif %}>
+    {% include "panel/_error_campo.html" with campo=form.codigo %}
+    <span class="suave chico" id="id_codigo-pista">El de 6 números que muestra tu app ahora, para confirmar que eres tú. Si no tienes la app a la mano, sirve uno de tus códigos de respaldo (se gasta).</span>
+  </div>
+  <div class="acciones todo"><button class="boton" type="submit">Desactivar cuenta</button></div>
+</form>
+{% endblock %}

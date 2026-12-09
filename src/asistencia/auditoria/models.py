@@ -29,7 +29,11 @@ class Bitacora(SoloInsercion):
 
     class Meta:
         ordering = ["-creada_en"]
-        indexes = [models.Index(fields=["accion", "creada_en"])]
+        indexes = [
+            models.Index(fields=["accion", "creada_en"]),
+            # Lista del panel: periodo y orden (D-132).
+            models.Index(fields=["creada_en"], name="bitacora_creada_en"),
+        ]
 
     def __str__(self) -> str:
         return f"{self.creada_en:%Y-%m-%d %H:%M} {self.accion}"

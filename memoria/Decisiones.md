@@ -231,3 +231,18 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
     - La prueba de navegador ya no depende del estado de la base ni de la hora.
   - Las fechas del panel rechazan dígitos de otros alfabetos (antes los aceptaba `strptime`).
   → [[P-018 Propuesta de paneles RH y supervisor]]
+- **D-132** Plan de Bitácora y Administradores aprobado por el usuario (2026-12-09), con lo recomendado:
+  - Bitácora: filtros por periodo (por omisión los últimos 7 días), administrador y tipo de acción agrupado (Personal, Asistencia, Horarios, Catálogos, Celulares, Reglas, Accesos y seguridad); la más reciente primero, paginada. Cada renglón dice en español qué se hizo y a quién o a qué, con enlace; el nombre se busca al mostrarlo (la bitácora sigue sin guardar datos personales ni motivos).
+  - Administradores (D-107): lista con usuario, estado, último acceso, app de códigos configurada, códigos de respaldo restantes y enlace a sus acciones en la bitácora. Desactivar pide motivo y el código de la app de quien lo hace; no a uno mismo ni al último administrador activo; cierra al momento sus sesiones abiertas. Crear, restablecer contraseña y reactivar siguen por comando en el servidor.
+  → [[P-018 Propuesta de paneles RH y supervisor]], [[P-016 Alta y contraseña de administradores]]
+- **D-133** Criterios de Claude en Bitácora y Administradores (se pueden cambiar) y correcciones de la revisión independiente (2026-12-09):
+  - Bitácora: solo lectura, 25 por página, hora del centro de México; "Sistema y servidor" como opción del filtro de administrador; las acciones sin texto salen tal cual en "Otros". Una prueba revisa que toda acción escrita en el código tenga su texto en español.
+  - Administradores: al desactivar sirve también un código de respaldo (se gasta). Reactivar es un comando nuevo (`reactivar_administrador usuario --motivo "..."`) que da una contraseña temporal nueva. Historial de la cuenta de solo inserción (migración `seguridad.0003`); la base impide que alguien se desactive a sí mismo.
+  - Revisión: 1 importante y 5 menores, corregidas todas:
+    - Importante: en Desactivar, un código incorrecto no contaba para el límite de intentos (el error revertía la transacción) y se podían probar códigos sin límite. Ahora el código se comprueba bajo el candado y el intento se guarda aunque sea incorrecto; con prueba de regresión y de mutación.
+    - Ya no se gasta un código de respaldo si otro administrador desactivó la cuenta al mismo tiempo.
+    - Fechas extremas en los filtros (9999-12-31) daban error 500: ahora se limitan a 2020 y al día más adelantado.
+    - Un detalle de bitácora con tipos raros ya no rompe la página.
+    - Reactivar no adivina entre cuentas que solo difieren en mayúsculas.
+    - Índice por fecha en la bitácora (migración `auditoria.0003`).
+  → [[P-018 Propuesta de paneles RH y supervisor]], [[P-016 Alta y contraseña de administradores]]

@@ -31,6 +31,7 @@ TABLAS = [
     "personal_asignacionhorario",
     "dispositivos_movimientocelular",
     "personal_movimientoempleado",
+    "seguridad_movimientoadministrador",
 ]
 
 
