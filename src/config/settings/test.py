@@ -23,6 +23,7 @@ os.environ |= {
     "CELULAR_DUDA_SEGUNDOS": "600",
     # Llave fija de pruebas (no protege nada real): 32 bytes en base64.
     "REPORTES_LLAVE": "cHJ1ZWJhcy1zb2xvLXBydWViYXMtc29sby1wcnVlYmE=",
+    "REPORTES_REEMPLAZOS_MES": "2",
     "LIMITE_NOMBRE": "20,10,2",
     "LIMITE_ACTIVACION": "10,10,10",
     "LIMITE_ADMIN_PASSWORD": "5,15,15",

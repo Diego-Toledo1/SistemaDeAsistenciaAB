@@ -20,7 +20,7 @@ from django.http import Http404, HttpRequest, HttpResponse, JsonResponse, QueryD
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.debug import sensitive_variables
+from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from asistencia.catalogos.models import Ciudad, Empresa, Servicio, Zona
@@ -154,7 +154,7 @@ def lista(request: HttpRequest) -> HttpResponse:
         minimo=q.PRIMERA_FECHA,
         avisos=avisos,
         minimo_segundos=ver.segundos_minimos(),
-        hay_llave=contrasenas.hay_llave(),
+        clave_mes=contrasenas.estado(*contrasenas.mes_de(ahora)),
         mes_contrasena=ex.mes_texto(ahora),
         **_textos(reporte),
     )
@@ -417,5 +417,29 @@ def contrasena(request: HttpRequest) -> HttpResponse:
         "panel/reportes_contrasena.html",
         "reportes",
         contrasena=texto,
+        mes=ex.mes_texto(ahora),
+    )
+
+
+@sensitive_post_parameters("clave_admin")
+@solo_administradores
+@require_POST
+@sensitive_variables()
+def restablecer_contrasena(request: HttpRequest) -> HttpResponse:
+    """Contraseña nueva del mes si se perdió la llave (D-145), con la del administrador."""
+    ahora = timezone.now()
+    try:
+        reemplazo = ex.restablecer_contrasena(
+            _autor(request), request.POST.get("clave_admin", ""), ahora, ip_cliente(request)
+        )
+    except ex.NoSePuedeExportar as error:
+        messages.info(request, str(error))
+        return redirect(reverse("panel:reportes") + "#contrasena")
+    return _pagina(
+        request,
+        "panel/reportes_contrasena.html",
+        "reportes",
+        contrasena=reemplazo.contrasena,
+        reemplazo=reemplazo,
         mes=ex.mes_texto(ahora),
     )

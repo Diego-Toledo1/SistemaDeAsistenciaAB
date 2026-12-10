@@ -82,6 +82,10 @@ ACCIONES: Final[dict[str, tuple[str, str]]] = {
     "REPORTE_VERIFICADO": ("reportes", "Verificó el reporte"),
     "REPORTE_EXPORTADO": ("reportes", "Exportó el reporte"),
     "REPORTE_CONTRASENA_VISTA": ("reportes", "Vio la contraseña de los reportes"),
+    "REPORTE_CONTRASENA_RESTABLECIDA": (
+        "reportes",
+        "Pidió una contraseña nueva de los reportes (llave perdida)",
+    ),
     "ACCESO_ADMIN": ("accesos", "Entró al panel"),
     "ACCESO_BLOQUEADO": ("accesos", "Bloqueo por demasiados intentos"),
     "SEGUNDO_FACTOR_CONFIGURADO": ("accesos", "Configuró la app de códigos"),
@@ -246,9 +250,16 @@ def renglones(bitacoras: list[Bitacora]) -> list[Renglon]:
             extra = ("Cambió: " + ", ".join(nombres) + ".") if nombres else ""
             if d.get("reemplaza"):
                 extra += " Reemplaza otra versión de esa fecha."
-        elif b.accion == "REPORTE_CONTRASENA_VISTA":
+        elif b.accion in ("REPORTE_CONTRASENA_VISTA", "REPORTE_CONTRASENA_RESTABLECIDA"):
             mes = str(d.get("mes", ""))
             objeto = f"del mes {mes}" if len(mes) == 7 and mes[4] == "-" else ""
+            n, tope = _entero(d.get("reemplazo")), _entero(d.get("permitidos"))
+            if b.accion == "REPORTE_CONTRASENA_RESTABLECIDA" and n and tope is not None:
+                extra = (
+                    f"Fuera del límite: reemplazo {n}; se permiten {tope} por mes."
+                    if d.get("fuera_del_limite") is True
+                    else f"Reemplazo {n} de {tope}."
+                )
         elif b.accion in ("REPORTE_VERIFICADO", "REPORTE_EXPORTADO"):
             objeto, extra = _verificado(d, cat_empresas)
             if b.accion == "REPORTE_EXPORTADO":

@@ -72,27 +72,35 @@ class VerificacionReporte(models.Model):
 
 
 class ContrasenaMensual(SoloInsercion):
-    """La contraseña de los reportes exportados en un mes (D-134, D-143).
+    """La contraseña de los reportes exportados en un mes (D-134, D-143, D-145).
 
     Se genera la primera vez que se necesita y no cambia. Se guarda cifrada con
     AES-256-GCM y una llave que vive fuera de la base (``REPORTES_LLAVE``); el
-    mes va como dato asociado, así que una contraseña no sirve para otro mes.
+    mes y la versión van como dato asociado, así que no sirve para otro mes.
+    Si la llave se pierde, un administrador pide un reemplazo: una fila nueva
+    con la versión siguiente (la original es la 1). Vale la más reciente.
     """
 
     id = models.BigAutoField(primary_key=True)
     año = models.PositiveSmallIntegerField()
     mes = models.PositiveSmallIntegerField()
+    version = models.PositiveSmallIntegerField(default=1)
     nonce = models.BinaryField(max_length=12)
     cifrada = models.BinaryField(max_length=128)
     creada_en = models.DateTimeField(default=timezone.now, editable=False)
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["año", "mes"], name="contrasena_una_por_mes"),
+            models.UniqueConstraint(
+                fields=["año", "mes", "version"], name="contrasena_una_por_version"
+            ),
             models.CheckConstraint(
                 condition=models.Q(mes__gte=1, mes__lte=12), name="contrasena_mes_valido"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(version__gte=1), name="contrasena_version_valida"
             ),
         ]
 
     def __str__(self) -> str:
-        return f"Contraseña de {self.mes}/{self.año}"
+        return f"Contraseña de {self.mes}/{self.año} (versión {self.version})"

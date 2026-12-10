@@ -1,6 +1,6 @@
 # Registro de asistencia para personal de A&B Servicios de Seguridad Privada y Limpieza
 
-Documento vivo de especificación. Estado: **borrador v0.21 (2026-12-10)**. Historial de cambios: `memoria/Decisiones.md`.
+Documento vivo de especificación. Estado: **borrador v0.22 (2026-12-10)**. Historial de cambios: `memoria/Decisiones.md`.
 Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 
 > **Importante:** el proyecto está en cambio constante. **Nada es oficial hasta que lo apruebe el jefe de la empresa.** "Decidido" significa acordado para avanzar, no aprobado. El diseño debe permitir cambiar reglas sin rehacer el sistema.
@@ -216,8 +216,19 @@ D-134, D-143, D-144; los detalles marcados como criterio de Claude se pueden cam
 - Riesgos que quedan:
   - El cifrado de Excel lo hace msoffcrypto-tool, que sus autores marcan como experimental. Lo cubren pruebas automáticas (cifrar, descifrar y comparar; algoritmo en el encabezado; contraseña incorrecta no abre). Falta abrirlo a mano en Excel y LibreOffice.
   - Esa librería arma la llave AES-256 del contenido con 128 bits al azar y el resto fijo. No es atacable en la práctica; lo más débil es la contraseña (unos 80 bits, con 100 000 vueltas de SHA-512).
-  - Si `REPORTES_LLAVE` se pierde o se cambia a mitad de mes, la contraseña de ese mes ya no se lee y no se puede exportar hasta el mes siguiente (la tabla no deja reemplazarla). Por eso la llave se respalda aparte; el procedimiento para ese caso está pendiente.
+  - Los archivos ya exportados con una contraseña que se perdió (ver 7.3) no se pueden abrir si nadie la guardó: el sistema no la puede recuperar.
 - Pendiente: plantilla y logos de la empresa; el reporte mensual automático (9d).
+
+### 7.3 Llave perdida a mitad de mes [Decidido por el usuario, D-145]
+
+- Si la llave `REPORTES_LLAVE` se pierde o se cambia, la contraseña guardada del mes ya no se lee y no se exporta. Reportes lo avisa y ofrece **"Pedir contraseña nueva"**.
+- Para pedirla, el administrador escribe **su propia contraseña de entrada** al sistema. Tiene el mismo límite de intentos que al cambiar la contraseña (5 en 15 minutos; luego, 15 minutos de bloqueo y una entrada `ACCESO_BLOQUEADO`).
+- Cada mes tiene la contraseña original y **2 reemplazos** (`REPORTES_REEMPLAZOS_MES`). Si se gastan, **se permite otro con aviso**: la pantalla lo advierte antes y la bitácora lo marca como fuera del límite.
+- Solo se ofrece cuando hace falta: con una llave válida que no abre la contraseña vigente. Si la llave abre, si todavía no hay contraseña del mes o si no hay llave, se rechaza.
+- El reemplazo es una versión nueva del mes (la original es la 1); vale la más reciente. Las anteriores no se borran ni se cambian.
+- Se muestra la contraseña nueva en ese momento y queda en la bitácora `REPORTE_CONTRASENA_RESTABLECIDA`: quién, el mes, el número de reemplazo y si fue fuera del límite. Ni la contraseña nueva ni la del administrador.
+- Los archivos ya exportados ese mes siguen con la contraseña anterior; los nuevos llevan la nueva. Cada mes empieza con sus propios reemplazos.
+- Operación: todos los contenedores del sistema deben tener la misma llave. Si conviven dos con llaves distintas (por ejemplo, a media actualización en Coolify), cada uno vería que la llave no abre la contraseña del otro.
 
 ## 8. Conservación de documentos [Decidido]
 

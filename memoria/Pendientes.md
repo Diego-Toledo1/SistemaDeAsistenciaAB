@@ -142,5 +142,5 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (9c) Exportar solo una verificación confirmada cuya huella siga igual (2026-12-10: hecho; la huella ya cubre todo lo que lleva el archivo, también el anual). → [[P-006 Exportación cifrada Excel y PDF]]
 - [ ] (9c) Abrir a mano una muestra cifrada en Excel y en LibreOffice: que pida la contraseña y abra bien (D-144). → [[P-006 Exportación cifrada Excel y PDF]]
 - [ ] (despliegue) Generar `REPORTES_LLAVE` en el servidor y respaldarla aparte de la base: si se pierde, las contraseñas guardadas no se recuperan. → [[P-006 Exportación cifrada Excel y PDF]]
-- [ ] (9c, decidir) Qué hacer si se pierde o se cambia `REPORTES_LLAVE` a mitad de mes: hoy no se puede exportar hasta el mes siguiente. Opciones: aceptar llaves anteriores para leer, o una contraseña de reemplazo auditada. → [[P-006 Exportación cifrada Excel y PDF]]
+- [x] (9c, decidir) Qué hacer si se pierde o se cambia `REPORTES_LLAVE` a mitad de mes (2026-12-10: original y 2 reemplazos por mes, pedidos con la contraseña de entrada del administrador; pasado el límite, con aviso; D-145). → [[P-006 Exportación cifrada Excel y PDF]]
 - [ ] Al final del proyecto (después de toda la lógica): etapa de diseño visual profesional; conservar la distribución (D-142). → [[P-021 Diseño visual profesional al final]]

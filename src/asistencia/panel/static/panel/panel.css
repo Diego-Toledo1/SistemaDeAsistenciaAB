@@ -204,3 +204,5 @@ details.version { border-top: 1px solid var(--linea); padding: 10px 0; } details
 .caja.contrasena { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; } .caja.contrasena h2 { margin: 0 0 4px; font-size: 18px; } .caja.contrasena p { margin: 0; max-width: 70ch; }
 .clave-mensual { font-size: 28px; font-weight: 600; letter-spacing: .08em; margin: 0; overflow-wrap: anywhere; user-select: all; }
 .caja.exportar { display: grid; gap: 12px; } .caja.exportar h2, .caja.exportar p { margin: 0; }
+.restablecer { display: grid; gap: 8px; max-width: 60ch; } .restablecer p { margin: 0; }
+.form-restablecer { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; } .form-restablecer label { flex-basis: 100%; font-weight: 600; } .form-restablecer input { min-width: 16rem; }

@@ -13,6 +13,7 @@ Reglas que se comprueban aquí, en el servidor:
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -28,6 +29,10 @@ from asistencia.reportes import contenido as c
 from asistencia.reportes import contrasenas, excel, pdf
 from asistencia.reportes import verificacion as ver
 from asistencia.reportes.models import VerificacionReporte
+from asistencia.seguridad import limites
+from asistencia.seguridad.limites import Intento
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,3 +155,64 @@ def mostrar_contrasena(autor: User, ahora: datetime, ip: str | None = None) -> s
         ip=ip,
     )
     return texto
+
+
+CLAVE_INCORRECTA = "La contraseña no es correcta. Escribe la misma con la que entras al sistema."
+CLAVE_LARGO_MAX = 256
+
+
+@dataclass(frozen=True, slots=True)
+class Reemplazo:
+    contrasena: str
+    version: int
+    fuera_del_limite: bool
+
+
+@sensitive_variables()
+def restablecer_contrasena(
+    autor: User, clave_admin: str, ahora: datetime, ip: str | None = None
+) -> Reemplazo:
+    """Contraseña nueva del mes si se perdió la llave (D-145).
+
+    El administrador confirma con su propia contraseña de entrada, con el
+    mismo límite de intentos que al cambiarla. Pasado el límite de reemplazos
+    del mes se permite, pero queda marcado en la bitácora.
+    """
+    cuenta = str(autor.pk)
+    intento = limites.intentar("admin_cambio", cuenta)
+    if intento is Intento.BLOQUEADO:
+        raise NoSePuedeExportar(limites.mensaje_bloqueo("admin_cambio"))
+    if (
+        not clave_admin
+        or len(clave_admin) > CLAVE_LARGO_MAX
+        or not autor.check_password(clave_admin)
+    ):
+        logger.warning(
+            "Contraseña rechazada al pedir la contraseña nueva de reportes (cuenta=%s, ip=%s)",
+            cuenta,
+            ip,
+        )
+        if intento is Intento.ULTIMO:
+            limites.auditar_bloqueo("admin_cambio", autor, ip)
+        raise NoSePuedeExportar(CLAVE_INCORRECTA)
+    limites.limpiar("admin_cambio", cuenta)
+    año, mes = contrasenas.mes_de(ahora)
+    try:
+        texto, version = contrasenas.reemplazar(año, mes)
+    except (contrasenas.SinLlave, contrasenas.NoHaceFalta) as error:
+        raise NoSePuedeExportar(str(error)) from None
+    permitidos = contrasenas.reemplazos_permitidos()
+    fuera = version - 1 > permitidos  # sale de la versión que se creó, no de una lectura previa
+    Bitacora.objects.create(
+        actor=autor,
+        accion="REPORTE_CONTRASENA_RESTABLECIDA",
+        objeto_tipo="ContrasenaMensual",
+        detalle={
+            "mes": f"{año:04d}-{mes:02d}",
+            "reemplazo": version - 1,
+            "permitidos": permitidos,
+            "fuera_del_limite": fuera,
+        },
+        ip=ip,
+    )
+    return Reemplazo(texto, version, fuera)

@@ -17,6 +17,7 @@ aprobado_jefe: false
 - Cada exportación lleva una nota de zona horaria: los días se cuentan y cierran en la hora local de cada puesto (D-090, pedido por el usuario el 2026-12-03).
 - La contraseña es la del **mes en que se exporta**; cualquier administrador la ve en Reportes y cada consulta queda en la bitácora (D-143).
 - Exporta solo un reporte con la verificación confirmada y el mismo contenido (P-007). Todo en memoria: el archivo sin cifrar nunca toca el disco; pypdf con AES-256 explícito; el cifrado de Excel (msoffcrypto-tool, experimental) con pruebas de ida y vuelta (D-144).
+- Llave perdida a mitad de mes: original y 2 reemplazos por mes; se piden con la contraseña de entrada del administrador; pasado el límite se permite con aviso en la bitácora (D-145, ESPECIFICACION 7.3).
 - Hecho en la parte 9c (ESPECIFICACION 7.2). Falta abrir una muestra a mano en Excel y LibreOffice.
 - Pendiente: plantilla del formato y logos (los dará la empresa).
 
@@ -32,3 +33,4 @@ Relacionadas: [[P-007 Verificación obligatoria antes de exportar]], [[P-008 Rep
 - **2026-12-09** Cambio: antes el anual solo traía el resumen de cada persona por mes; ahora también la información general de los 12 meses (motivo: lo pidió el usuario; D-138).
 - **2026-12-10** Definido: contraseña del mes en que se exporta y la ve todo administrador (D-143). Librerías: XlsxWriter, msoffcrypto-tool, reportlab, pypdf.
 - **2026-12-10** Agregado: prueba de ida y vuelta del cifrado de Excel y revisión a mano en Excel y LibreOffice; nada sin cifrar en disco; AES-256 explícito en pypdf (motivo: lo pidió el usuario; D-144).
+- **2026-12-10** Agregado: si se pierde la llave, 2 reemplazos al mes con la contraseña de entrada del administrador; pasado el límite, se permite con aviso. Formato de 16 caracteres confirmado (motivo: lo pidió el usuario; D-145).

@@ -19,8 +19,21 @@
 <section class="caja contrasena" id="contrasena" aria-labelledby="t-contrasena">
   <div><h2 id="t-contrasena">Contraseña de los reportes de {{ mes_contrasena }}</h2>
   <p class="chico suave">Todo lo que se exporta en {{ mes_contrasena }} se abre con la misma contraseña. Cada vez que alguien la muestra queda en la bitácora.</p></div>
-  {% if hay_llave %}<form method="post" action="{% url 'panel:reportes_contrasena' %}">{% csrf_token %}<button class="boton claro" type="submit">Mostrar contraseña</button></form>
-  {% else %}<p class="aviso">Falta configurar la llave de cifrado en el servidor (REPORTES_LLAVE): no se puede exportar.</p>{% endif %}
+  {% if not clave_mes.hay_llave %}<p class="aviso">Falta configurar la llave de cifrado en el servidor (REPORTES_LLAVE): no se puede exportar.</p>
+  {% elif clave_mes.abre %}<form method="post" action="{% url 'panel:reportes_contrasena' %}">{% csrf_token %}<button class="boton claro" type="submit">Mostrar contraseña</button></form>
+  {% else %}
+  <div class="restablecer">
+    <p class="aviso">La llave del servidor ya no abre la contraseña de {{ mes_contrasena }} (se perdió o se cambió). Pide una contraseña nueva para seguir exportando.</p>
+    <p class="chico">Los archivos que ya se exportaron este mes siguen con la contraseña anterior; esa ya no se puede volver a mostrar. Los nuevos llevarán la nueva.</p>
+    {% if clave_mes.fuera_del_limite %}<p class="aviso">Ya se usaron los {{ clave_mes.permitidos }} reemplazos de este mes. Puedes pedir otro, pero quedará marcado en la bitácora como fuera del límite.</p>
+    {% else %}<p class="chico">Quedan {{ clave_mes.restantes }} de {{ clave_mes.permitidos }} reemplazos este mes.</p>{% endif %}
+    <form method="post" action="{% url 'panel:reportes_contrasena_restablecer' %}" class="form-restablecer">{% csrf_token %}
+      <label for="clave-admin">Tu contraseña de entrada al sistema</label>
+      <input id="clave-admin" name="clave_admin" type="password" autocomplete="current-password" maxlength="256" required>
+      <button class="boton" type="submit">Pedir contraseña nueva</button>
+    </form>
+  </div>
+  {% endif %}
 </section>
 {% if reporte %}
 {% if reporte.personas %}

@@ -226,3 +226,8 @@ REPORTES_SEGUNDOS_VERIFICACION = 60
 # Llave (32 bytes en base64) que cifra la contraseña mensual de los reportes
 # (D-134). Vive fuera de la base. Vacía: no se exporta (se avisa en Reportes).
 REPORTES_LLAVE = os.environ.get("REPORTES_LLAVE", "").strip()
+# Reemplazos de la contraseña del mes si se pierde la llave (D-145). Pasado el
+# límite se permite otro, marcado en la bitácora como fuera del límite.
+REPORTES_REEMPLAZOS_MES = int(os.environ.get("REPORTES_REEMPLAZOS_MES", "2"))
+if REPORTES_REEMPLAZOS_MES < 0:
+    raise ImproperlyConfigured("REPORTES_REEMPLAZOS_MES debe ser 0 o más.")

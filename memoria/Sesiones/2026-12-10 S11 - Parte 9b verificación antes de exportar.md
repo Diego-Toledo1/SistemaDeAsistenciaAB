@@ -63,3 +63,20 @@ donde: Claude Code (terminal)
   - Navegador: celular 352 y panel 913.
   - ruff y mypy limpios; sin migraciones pendientes.
 
+## Continuación: llave perdida (D-145)
+
+- 9c subida a GitHub (c61e4c2), con autorización del usuario.
+- Regla del usuario: por mes, la contraseña original y 2 reemplazos, pedidos con la contraseña de entrada del administrador; pasado el límite se permite con aviso. Formato de 16 caracteres confirmado.
+- Hecho:
+  - `ContrasenaMensual` guarda versiones (migración 0003).
+  - Nuevas funciones `estado` y `reemplazar`; nuevo servicio `restablecer_contrasena`, con el límite `admin_cambio`.
+  - Formulario en Reportes y bitácora `REPORTE_CONTRASENA_RESTABLECIDA`.
+  - ESPECIFICACION 7.3, v0.22.
+- Revisión independiente: 0 altas, 0 medias, 5 bajas.
+  - Corregido: `sensitive_post_parameters`, "fuera del límite" calculado desde la versión creada, validación de `REPORTES_REEMPLAZOS_MES`, nota sobre contenedores con llaves distintas.
+  - El cambio de dato asociado no afecta a nadie: no había filas guardadas.
+- Verificación:
+  - pytest: 1654 pasan.
+  - Navegador: celular 352 y panel 913.
+  - Mutaciones comprobadas en los dos filtros de errores.
+

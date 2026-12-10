@@ -29,6 +29,7 @@ import msoffcrypto
 import pytest
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from django.contrib.auth.models import User
+from django.http import HttpRequest
 from django.test import Client, override_settings
 from pypdf import PdfReader
 
@@ -455,3 +456,226 @@ def test_la_contrasena_no_sale_en_un_reporte_de_error(
     assert variables[("exportar", "contrasena")].strip("'") == "********************"
     assert [k for k, valor in variables.items() if clave in valor] == []
     assert "falla de prueba" in texto
+
+
+# --- 6. Llave perdida: contraseña nueva del mes (D-145) --------------------------------
+
+CLAVE_JEFE = "Entrada-Ficticia-2026"  # contraseña de entrada del administrador de prueba
+OTRA_LLAVE = base64.b64encode(b"z" * 32).decode()
+RESTABLECER = "/panel/reportes/contrasena/restablecer/"
+
+
+def _con_clave(jefe: User) -> Client:
+    """Le pone contraseña; cambiarla cierra sus sesiones, así que abre una nueva."""
+    jefe.set_password(CLAVE_JEFE)
+    jefe.save()
+    return cliente_verificado(jefe)
+
+
+def _pedir(cliente: Client, clave: str = CLAVE_JEFE) -> Any:
+    return cliente.post(RESTABLECER, {"clave_admin": clave}, follow=True)
+
+
+def test_restablecer_con_su_contrasena(
+    caplog: pytest.LogCaptureFixture,
+    cliente: Client,
+    jefe: User,
+    datos: Datos,
+    escenario: dict[str, Empleado],
+) -> None:
+    cliente = _con_clave(jefe)
+    v = _verificado(cliente, datos, escenario)
+    original = _clave()
+    caplog.set_level(logging.DEBUG)
+    with override_settings(REPORTES_LLAVE=OTRA_LLAVE):
+        # Con la llave nueva ya no se exporta y Reportes ofrece pedir otra.
+        r = cliente.post(f"/panel/reportes/verificacion/{v.pk}/exportar/pdf/", follow=True)
+        assert contrasenas.LLAVE_DISTINTA in r.content.decode()
+        html = cliente.get("/panel/reportes/").content.decode()
+        assert "Pedir contraseña nueva" in html and "Quedan 2 de 2 reemplazos" in html
+        assert "Mostrar contraseña" not in html
+        assert 'autocomplete="current-password"' in html
+        r = _pedir(cliente)
+        html = r.content.decode()
+        nueva = re.search(r'class="clave-mensual num"[^>]*>([^<]+)<', html)
+        assert nueva is not None
+        assert FORMATO_CLAVE.match(nueva.group(1)) and nueva.group(1) != original
+        assert "reemplazo 1" in html and "no-store" in r["Cache-Control"]
+        assert _clave() == nueva.group(1)
+        # Ya exporta, con la nueva.
+        pdf_nuevo = _bajar(cliente, v, "pdf").content
+        assert PdfReader(io.BytesIO(pdf_nuevo)).decrypt(nueva.group(1)) != 0
+        assert PdfReader(io.BytesIO(pdf_nuevo)).decrypt(original) == 0
+        assert "Quedan 1 de 2" not in cliente.get("/panel/reportes/").content.decode()
+    [b] = Bitacora.objects.filter(accion="REPORTE_CONTRASENA_RESTABLECIDA")
+    assert b.actor == jefe
+    assert b.detalle == {
+        "mes": "2026-12",
+        "reemplazo": 1,
+        "permitidos": 2,
+        "fuera_del_limite": False,
+    }
+    assert list(
+        ContrasenaMensual.objects.filter(año=2026, mes=12).values_list("version", flat=True)
+    ) == [1, 2]
+    html = cliente.get("/panel/bitacora/", {"tipo": "reportes"}).content.decode()
+    assert "Pidió una contraseña nueva" in html and "Reemplazo 1 de 2." in html
+    for secreto in (CLAVE_JEFE, nueva.group(1), original):
+        assert secreto not in caplog.text and secreto not in html
+        assert all(secreto not in str(x.detalle) for x in Bitacora.objects.all())
+
+
+def test_pasado_el_limite_se_permite_con_aviso(cliente: Client, jefe: User) -> None:
+    cliente = _con_clave(jefe)
+    _clave()
+    llaves = [base64.b64encode(bytes([i]) * 32).decode() for i in range(1, 5)]
+    for n, llave in enumerate(llaves, start=1):
+        with override_settings(REPORTES_LLAVE=llave):
+            html = cliente.get("/panel/reportes/").content.decode()
+            if n <= 2:
+                assert f"Quedan {3 - n} de 2 reemplazos" in html
+            else:
+                assert "Ya se usaron los 2 reemplazos de este mes" in html
+                assert "fuera del límite" in html
+            r = _pedir(cliente)
+            assert r.status_code == 200 and "clave-mensual" in r.content.decode()
+            assert ("fuera del límite del mes" in r.content.decode()) is (n > 2)
+    fuera = [
+        b.detalle["fuera_del_limite"]
+        for b in Bitacora.objects.filter(accion="REPORTE_CONTRASENA_RESTABLECIDA").order_by(
+            "creada_en"
+        )
+    ]
+    assert fuera == [False, False, True, True]
+    html = cliente.get("/panel/bitacora/", {"tipo": "reportes"}).content.decode()
+    assert "Fuera del límite: reemplazo 3; se permiten 2 por mes." in html
+
+
+@pytest.mark.parametrize(
+    "mala", ["", "entrada-ficticia-2026", "Entrada-Ficticia-2026 ", "1234", "x" * 300]
+)
+def test_contrasena_de_entrada_incorrecta(cliente: Client, jefe: User, mala: str) -> None:
+    cliente = _con_clave(jefe)
+    _clave()
+    with override_settings(REPORTES_LLAVE=OTRA_LLAVE):
+        r = _pedir(cliente, mala)
+    assert ex.CLAVE_INCORRECTA in r.content.decode()
+    assert ContrasenaMensual.objects.count() == 1
+    assert not Bitacora.objects.filter(accion="REPORTE_CONTRASENA_RESTABLECIDA").exists()
+
+
+def test_limite_de_intentos(cliente: Client, jefe: User) -> None:
+    cliente = _con_clave(jefe)
+    _clave()
+    with override_settings(REPORTES_LLAVE=OTRA_LLAVE):
+        for _ in range(5):
+            assert ex.CLAVE_INCORRECTA in _pedir(cliente, "mal").content.decode()
+        # Bloqueado: ni con la correcta.
+        assert "Demasiados intentos" in _pedir(cliente).content.decode()
+    assert ContrasenaMensual.objects.count() == 1
+    [b] = Bitacora.objects.filter(accion="ACCESO_BLOQUEADO")
+    assert b.objeto_id == str(jefe.pk) and b.detalle == {"ambito": "admin_cambio"}
+
+
+def test_no_se_reemplaza_si_no_hace_falta(cliente: Client, jefe: User) -> None:
+    cliente = _con_clave(jefe)
+    # Todavía no hay contraseña del mes.
+    assert contrasenas.NO_HACE_FALTA in _pedir(cliente).content.decode()
+    original = _clave()
+    # La llave abre la guardada.
+    assert contrasenas.NO_HACE_FALTA in _pedir(cliente).content.decode()
+    # Sin llave configurada.
+    with override_settings(REPORTES_LLAVE=""):
+        assert "Falta configurar" in _pedir(cliente).content.decode()
+    assert _clave() == original and ContrasenaMensual.objects.count() == 1
+    assert not Bitacora.objects.filter(accion="REPORTE_CONTRASENA_RESTABLECIDA").exists()
+
+
+def test_restablecer_permisos(jefe: User, cliente: Client) -> None:
+    cliente = _con_clave(jefe)
+    _clave()
+    with override_settings(REPORTES_LLAVE=OTRA_LLAVE):
+        assert cliente.get(RESTABLECER).status_code == 405
+        assert Client().post(RESTABLECER, {"clave_admin": CLAVE_JEFE}).status_code == 404
+        estricto = cliente_verificado(jefe)
+        estricto.handler.enforce_csrf_checks = True
+        assert estricto.post(RESTABLECER, {"clave_admin": CLAVE_JEFE}).status_code == 403
+        # Otro administrador usa su propia contraseña, no la del jefe.
+        otro_usuario = User.objects.create_user(
+            username="otro_restablece",
+            password="Otra-Ficticia-2026",  # noqa: S106 (ficticia)
+            is_staff=True,
+        )
+        otro = cliente_verificado(otro_usuario)
+        assert ex.CLAVE_INCORRECTA in _pedir(otro, CLAVE_JEFE).content.decode()
+        assert "clave-mensual" in _pedir(otro, "Otra-Ficticia-2026").content.decode()
+    [b] = Bitacora.objects.filter(accion="REPORTE_CONTRASENA_RESTABLECIDA")
+    assert b.actor == otro_usuario
+
+
+def test_cada_mes_empieza_con_sus_reemplazos(jefe: User, cliente: Client) -> None:
+    cliente = _con_clave(jefe)
+    _clave()
+    for i in (7, 8):  # dos pérdidas de llave en diciembre: se gastan los 2 reemplazos
+        with override_settings(REPORTES_LLAVE=base64.b64encode(bytes([i]) * 32).decode()):
+            assert "clave-mensual" in _pedir(cliente).content.decode()
+    with override_settings(REPORTES_LLAVE=base64.b64encode(bytes([8]) * 32).decode()):
+        assert contrasenas.estado(2026, 12).fuera_del_limite
+        Reloj.ahora = datetime(2027, 1, 4, 18, 0, tzinfo=UTC)
+        assert contrasenas.estado(2027, 1) == contrasenas.EstadoMes(True, True, 0, 2)
+        enero = _clave()
+        assert FORMATO_CLAVE.match(enero)
+    assert ContrasenaMensual.objects.get(año=2027, mes=1).version == 1
+
+
+def test_la_clave_del_admin_no_sale_en_un_reporte_de_error(
+    monkeypatch: pytest.MonkeyPatch, jefe: User
+) -> None:
+    import sys
+
+    from django.views.debug import ExceptionReporter
+
+    cliente = _con_clave(jefe)
+    _clave()
+
+    def falla(*a: Any, **k: Any) -> None:
+        raise RuntimeError("la base no responde (prueba)")
+
+    monkeypatch.setattr(contrasenas, "reemplazar", falla)
+    cliente.raise_request_exception = True
+    with override_settings(REPORTES_LLAVE=OTRA_LLAVE):
+        try:
+            cliente.post(RESTABLECER, {"clave_admin": CLAVE_JEFE})
+        except RuntimeError:
+            info = sys.exc_info()
+        else:
+            pytest.fail("Debía fallar")
+    # El request real se toma del marco de la vista, como lo haría Django.
+    marcos = [t.tb_frame for t in _recorrer(info[2])]
+    request = next(
+        f.f_locals["request"] for f in marcos if isinstance(f.f_locals.get("request"), HttpRequest)
+    )
+    reporte = ExceptionReporter(request, *info)
+    datos = reporte.get_traceback_data()
+    assert datos["filtered_POST_items"]
+    assert dict(datos["filtered_POST_items"])["clave_admin"] == "********************"
+    texto = reporte.get_traceback_text()
+    assert CLAVE_JEFE not in texto and "la base no responde" in texto
+    fugas = [
+        (m["filename"].rsplit("/", 3)[-3:], m["function"], nombre)
+        for m in datos["frames"]
+        # Fuera quedan la prueba y el cliente de pruebas, que arman la petición
+        # y no existen en el servidor de verdad.
+        if not m["function"].startswith("test_") and "/django/test/" not in m["filename"]
+        for nombre, valor in m["vars"]
+        if CLAVE_JEFE in str(valor)
+    ]
+    assert fugas == []
+
+
+def _recorrer(tb: Any) -> list[Any]:
+    salida = []
+    while tb is not None:
+        salida.append(tb)
+        tb = tb.tb_next
+    return salida
