@@ -35,6 +35,23 @@ urlpatterns: list[URLPattern] = [
     path("reglas/", reglas.lista, name="reglas"),
     path("reglas/nueva/", reglas.nueva, name="reglas_nueva"),
     path("reportes/", reportes.lista, name="reportes"),
+    path("reportes/verificar/", reportes.verificar, name="verificar_reporte"),
+    path("reportes/verificacion/<uuid:pk>/", reportes.verificacion, name="verificacion"),
+    path(
+        "reportes/verificacion/<uuid:pk>/revisada/",
+        reportes.marcar,
+        name="verificacion_marcar",
+    ),
+    path(
+        "reportes/verificacion/<uuid:pk>/final/",
+        reportes.recorrido,
+        name="verificacion_final",
+    ),
+    path(
+        "reportes/verificacion/<uuid:pk>/confirmar/",
+        reportes.confirmar,
+        name="verificacion_confirmar",
+    ),
     path("bitacora/", bitacora.lista, name="bitacora"),
     path("administradores/", administradores.lista, name="administradores"),
     path(

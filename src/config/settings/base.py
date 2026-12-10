@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "asistencia.registros",
     "asistencia.configuracion",
     "asistencia.auditoria",
+    "asistencia.reportes",
     "asistencia.celular",
     "asistencia.panel",
     "django_otp",
@@ -217,3 +218,7 @@ LOGGING = {
 
 # Permite ``sembrar_prueba``. Solo ``dev.py`` lo activa; el comando además exige DEBUG.
 DATOS_DE_PRUEBA = False
+
+# Reportes (P-007, especificación 7.1): segundos mínimos con el reporte a la vista
+# antes de poder exportarlo. Regla de negocio: se ajusta aquí, no en el código.
+REPORTES_SEGUNDOS_VERIFICACION = 60

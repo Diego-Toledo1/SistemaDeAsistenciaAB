@@ -1,0 +1,16 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Reporte verificado{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Reporte verificado</h1><p>Exportar a Excel y PDF cifrados se agrega en la siguiente parte. Si el reporte cambia después (por ejemplo, se corrige una checada), habrá que verificarlo otra vez.</p></div><a class="boton claro" href="{{ a_la_lista }}">Volver a la vista previa</a></div>
+<section class="caja" aria-labelledby="t-hecha">
+  <h2 id="t-hecha">Constancia</h2>
+  <dl class="datos">
+    <div><dt>Empresa</dt><dd>{{ empresa }}</dd></div>
+    {% if alcance %}<div><dt>{{ alcance.nivel_texto }}</dt><dd>{{ alcance.texto }}</dd></div>{% endif %}
+    <div><dt>Periodo</dt><dd class="num">{{ periodo_texto }}</dd></div>
+    <div><dt>Verificó</dt><dd>{{ v.autor.get_username }}</dd></div>
+    <div><dt>Cuándo</dt><dd class="num">{{ confirmada_texto }}</dd></div>
+  </dl>
+  <p class="chico suave">Queda en la bitácora, con el tiempo que tomó y lo que se corrigió.</p>
+</section>
+{% endblock %}

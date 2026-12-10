@@ -1,0 +1,62 @@
+{% extends "panel/base.html" %}
+{% load static %}
+{% block titulo %}Verificar reporte{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Verificar el reporte antes de exportar</h1><p>Revisa las anomalías de cada persona, lee el reporte completo hasta el final y al terminar confirma que el formato es correcto. Exportar se activa cuando todo esté listo.</p></div><a class="boton claro" href="{{ a_la_lista }}">Volver a la vista previa</a></div>
+{% if cambio %}<p class="aviso" role="status">{{ cambio_texto }}</p>{% elif inactiva %}<p class="aviso" role="status">{{ inactiva_texto }}</p>{% endif %}
+<section class="caja verificacion" id="verificacion" aria-labelledby="t-estado"
+  data-restantes="{{ estado.segundos_restantes }}" data-pendientes="{{ estado.pendientes }}" data-recorrido="{% if estado.recorrido %}1{% else %}0{% endif %}">
+  <h2 id="t-estado">Qué falta para exportar</h2>
+  <ul class="pasos">
+    <li id="paso-anomalias" class="{% if estado.pendientes %}falta{% else %}hecho{% endif %}"><span class="marca-paso" aria-hidden="true"></span><span>Anomalías: <span id="texto-anomalias">{% if not estado.personas %}este reporte no tiene anomalías.{% elif estado.pendientes %}faltan {{ estado.pendientes }} de {{ estado.personas|length }} personas por marcar como revisadas.{% else %}todas revisadas.{% endif %}</span></span></li>
+    <li id="paso-tiempo" class="{% if estado.segundos_restantes %}falta{% else %}hecho{% endif %}"><span class="marca-paso" aria-hidden="true"></span><span>Tiempo de lectura (al menos {{ minimo }} segundos): <span id="texto-tiempo">{% if estado.segundos_restantes %}faltan {{ estado.segundos_restantes }} segundos.{% else %}listo.{% endif %}</span></span></li>
+    <li id="paso-final" class="{% if estado.recorrido %}hecho{% else %}falta{% endif %}"><span class="marca-paso" aria-hidden="true"></span><span>Recorrido: <span id="texto-final">{% if estado.recorrido %}llegaste al final del reporte.{% else %}falta bajar hasta el final del reporte.{% endif %}</span></span></li>
+  </ul>
+  <p class="vo" id="anuncio" role="status" aria-live="polite"></p>
+  <p class="chico suave">Si corriges algo en otra pestaña, <a href="{% url 'panel:verificacion' v.pk %}">actualiza esta página</a> para ver el reporte nuevo. Las marcas que siguen valiendo se conservan.</p>
+</section>
+
+<section class="caja" id="anomalias" aria-labelledby="t-anomalias">
+  <h2 id="t-anomalias">Anomalías{% if estado.anomalias %} <span class="suave">({{ estado.anomalias }} días con incidencias de {{ estado.personas|length }} personas)</span>{% endif %}</h2>
+  {% if not estado.personas %}
+  <p class="suave">Ninguna persona tiene faltas, retardos, salidas faltantes, comida incompleta u otras incidencias en este reporte.</p>
+  {% else %}
+  <p class="chico suave">Revisa los días de cada persona. Si algo está mal, usa "Corregir" (se abre en otra pestaña). Cuando esté bien, márcala como revisada. Lo que ya se revisó en Incidencias cuenta como revisado.</p>
+  {% for pe in estado.personas %}
+  <article class="persona-anomalias{% if pe.marcada %} revisada{% endif %}" id="p-{{ pe.persona.empleado_id }}" aria-labelledby="t-a{{ pe.persona.empleado_id }}">
+    <h3 id="t-a{{ pe.persona.empleado_id }}">{{ pe.persona.nombre }}</h3>
+    <ul class="lista-anomalias">
+      {% for ae in pe.anomalias %}<li><span class="num">{{ ae.anomalia.fecha|date:"d/m/Y" }}</span>: {{ ae.anomalia.texto }}{% if ae.revisada_antes %} <span class="sub">Revisada en Incidencias{% for codigo, previa in ae.previas.items %}{% if forloop.first %} por {{ previa.autor }}{% endif %}{% endfor %}.</span>{% endif %} <a href="{% url 'panel:empleado' pe.persona.empleado_id %}?mes={{ ae.anomalia.fecha|date:'Y-m' }}" target="_blank" rel="noopener">Corregir<span class="vo"> el {{ ae.anomalia.fecha|date:"d/m/Y" }} de {{ pe.persona.nombre }} (se abre en otra pestaña)</span></a></li>{% endfor %}
+    </ul>
+    {% if pe.marcada %}
+    <p class="estado-marca">{% if pe.necesita_marca %}Revisada.{% else %}Todo revisado en Incidencias.{% endif %}</p>
+    {% else %}
+    <form method="post" action="{% url 'panel:verificacion_marcar' v.pk %}" class="marcar">
+      {% csrf_token %}
+      <input type="hidden" name="empleado" value="{{ pe.persona.empleado_id }}"><input type="hidden" name="huella" value="{{ pe.huella }}">
+      <button class="boton" type="submit">Revisada<span class="vo">: {{ pe.persona.nombre }}</span></button>
+    </form>
+    {% endif %}
+  </article>
+  {% endfor %}
+  {% endif %}
+</section>
+
+{% include "panel/_reporte.html" %}
+
+<section class="caja final-reporte" id="exportar" aria-labelledby="t-exportar">
+  <h2 id="t-exportar">Fin del reporte</h2>
+  <form method="post" action="{% url 'panel:verificacion_final' v.pk %}" id="form-final"{% if estado.recorrido %} hidden{% endif %}>
+    {% csrf_token %}
+    <input type="hidden" name="huella" value="{{ v.huella }}">
+    <p>Llegaste al final del reporte.</p>
+    <p class="aviso" id="aviso-final" hidden></p>
+    <button class="boton claro" type="submit">Confirmar que llegué al final</button>
+  </form>
+  <ul class="faltantes" id="faltantes"{% if estado.lista %} hidden{% endif %}>{% for f in estado.faltantes %}<li>{{ f }}</li>{% endfor %}</ul>
+  <form method="get" action="{% url 'panel:verificacion_confirmar' v.pk %}">
+    <button class="boton" type="submit" id="boton-exportar"{% if not estado.lista %} aria-describedby="faltantes"{% endif %}>Exportar</button>
+  </form>
+</section>
+<script src="{% static 'panel/verificacion.js' %}" defer></script>
+{% endblock %}

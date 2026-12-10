@@ -1,8 +1,8 @@
 ---
 tipo: estado
-actualizado: 2026-12-09
-ultima_sesion: "[[2026-12-09 S10 - Parte 9a vista previa de reportes]]"
-fase: Fase 2 completa en desarrollo; panel parte 7 completa; parte 9a (vista previa de reportes) en commit local
+actualizado: 2026-12-10
+ultima_sesion: "[[2026-12-10 S11 - Parte 9b verificación antes de exportar]]"
+fase: Fase 2 completa en desarrollo; panel parte 7 completa; partes 9a y 9b (reportes) hechas
 ---
 
 # Estado actual
@@ -10,27 +10,25 @@ fase: Fase 2 completa en desarrollo; panel parte 7 completa; parte 9a (vista pre
 ## Dónde nos quedamos
 
 - Fases 1 y 2 completas en desarrollo. → [[P-015 Fase 2 celular del puesto]], [[P-016 Alta y contraseña de administradores]]
-- Panel: partes 1 a 7 construidas; parte 9a (vista previa de reportes) construida. → [[P-018 Propuesta de paneles RH y supervisor]], [[P-006 Exportación cifrada Excel y PDF]]
-  - En GitHub hasta Reglas (`5e388a7`).
-  - Sin subir, en commits locales: Bitácora y Administradores (`618dc55`), la 9a y el resumen anual de 12 meses. El 2026-12-09 el control de permisos de Claude Code bloqueó el `git push`.
-- Parte 9 (D-135): 9a vista previa (hecha), 9b verificación obligatoria, 9c Excel y PDF cifrados con contraseña mensual guardada en el servidor (D-134), 9d automático y archivo (espera a la empresa).
-- 9a: sección "Reportes" con empresa, lugar (zona, ciudad o servicio), periodo (diario, semanal, mensual, anual) y fecha. Solo días cerrados; cada día con el puesto que tenía la persona; el anual con la información general de los 12 meses y el detalle por persona y mes (D-136 a D-138).
-- Última verificación (2026-12-09, 11 p.m.):
-  - pytest: 1587 pasan y 4 fallan. Las 4 dependen del reloj real cerca de la medianoche y fallan igual sin la 9a. → [[Pendientes]]
-  - Navegador: celular 352 y panel 891.
+- Panel: partes 1 a 7 construidas; reportes 9a (vista previa) y 9b (verificación antes de exportar) construidas y en GitHub. → [[P-018 Propuesta de paneles RH y supervisor]], [[P-006 Exportación cifrada Excel y PDF]], [[P-007 Verificación obligatoria antes de exportar]]
+- 9b (D-139, D-140): anomalías marcadas por persona, lo revisado en Incidencias cuenta, 60 s contados por el servidor, recorrido del inicio al final, pregunta final y constancia `REPORTE_VERIFICADO` en la bitácora. La huella del contenido detecta cambios; las marcas válidas se conservan.
+- Parte 9 (D-135): 9c Excel y PDF cifrados con contraseña mensual guardada en el servidor (D-134); 9d automático y archivo (espera a la empresa).
+- Última verificación (2026-12-10):
+  - pytest: 1620 pasan.
+  - Navegador: celular 352 y panel 913.
   - ruff sin errores; mypy con los 26 errores previos en tres archivos de pruebas.
   - Sin migraciones pendientes.
-- Especificación en v0.19. Sin desplegar ni probar en un celular real. Nada aprobado por el jefe.
+- Especificación en v0.20. Sin desplegar ni probar en un celular real. Nada aprobado por el jefe.
 
 ## Próximo paso
 
-1. Subir `618dc55` y la 9a: el usuario lo hace (`! git push origin main`) o da permiso.
-2. Parte 9b: verificación obligatoria antes de exportar (P-007): anomalías con "Revisada" o "Corregir", recorrer hasta el final, 60 s, pregunta final y bitácora.
-3. Parte 9c: revisar e instalar `openpyxl`, `msoffcrypto-tool`, `reportlab` y `pypdf`; llave de cifrado de la contraseña en una variable de entorno.
-4. Despliegue: espera a la empresa. → [[P-010 Infraestructura y acceso privado]]
+1. Skill de ciberseguridad `mukul975/anthropic-cybersecurity-skills` (petición del usuario, 2026-12-10): leer su contenido antes de instalarla y hacer una pasada de seguridad con ella.
+2. Parte 9c: revisar e instalar `openpyxl`, `msoffcrypto-tool`, `reportlab` y `pypdf`; llave de cifrado de la contraseña en una variable de entorno; exportar solo una verificación confirmada cuya huella siga igual.
+3. Despliegue: espera a la empresa. → [[P-010 Infraestructura y acceso privado]]
 
 ## Esperando respuesta del usuario o del jefe
 
+- Criterios de la 9b (D-140): 10 minutos de inactividad, recorrido del inicio al final, marcas por anomalía, todas las incidencias como anomalías.
 - Reporte anual: ¿se conserva el detalle por persona y por mes debajo de la información general de los 12 meses? (D-138)
 - Incidencias: periodo por omisión, las 13 incidencias del filtro y si los días sin calcular deben listarse (D-100).
 - Registro manual: salida sin comida, sustitución por una checada posterior y alcance de la lista de personas (D-098).

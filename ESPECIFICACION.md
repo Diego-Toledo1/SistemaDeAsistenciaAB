@@ -1,6 +1,6 @@
 # Registro de asistencia para personal de A&B Servicios de Seguridad Privada y Limpieza
 
-Documento vivo de especificación. Estado: **borrador v0.19 (2026-12-09)**. Historial de cambios: `memoria/Decisiones.md`.
+Documento vivo de especificación. Estado: **borrador v0.20 (2026-12-10)**. Historial de cambios: `memoria/Decisiones.md`.
 Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 
 > **Importante:** el proyecto está en cambio constante. **Nada es oficial hasta que lo apruebe el jefe de la empresa.** "Decidido" significa acordado para avanzar, no aprobado. El diseño debe permitir cambiar reglas sin rehacer el sistema.
@@ -185,6 +185,19 @@ Aplica a la exportación manual y al reporte automático:
 3. El botón de exportar se activa solo cuando: se recorrió el documento hasta el final **y** pasaron mínimo **60 segundos** **y** todas las anomalías están revisadas.
 4. Pregunta final: "¿Está seguro de que el formato es correcto?" → **Sí**: exporta · **No**: abre la edición.
 5. Queda en bitácora: quién validó, cuándo, cuánto tiempo y qué corrigió.
+
+[Decidido, parte 9b] Cómo funciona (D-139; los detalles marcados como criterio de Claude se pueden cambiar):
+
+- Desde la vista previa, "Verificar para exportar" abre la verificación del reporte (empresa, lugar y periodo). Cada administrador tiene la suya; si ya había una en curso del mismo reporte, se retoma con sus marcas, y el tiempo y el recorrido empiezan de nuevo.
+- **Anomalía** = un día con la casilla de incidencias en "Sí": falta, retardo, salida faltante, incidencias de comida, fuera de puesto, checó en vacaciones, checadas anómalas y días que no se pudieron calcular (criterio de Claude: todas las que el reporte marca, no solo las cuatro del punto 2).
+- Las anomalías se marcan como "Revisada" **por persona** (usuario); cada día lleva "Corregir", que abre a la persona en otra pestaña. Una anomalía ya revisada en Incidencias cuenta como revisada (usuario).
+- El servidor guarda la **huella** del contenido. Si el reporte cambia a media verificación (se corrige algo o cierra un día más), las marcas que siguen valiendo se conservan; las anomalías nuevas se marcan; los 60 s y el recorrido empiezan de nuevo (usuario).
+- Una marca vale por anomalía (día y tipo): si una corrección cambia la hora pero el día sigue con la misma anomalía, la marca sigue valiendo (criterio de Claude).
+- Los 60 s los cuenta el servidor (ajuste `REPORTES_SEGUNDOS_VERIFICACION`). Si la página se vuelve a abrir después de 10 minutos sin actividad, el tiempo y el recorrido empiezan de nuevo (criterio de Claude: el servidor no sabe si la pestaña está a la vista).
+- El recorrido cuenta cuando, después de ver el inicio del reporte, se llega a su final (saltar directo al final no cuenta); sin JavaScript hay un botón al final. El servidor vuelve a comprobar todo al confirmar.
+- Riesgo que queda: marcar "Revisada" y llegar al final los manda el navegador del administrador; el servidor comprueba que sean sobre el contenido vigente, no que de verdad lo haya leído.
+- "Sí, el formato es correcto" deja la verificación confirmada y una entrada **REPORTE_VERIFICADO** en la bitácora: quién, cuándo, el reporte, segundos con el reporte a la vista, personas, anomalías, personas marcadas y correcciones hechas por ese administrador a personas del reporte mientras verificaba (las que dicen su día, solo si es del periodo). Sin nombres ni datos personales. "No" regresa a las anomalías.
+- Exportar a Excel y PDF llega en la 9c: exportará solo un reporte con verificación confirmada cuya huella siga igual.
 
 ## 8. Conservación de documentos [Decidido]
 

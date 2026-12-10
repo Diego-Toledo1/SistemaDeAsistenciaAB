@@ -188,3 +188,15 @@ details.version { border-top: 1px solid var(--linea); padding: 10px 0; } details
 .reporte { display: grid; gap: 18px; } .reporte > *, .reporte section { min-width: 0; } .persona-reporte { border-top: 1px solid var(--linea); padding-top: 16px; display: grid; gap: 6px; min-width: 0; } .persona-reporte h3 { overflow-wrap: anywhere; }
 .reporte th[scope="row"] { font-size: 15px; font-weight: 500; color: var(--tinta); white-space: normal; padding: 11px 10px; border-top: 1px solid var(--linea); } .reporte td .linea { display: block; } .reporte tr.total th, .reporte tr.total td { font-weight: 650; }
 @media (max-width: 640px) { .reporte table.apila th[scope="row"] { display: block; border: 0; padding: 4px 0; } .reporte table.apila th[data-t]::before { content: attr(data-t); display: block; color: var(--suave); font-size: 14px; font-weight: 400; } }
+/* Verificación antes de exportar (9b). El estado se dice con texto y con forma, no solo con color. */
+.verificar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; } .verificar p { margin: 0; max-width: 70ch; }
+.caja.verificacion, .caja.final-reporte, #anomalias { display: grid; gap: 12px; min-width: 0; } .verificacion h2, .final-reporte h2, #anomalias h2 { margin: 0; }
+.pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .pasos li { display: flex; gap: 10px; align-items: baseline; }
+.marca-paso { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--borde); transform: translateY(2px); }
+.pasos li.hecho .marca-paso { background: var(--termino); border-color: var(--termino); border-radius: 3px; }
+.persona-anomalias { border-top: 1px solid var(--linea); padding-top: 12px; display: grid; gap: 6px; min-width: 0; } .persona-anomalias h3 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.lista-anomalias { margin: 0; padding-left: 20px; display: grid; gap: 4px; } .lista-anomalias li { overflow-wrap: anywhere; } .lista-anomalias .sub { display: inline; font-size: 14px; color: var(--suave); }
+.estado-marca { margin: 0; font-weight: 600; } .estado-marca::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; background: var(--termino); border-radius: 3px; }
+.persona-anomalias form.marcar { margin: 0; }
+.faltantes { margin: 0; padding-left: 20px; color: var(--suave); }
+.final-reporte form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .final-reporte form p { margin: 0; }

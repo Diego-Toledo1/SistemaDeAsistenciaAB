@@ -29,6 +29,8 @@ from asistencia.panel.celulares import lugar
 from asistencia.panel.consultas import PRIMERA_FECHA
 from asistencia.panel.views import _pagina, _paginar, _url
 from asistencia.personal.models import Empleado, Horario
+from asistencia.reportes.models import NIVELES as NIVELES_REPORTE
+from asistencia.reportes.models import PERIODOS as PERIODOS_REPORTE
 
 SECCION = "bitacora"
 DIAS_POR_OMISION: Final = 7
@@ -41,6 +43,7 @@ GRUPOS: Final = {
     "catalogos": "Catálogos",
     "celulares": "Celulares",
     "reglas": "Reglas",
+    "reportes": "Reportes",
     "accesos": "Accesos y seguridad",
 }
 
@@ -76,6 +79,7 @@ ACCIONES: Final[dict[str, tuple[str, str]]] = {
     "CELULAR_REACTIVADO": ("celulares", "Reactivó un celular de"),
     "CELULAR_REVOCADO": ("celulares", "Revocó un celular de"),
     "REGLAS_NUEVA_VERSION": ("reglas", "Guardó reglas nuevas"),
+    "REPORTE_VERIFICADO": ("reportes", "Verificó el reporte"),
     "ACCESO_ADMIN": ("accesos", "Entró al panel"),
     "ACCESO_BLOQUEADO": ("accesos", "Bloqueo por demasiados intentos"),
     "SEGUNDO_FACTOR_CONFIGURADO": ("accesos", "Configuró la app de códigos"),
@@ -149,6 +153,33 @@ def _puesto_de(b: Bitacora) -> int | None:
     return _entero(d.get("puesto_id"))
 
 
+_PERIODOS_TEXTO: Final = {
+    "DIARIO": "diario",
+    "SEMANAL": "semanal",
+    "MENSUAL": "mensual",
+    "ANUAL": "anual",
+}
+
+
+def _verificado(d: dict[str, Any], empresas: dict[int, str]) -> tuple[str, str]:
+    """Qué reporte se verificó y lo que tomó, en palabras."""
+    empresa = empresas.get(_entero(d.get("empresa")) or 0, "")
+    periodo = _PERIODOS_TEXTO.get(str(d.get("periodo")), "")
+    objeto = f"{periodo} de {empresa}".strip() if empresa else periodo
+    partes = []
+    if (desde := _fecha(d.get("desde"))) and (hasta := _fecha(d.get("hasta"))):
+        partes.append(f"Días del {desde} al {hasta}.")
+    if (s := _entero(d.get("segundos"))) is not None:
+        m, seg = divmod(s, 60)
+        partes.append(f"Tiempo: {m} min {seg} s." if m else f"Tiempo: {seg} s.")
+    if (n := _entero(d.get("anomalias"))) is not None:
+        partes.append(f"Días con anomalías: {n}.")
+    corr = _dict(d.get("correcciones"))
+    total = sum(v for v in corr.values() if isinstance(v, int) and not isinstance(v, bool))
+    partes.append(f"Correcciones mientras verificaba: {total}." if total else "Sin correcciones.")
+    return objeto, " ".join(partes)
+
+
 def renglones(bitacoras: list[Bitacora]) -> list[Renglon]:
     """Cada entrada en español, con lo que se buscó en una consulta por tipo."""
     emp_ids = {i for b in bitacoras if (i := _empleado_de(b)) is not None}
@@ -165,6 +196,12 @@ def renglones(bitacoras: list[Bitacora]) -> list[Renglon]:
         ids = {i for b in bitacoras if b.objeto_tipo == tipo and (i := _entero(b.objeto_id))}
         for o in modelo.objects.filter(pk__in=ids):  # type: ignore[attr-defined]
             cat[(tipo, o.pk)] = o.nombre
+    emp_rep = {
+        i
+        for b in bitacoras
+        if b.accion == "REPORTE_VERIFICADO" and (i := _entero(_dict(b.detalle).get("empresa")))
+    }
+    cat_empresas = {x.pk: x.nombre for x in Empresa.objects.filter(pk__in=emp_rep)}
     usr_ids = {i for b in bitacoras if b.objeto_tipo == "User" and (i := _entero(b.objeto_id))}
     usuarios = {u.pk: u.username for u in User.objects.filter(pk__in=usr_ids)}
     disp_ids = {
@@ -206,6 +243,17 @@ def renglones(bitacoras: list[Bitacora]) -> list[Renglon]:
             extra = ("Cambió: " + ", ".join(nombres) + ".") if nombres else ""
             if d.get("reemplaza"):
                 extra += " Reemplaza otra versión de esa fecha."
+        elif b.accion == "REPORTE_VERIFICADO":
+            objeto, extra = _verificado(d, cat_empresas)
+            href = _url(
+                "panel:reportes",
+                empresa=_entero(d.get("empresa")),
+                lugar=f"{d.get('nivel')}-{_entero(d.get('lugar'))}"
+                if d.get("nivel") in NIVELES_REPORTE and _entero(d.get("lugar"))
+                else "",
+                periodo=d.get("periodo") if d.get("periodo") in PERIODOS_REPORTE else "",
+                fecha=d.get("desde") if _fecha(d.get("desde")) else "",
+            )
         elif b.objeto_tipo == "User" and (uid := _entero(b.objeto_id)):
             objeto = usuarios.get(uid, "")
             href = reverse("panel:administradores") if objeto else ""

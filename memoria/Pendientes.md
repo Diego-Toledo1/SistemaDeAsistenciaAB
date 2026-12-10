@@ -1,6 +1,6 @@
 ---
 tipo: pendientes
-actualizado: 2026-12-09
+actualizado: 2026-12-10
 ---
 
 # Pendientes
@@ -130,7 +130,11 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Subir la parte Celulares (commit local del 2026-12-09) cuando el usuario lo autorice. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] Puesto inactivo: sus celulares hoy muestran la pantalla de activación (pedir código), igual que uno revocado; con el aviso de suspendido (D-127) quizá convenga un aviso parecido ("Este puesto está inactivo"). Proponer al usuario. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Criterios de Celulares (D-128) para revisar con el usuario: revocar con motivo, la pantalla de activación también muestra el aviso de suspendido. → [[P-018 Propuesta de paneles RH y supervisor]]
-- [ ] Subir `618dc55` (Bitácora y Administradores): el 2026-12-09 el control de permisos de Claude Code bloqueó el `git push`; el usuario lo sube o da permiso.
+- [x] (2026-12-10, `fb75a36`) Subidos `618dc55` (Bitácora y Administradores) y la 9a.
 - [x] (2026-12-09, D-138) Reporte anual: información general de los 12 meses. Falta confirmar si se conserva el detalle por persona y por mes. → [[P-006 Exportación cifrada Excel y PDF]]
 - [x] (2026-12-09, D-138) Ubicación del reporte: puesto, servicio, ciudad y zona, sin dirección; los lugares se capturan en Catálogos. → [[P-012 Ubicación en el reporte]]
 - [ ] Cuatro pruebas dependen del reloj real y fallan cerca de la medianoche del centro (cuando en UTC ya es otro día): `test_dudas.py::test_entrada_por_registro_manual_cuenta` y tres de `test_panel_horarios.py` (fecha fuera de rango, asignar desde Asistencia, asignar toma el día del botón). Comprobado el 2026-12-09 a las 11:01 p.m.: fallan igual sin los cambios de la 9a. Fijar su reloj en un commit aparte (pedir autorización).
+- [ ] (2026-12-10, petición del usuario) Al terminar la 9b: agregar la skill `anthropic-cybersecurity-skills` (repositorio de GitHub `mukul975/anthropic-cybersecurity-skills`) y hacer una pasada de ciberseguridad con ella. Antes de instalarla, leer su contenido (es de un tercero: no ejecutar scripts sin revisarlos).
+- [x] (2026-12-10) Parte 9b (verificación antes de exportar) escrita, revisada (D-140) y subida. → [[P-007 Verificación obligatoria antes de exportar]]
+- [ ] (D-140) Revisar con el usuario los criterios de la 9b: 10 minutos de inactividad, recorrido del inicio al final, marcas por anomalía (día y tipo), todas las incidencias cuentan como anomalías. → [[P-007 Verificación obligatoria antes de exportar]]
+- [ ] (9c) Exportar solo una verificación confirmada cuya huella siga igual; el reporte anual hoy no lleva detalle por día en la huella (si el archivo anual lleva más, entra a la huella). → [[P-006 Exportación cifrada Excel y PDF]]

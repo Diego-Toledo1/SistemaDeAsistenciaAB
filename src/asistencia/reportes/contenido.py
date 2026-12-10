@@ -12,11 +12,15 @@ el PDF (9c), salen de aquí, así que dicen lo mismo.
 
 from __future__ import annotations
 
+import dataclasses
+import hashlib
+import json
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
-from enum import StrEnum
+from enum import Enum, StrEnum
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from django.db.models import Q
@@ -174,6 +178,33 @@ class MesReporte:
     pendiente: bool = False  # el mes todavía no tiene días cerrados
 
 
+SIN_CALCULAR = "SIN_CALCULAR"
+
+
+@dataclass(frozen=True, slots=True)
+class Anomalia:
+    """Un día con la casilla de incidencias en "Sí" (lo que se verifica, 9b)."""
+
+    fecha: date
+    codigos: tuple[str, ...]  # valores de ``Incidencia``, o ``SIN_CALCULAR``
+    texto: str  # "Retardo, Comida corta"
+
+    @property
+    def claves(self) -> tuple[str, ...]:
+        """Cada anomalía del día: "2026-12-02:RETARDO"."""
+        return tuple(f"{self.fecha.isoformat()}:{c}" for c in self.codigos)
+
+
+def _anomalia(d: DiaEmpleado) -> Anomalia | None:
+    r = d.resultado
+    if r is None:
+        return Anomalia(d.fecha, (SIN_CALCULAR,), "No se pudo calcular")
+    if not r.incidencias:
+        return None
+    codigos = tuple(i.value for i in Incidencia if i in r.incidencias)
+    return Anomalia(d.fecha, codigos, ", ".join(p.incidencias_texto(r)))
+
+
 @dataclass(slots=True)
 class PersonaReporte:
     empleado_id: int
@@ -183,6 +214,7 @@ class PersonaReporte:
     dias: list[DiaReporte] = field(default_factory=list)
     meses: list[MesReporte] = field(default_factory=list)
     resumen: Resumen = field(default_factory=Resumen)
+    anomalias: list[Anomalia] = field(default_factory=list)
 
 
 @dataclass(frozen=True, slots=True)
@@ -206,14 +238,71 @@ class Reporte:
         return self.cubierto is not None and self.cubierto.hasta < self.periodo.hasta
 
     @property
+    def huella(self) -> str:
+        """Resumen del contenido, sin la hora en que se generó (9b).
+
+        Si una checada se corrige o cierra un día más, cambia; así se sabe si lo
+        que se verificó sigue siendo lo que se va a exportar.
+        """
+        return huella_de(
+            {
+                "empresa": self.empresa,
+                "alcance": self.alcance,
+                "periodo": self.periodo,
+                "cubierto": self.cubierto,
+                "personas": self.personas,
+                "resumen": self.resumen,
+                "meses": self.meses,
+            }
+        )
+
+    @property
     def generado_texto(self) -> str:
-        g = self.generado_en.astimezone(_ZONA_PANEL)
-        return f"{fecha_completa(g.date())}, {p.hora_12(g)}"
+        return momento_texto(self.generado_en)
+
+
+# Sube si cambia la forma de calcular la huella (no el contenido): así una
+# verificación vieja no se confunde con una nueva.
+VERSION_HUELLA = "v1"
+
+
+def _canonico(x: Any) -> Any:
+    """Solo datos: fechas en ISO, enumeraciones por su valor, objetos por campo."""
+    if dataclasses.is_dataclass(x) and not isinstance(x, type):
+        return {f.name: _canonico(getattr(x, f.name)) for f in dataclasses.fields(x)}
+    if isinstance(x, Enum):
+        return x.value
+    if isinstance(x, (date, datetime)):
+        return x.isoformat()
+    if isinstance(x, dict):
+        return {str(k): _canonico(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_canonico(v) for v in x]
+    if x is None or isinstance(x, (str, int, float, bool)):
+        return x
+    raise TypeError(f"La huella no sabe leer {type(x).__name__}")
+
+
+def huella_de(contenido: Any) -> str:
+    """SHA-256 de una forma canónica del contenido (JSON con llaves ordenadas).
+
+    No depende de la versión de Python, del orden de los campos ni del proceso.
+    """
+    texto = json.dumps(
+        _canonico(contenido), sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    )
+    return f"{VERSION_HUELLA}:" + hashlib.sha256(texto.encode()).hexdigest()
 
 
 def fecha_completa(f: date) -> str:
     """Miércoles 2 de diciembre de 2026."""
     return f"{p.fecha_larga(f)} de {f.year}"
+
+
+def momento_texto(instante: datetime) -> str:
+    """Miércoles 2 de diciembre de 2026, 4:05 p.m. (hora del centro)."""
+    g = instante.astimezone(_ZONA_PANEL)
+    return f"{fecha_completa(g.date())}, {p.hora_12(g)}"
 
 
 def periodo_texto(periodo: Periodo) -> str:
@@ -353,14 +442,26 @@ def _momentos_de_ajuste(
     return salida
 
 
-def armar(empresa: Empresa, alcance: Alcance, periodo: Periodo, ahora: datetime) -> Reporte:
-    """El reporte con los días ya cerrados del periodo. Un número fijo de consultas."""
+def armar(
+    empresa: Empresa,
+    alcance: Alcance,
+    periodo: Periodo,
+    ahora: datetime,
+    *,
+    empleado_id: int | None = None,
+) -> Reporte:
+    """El reporte con los días ya cerrados del periodo. Un número fijo de consultas.
+
+    Con ``empleado_id``, solo la parte de esa persona (marcar su revisión, 9b):
+    su contenido es el mismo que en el reporte completo.
+    """
     puestos = _puestos_del_alcance(alcance)
+    base = q.base().filter(empresa=empresa)
+    if empleado_id is not None:
+        base = base.filter(pk=empleado_id)
     candidatos = list(
         q.activos_entre(
-            q.base()
-            .filter(empresa=empresa)
-            .filter(
+            base.filter(
                 Q(puesto_id__in=list(puestos))
                 | Q(puestos__puesto_id__in=list(puestos), puestos__vigente_desde__lte=periodo.hasta)
             ),
@@ -378,14 +479,14 @@ def armar(empresa: Empresa, alcance: Alcance, periodo: Periodo, ahora: datetime)
         return Reporte(empresa.nombre, alcance, periodo, cubierto, ahora, [], Resumen())
 
     historial: dict[int, list[tuple[date, int]]] = defaultdict(list)
-    for empleado_id, desde, puesto_id in (
+    for de_quien, desde, puesto_id in (
         AsignacionPuesto.objects.filter(
             empleado_id__in=[e.pk for e in candidatos], vigente_desde__lte=cubierto.hasta
         )
         .order_by("vigente_desde", "creada_en")
         .values_list("empleado_id", "vigente_desde", "puesto_id")
     ):
-        historial[empleado_id].append((desde, puesto_id))
+        historial[de_quien].append((desde, puesto_id))
     # Solo quienes tienen algún día de trabajo en el lugar: no se calcula a quien
     # estuvo ahí hace años.
     candidatos = [
@@ -416,6 +517,8 @@ def armar(empresa: Empresa, alcance: Alcance, periodo: Periodo, ahora: datetime)
             ultimo_puesto = puestos[puesto_id]
             resumen = _resumen_dia(d)
             persona.resumen += resumen
+            if (anomalia := _anomalia(d)) is not None:
+                persona.anomalias.append(anomalia)
             if periodo.tipo is TipoPeriodo.ANUAL:
                 por_mes[(d.fecha.year, d.fecha.month)] += resumen
                 continue

@@ -266,3 +266,19 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
   - Reporte anual "por mes, o sea de los 12 meses, información general de los doce meses": se agregó una tabla general con los 12 meses (personas, días que debían trabajar, asistencias, faltas, retardos, salidas faltantes, incidencias de comida, vacaciones, sin calcular), con los meses sin días cerrados marcados y el total del año. Se conserva debajo el detalle por persona y por mes (criterio de Claude; confirmar si se quiere quitar).
   - Ubicación: "exacto así". Los lugares se capturan a mano en Catálogos (zona, ciudad, servicio, puesto) y la persona se vincula a un puesto al darla de alta o con "Cambiar de puesto"; eso ya existe desde la 7a y la 7b. Se descarta el campo de dirección del puesto.
   → [[P-006 Exportación cifrada Excel y PDF]], [[P-012 Ubicación en el reporte]]
+
+## 2026-12-10
+
+- **D-139** Verificación antes de exportar (9b), respuestas del usuario (2026-12-10):
+  - Las anomalías se marcan como "Revisada" **por persona**: una marca cubre las anomalías que la persona tiene en el periodo; "Corregir" va por día.
+  - Una anomalía ya revisada en Incidencias (con comentario) cuenta como revisada.
+  - Si el reporte cambia a media verificación (corrección, día nuevo cerrado), se conservan las marcas que siguen valiendo; los 60 s y el recorrido hasta el final empiezan de nuevo.
+  → [[P-007 Verificación obligatoria antes de exportar]]
+- **D-140** Revisión independiente de la 9b (2026-12-10): 0 altas, 3 medias, 7 bajas; corregidas todas. Criterios de Claude (se pueden cambiar):
+  - El recorrido cuenta solo si se vio el inicio del reporte y después su final; al recargar, el navegador no regresa a donde iba.
+  - El tiempo y el recorrido se reinician si la página se vuelve a abrir tras 10 minutos sin actividad (reiniciar en cada apertura dejaría sin salida a quien no tiene JavaScript).
+  - La huella del contenido es un SHA-256 de un JSON canónico con versión (`v1:`), no del `repr` de Python.
+  - "Qué corrigió" cuenta también cambios de datos y bajas; ya no cuenta las revisiones de Incidencias; las correcciones que dicen su día cuentan solo si es del periodo.
+  - Una marca vale por anomalía (día y tipo), no por la hora exacta.
+  - La base exige recorrido para una verificación confirmada.
+  → [[P-007 Verificación obligatoria antes de exportar]]

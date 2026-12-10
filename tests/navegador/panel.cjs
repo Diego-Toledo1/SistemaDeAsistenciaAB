@@ -587,6 +587,65 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     await p.close();
   }
 
+  // Verificación antes de exportar (9b): anomalías por persona, 60 s del servidor,
+  // recorrido hasta el final y la pregunta final.
+  for (const [ancho, alto] of [[375, 740], [1366, 850]]) {
+    const p = await nueva({ viewport: { width: ancho, height: alto } });
+    await p.goto(BASE + "reportes/");
+    await p.selectOption("#r-empresa", { label: "Empresa del panel" });
+    const lugar = await p.locator("#r-lugar optgroup[label='Servicios'] option", { hasText: "Servicio panel" }).first().getAttribute("value");
+    await p.selectOption("#r-lugar", lugar);
+    await p.selectOption("#r-periodo", "SEMANAL");
+    await p.fill("#r-fecha", new Date(Date.parse(FECHA + "T12:00:00Z") - 7 * 86400000).toISOString().slice(0, 10));
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Ver reporte')")]);
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Verificar para exportar')")]);
+    const id = `verificación ${ancho}`;
+    ok(`${id}: título`, (await p.locator("h1").innerText()) === "Verificar el reporte antes de exportar");
+    ok(`${id}: exportar apagado`, await p.locator("#boton-exportar").isDisabled());
+    ok(`${id}: dice qué falta`, (await p.locator("#faltantes li").count()) >= 2);
+    ok(`${id}: sin desborde`, (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    const antes = await p.locator("#texto-tiempo").innerText();
+    await p.waitForTimeout(2100);
+    ok(`${id}: cuenta regresiva`, (await p.locator("#texto-tiempo").innerText()) !== antes);
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-verificacion-${ancho}-light.png` });
+    ok(`${id}: el recorrido no se marca solo al cargar`, await p.locator("#form-final").isVisible() || (await p.locator("#form-final").count()) === 1 && !(await p.locator("#texto-final").innerText()).startsWith("llegaste"));
+    if (ancho === 375) {
+      // Llegar directo al final (enlace con #exportar) tampoco cuenta como recorrido.
+      await p.goto(p.url().split("#")[0] + "#exportar");
+      await p.waitForTimeout(1500);
+      ok(`${id}: saltar al final no cuenta`, !(await p.locator("#texto-final").innerText()).startsWith("llegaste"));
+      await p.close();
+      continue;
+    }
+    // Revisada, sin recargar la página.
+    const personas = await p.locator("form.marcar").count();
+    ok(`${id}: hay anomalías sembradas`, personas > 0);
+    const url = p.url();
+    for (let i = 0; i < personas; i += 1) {
+      await p.locator("form.marcar button").first().click();
+      await p.waitForFunction((n) => document.querySelectorAll("form.marcar").length === n, personas - i - 1);
+    }
+    ok(`${id}: sin recargar`, p.url() === url);
+    ok(`${id}: todas revisadas`, (await p.locator("#texto-anomalias").innerText()) === "todas revisadas.");
+    // Llegar al final lo avisa solo.
+    await p.locator("#exportar").scrollIntoViewIfNeeded();
+    await p.waitForSelector("#form-final", { state: "hidden" });
+    ok(`${id}: llegó al final`, (await p.locator("#texto-final").innerText()).startsWith("llegaste"));
+    ok(`${id}: todavía apagado por el tiempo`, await p.locator("#boton-exportar").isDisabled());
+    // El tiempo lo cuenta el servidor: hay que esperarlo de verdad.
+    await p.waitForFunction(() => !document.getElementById("boton-exportar").disabled, null, { timeout: 70000 });
+    ok(`${id}: anuncio`, (await p.locator("#anuncio").innerText()).includes("ya puedes exportar"));
+    await Promise.all([p.waitForNavigation(), p.click("#boton-exportar")]);
+    ok(`${id}: pregunta final`, (await p.locator("h1").innerText()) === "¿Está seguro de que el formato es correcto?");
+    await p.screenshot({ path: `${CAPTURAS}/panel-verificacion-confirmar-${ancho}-light.png` });
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Sí, el formato es correcto')")]);
+    ok(`${id}: verificado`, (await p.locator("h1").innerText()) === "Reporte verificado");
+    await p.goto(BASE + "bitacora/?tipo=reportes");
+    ok(`${id}: en la bitácora`, (await p.locator("text=Verificó el reporte").count()) === 1);
+    await p.close();
+  }
+
   // Modo elegido: se aplica, se recuerda y gana sobre el del equipo.
   {
     const p = await nueva({ viewport: { width: 1366, height: 850 }, colorScheme: "light" });

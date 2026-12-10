@@ -1,0 +1,20 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Confirmar reporte{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>¿Está seguro de que el formato es correcto?</h1><p>Revisaste las anomalías y leíste el reporte completo. Si algo no está bien, vuelve a revisarlo.</p></div></div>
+<section class="caja" aria-labelledby="t-conf">
+  <h2 id="t-conf">Reporte de asistencia {{ reporte.periodo.tipo|lower }}</h2>
+  <dl class="datos">
+    <div><dt>Empresa</dt><dd>{{ reporte.empresa }}</dd></div>
+    <div><dt>{{ reporte.alcance.nivel_texto }}</dt><dd>{{ reporte.alcance.texto }}</dd></div>
+    <div><dt>Periodo</dt><dd class="num">{{ periodo_texto }}</dd></div>
+    {% if reporte.incompleto %}<div><dt>Días incluidos</dt><dd class="num">{{ cubierto_texto|capfirst }}</dd></div>{% endif %}
+    <div><dt>Personas</dt><dd class="num">{{ reporte.personas|length }}</dd></div>
+    <div><dt>Días con anomalías</dt><dd class="num">{{ estado.anomalias }}</dd></div>
+  </dl>
+  <div class="acciones">
+    <a class="boton claro" href="{% url 'panel:verificacion' v.pk %}#anomalias">No, volver a revisar</a>
+    <form method="post">{% csrf_token %}<button class="boton" type="submit">Sí, el formato es correcto</button></form>
+  </div>
+</section>
+{% endblock %}
