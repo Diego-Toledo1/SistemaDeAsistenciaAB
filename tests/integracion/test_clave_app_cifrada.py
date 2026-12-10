@@ -188,3 +188,17 @@ def test_llave_mal_formada_no_deja_arrancar(variable: str, valor: str) -> None:
     )
     assert r.returncode != 0
     assert f"{variable} debe ser de 32 bytes en base64." in r.stderr
+
+
+@pytest.mark.parametrize("alterada", ["c1:", "c1:no-es-base64!!", "c1:AAAA", "c1:" + "A" * 64])
+def test_clave_alterada_en_la_base_no_da_error(root: User, alterada: str) -> None:
+    app = AppCodigos.objects.create(user=root, name="app", confirmed=True)
+    respaldo = sf.generar_respaldos(root, None)[0]
+    TOTPDevice.objects.filter(pk=app.pk).update(key=alterada)
+    assert not sf.legible(AppCodigos.objects.get(pk=app.pk))
+    cliente = Client()
+    _entrar(cliente)
+    r = cliente.post(VERIFICAR, {"codigo": "123456"})
+    assert r.status_code == 200 and not _acceso(cliente)
+    cliente.post(VERIFICAR, {"codigo": respaldo})
+    assert _acceso(cliente)

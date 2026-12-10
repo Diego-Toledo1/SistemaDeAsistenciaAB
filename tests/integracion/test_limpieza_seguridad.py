@@ -75,3 +75,12 @@ def test_sesiones_vencidas_y_comando(db: None) -> None:
     )
     call_command("limpiar_seguridad")
     assert list(Session.objects.values_list("session_key", flat=True)) == [viva.session_key]
+
+
+def test_apps_pendientes_sin_fecha_tambien(db: None) -> None:
+    u = User.objects.create_user(username="admin_sin_fecha", is_staff=True)
+    vieja = AppCodigos.objects.create(user=u, name="app", confirmed=False)
+    confirmada = AppCodigos.objects.create(user=u, name="app", confirmed=True)
+    AppCodigos.objects.filter(pk__in=[vieja.pk, confirmada.pk]).update(created_at=None)
+    limpieza.limpiar(timezone.now())
+    assert list(AppCodigos.objects.values_list("pk", flat=True)) == [confirmada.pk]

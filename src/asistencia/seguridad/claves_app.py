@@ -79,8 +79,8 @@ def descifrar(guardada: str, usuario_id: int) -> bytes:
     aes = _aes()
     if aes is None:
         raise ClaveIlegible("Falta SEGUNDO_FACTOR_LLAVE.")
-    crudo = base64.b64decode(guardada[len(PREFIJO) :])
     try:
+        crudo = base64.b64decode(guardada[len(PREFIJO) :], validate=True)
         return aes.decrypt(crudo[:12], crudo[12:], _asociado(usuario_id))
-    except InvalidTag:
+    except (InvalidTag, binascii.Error, ValueError):  # otra llave o dato alterado
         raise ClaveIlegible("SEGUNDO_FACTOR_LLAVE no abre esta clave.") from None

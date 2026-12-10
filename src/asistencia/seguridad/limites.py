@@ -33,8 +33,8 @@ def _hash(ambito: str, clave: str) -> str:
 def intentar(ambito: str, clave: str) -> Intento:
     regla = settings.LIMITES_INTENTOS[ambito]
     ahora = timezone.now()
-    LimiteIntentos.objects.get_or_create(ambito=ambito, clave_hash=_hash(ambito, clave))
-    fila = LimiteIntentos.objects.select_for_update().get(
+    # Con candado desde que se lee: la limpieza diaria no la puede borrar a medias.
+    fila, _ = LimiteIntentos.objects.select_for_update().get_or_create(
         ambito=ambito, clave_hash=_hash(ambito, clave)
     )
     if fila.bloqueado_hasta is not None and ahora < fila.bloqueado_hasta:

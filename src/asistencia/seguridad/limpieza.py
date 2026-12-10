@@ -15,6 +15,8 @@ from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.contrib.sessions.models import Session
+from django.db import transaction
+from django.db.models import Q
 
 from asistencia.seguridad.models import AppCodigos, LimiteIntentos
 
@@ -39,10 +41,23 @@ def _limite_vencido(fila: LimiteIntentos, ahora: datetime) -> bool:
 
 
 def limpiar(ahora: datetime) -> Resultado:
-    vencidos = [f.pk for f in LimiteIntentos.objects.all().iterator() if _limite_vencido(f, ahora)]
-    limites, _ = LimiteIntentos.objects.filter(pk__in=vencidos).delete()
+    candidatos = [
+        f.pk for f in LimiteIntentos.objects.all().iterator() if _limite_vencido(f, ahora)
+    ]
+    with transaction.atomic():
+        # Se vuelve a comprobar con candado: un intento que llegó entre tanto la
+        # tiene bloqueada (se salta) o ya la cambió (deja de estar vencida).
+        vencidos = [
+            f.pk
+            for f in LimiteIntentos.objects.select_for_update(skip_locked=True).filter(
+                pk__in=candidatos
+            )
+            if _limite_vencido(f, ahora)
+        ]
+        limites, _ = LimiteIntentos.objects.filter(pk__in=vencidos).delete()
     apps, _ = AppCodigos.objects.filter(
-        confirmed=False, created_at__lt=ahora - APPS_PENDIENTES
+        Q(created_at__lt=ahora - APPS_PENDIENTES) | Q(created_at__isnull=True),
+        confirmed=False,
     ).delete()
     sesiones, _ = Session.objects.filter(expire_date__lt=ahora).delete()
     return Resultado(limites, apps, sesiones)
