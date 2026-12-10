@@ -27,6 +27,7 @@ from asistencia.personal.models import (
 from asistencia.personal.servicios import registrar_vacaciones
 from asistencia.registros.models import Checada
 from asistencia.reportes import contenido as c
+from asistencia.reportes.contenido import Resumen
 from tests.integracion.utiles import cliente_verificado
 
 pytestmark = [pytest.mark.django_db, pytest.mark.integracion]
@@ -505,3 +506,33 @@ def test_lugar_sin_puestos(cliente: Client, datos: Datos) -> None:
     datos.empleado("Beatriz Otra Ficticia")
     html = cliente.get("/panel/reportes/", _url(datos, lugar=f"zona-{vacia.pk}")).content.decode()
     assert "trabajó en este lugar" in html and "Beatriz Otra Ficticia" not in html
+
+
+def test_anual_informacion_general_de_los_12_meses(datos: Datos) -> None:
+    a = datos.empleado("Carmen Anual Ficticia", alta=date(2026, 2, 1))
+    datos.empleado("Diego Anual Ficticio", alta=date(2026, 3, 1))
+    datos.jornada(a, date(2026, 3, 2))
+    alcance = c.Alcance(c.Nivel.SERVICIO, datos.servicio.pk, "Servicio")
+    # 15 de marzo: abril a diciembre todavía no tienen días cerrados.
+    marzo = datetime(2026, 3, 15, 18, 0, tzinfo=UTC)
+    r = c.armar(datos.empresa, alcance, periodo_de(TipoPeriodo.ANUAL, date(2026, 3, 1)), marzo)
+    assert [m.texto for m in r.meses][::11] == ["Enero de 2026", "Diciembre de 2026"]
+    assert len(r.meses) == 12
+    assert [m.pendiente for m in r.meses] == [False] * 3 + [True] * 9
+    enero, febrero, marzo_ = r.meses[:3]
+    assert (enero.personas, febrero.personas, marzo_.personas) == (0, 1, 2)
+    assert marzo_.resumen.asistencias == 1
+    total = Resumen()
+    for m in r.meses:
+        total += m.resumen
+    assert total == r.resumen
+
+
+def test_anual_en_pantalla(cliente: Client, datos: Datos) -> None:
+    datos.empleado("Elisa Anual Ficticia")
+    html = cliente.get("/panel/reportes/", _url(datos, periodo="ANUAL")).content.decode()
+    assert "Información general de los 12 meses" in html
+    assert html.count('data-t="Mes">Enero de 2026<') == 2  # general y de la persona
+    assert "Detalle por persona y por mes" in html
+    semanal = cliente.get("/panel/reportes/", _url(datos)).content.decode()
+    assert "Información general de los 12 meses" not in semanal

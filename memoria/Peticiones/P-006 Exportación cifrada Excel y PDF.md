@@ -26,3 +26,4 @@ Relacionadas: [[P-007 Verificación obligatoria antes de exportar]], [[P-008 Rep
 - **2026-12-01** Cambio: antes zona, empresa y estado, mensual; ahora zona, ciudad y servicio, en cuatro periodos (D-068).
 - **2026-12-03** Agregado: nota de zona horaria en cada exportación (motivo: lo pidió el usuario al revisar el panel; D-090).
 - **2026-12-09** Cambio: antes el sistema no guardaba la contraseña mensual; ahora se guarda en el servidor, cifrada (motivo: el usuario lo pidió "para mayor facilidad"; D-134). Plan de la parte 9 aprobado (D-135).
+- **2026-12-09** Cambio: antes el anual solo traía el resumen de cada persona por mes; ahora también la información general de los 12 meses (motivo: lo pidió el usuario; D-138).

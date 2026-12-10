@@ -185,6 +185,6 @@ dl.reglas > div { min-width: 0; } dl.reglas dt { font-size: 14px; color: var(--s
 .opciones-dias { display: flex; flex-wrap: wrap; gap: 8px; } .opciones-dias .opcion + .opcion { margin-top: 0; }
 details.version { border-top: 1px solid var(--linea); padding: 10px 0; } details.version summary { cursor: pointer; min-height: 44px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 /* Reportes (parte 9a) */
-.reporte { display: grid; gap: 18px; } .persona-reporte { border-top: 1px solid var(--linea); padding-top: 16px; display: grid; gap: 6px; min-width: 0; } .persona-reporte h3 { overflow-wrap: anywhere; }
+.reporte { display: grid; gap: 18px; } .reporte > *, .reporte section { min-width: 0; } .persona-reporte { border-top: 1px solid var(--linea); padding-top: 16px; display: grid; gap: 6px; min-width: 0; } .persona-reporte h3 { overflow-wrap: anywhere; }
 .reporte th[scope="row"] { font-size: 15px; font-weight: 500; color: var(--tinta); white-space: normal; padding: 11px 10px; border-top: 1px solid var(--linea); } .reporte td .linea { display: block; } .reporte tr.total th, .reporte tr.total td { font-weight: 650; }
 @media (max-width: 640px) { .reporte table.apila th[scope="row"] { display: block; border: 0; padding: 4px 0; } .reporte table.apila th[data-t]::before { content: attr(data-t); display: block; color: var(--suave); font-size: 14px; font-weight: 400; } }

@@ -172,8 +172,8 @@ Zona → Ciudad → Servicio → Puesto → Empleado
   - Se elige empresa, lugar (una zona, una ciudad o un servicio) y periodo (diario, semanal de lunes a domingo, mensual o anual) con cualquier fecha del periodo.
   - Solo entran días ya cerrados en todos los puestos; si el periodo no ha terminado, el reporte lo dice y llega hasta el último día cerrado.
   - Cada día sale en el reporte del lugar donde la persona tenía su puesto ese día (cambios de puesto con fecha). Los días fuera de su alta y su baja no salen.
-  - Por persona y día: entrada, comida (sí o no, y de qué hora a qué hora), salida, casilla de incidencias (sí o no, con cuáles), observaciones (vacaciones, descanso, falta marcada o quitada con la fecha y hora en que se registró, horas corregidas) y ubicación en texto: el puesto con su servicio, ciudad y zona. El puesto todavía no tiene dirección.
-  - Diario, semanal y mensual llevan el detalle por día y un resumen por persona; el **anual** lleva solo el resumen por persona y por mes (días que debía trabajar, asistencias, faltas, retardos, salidas faltantes, incidencias de comida, vacaciones y días sin calcular).
+  - Por persona y día: entrada, comida (sí o no, y de qué hora a qué hora), salida, casilla de incidencias (sí o no, con cuáles), observaciones (vacaciones, descanso, falta marcada o quitada con la fecha y hora en que se registró, horas corregidas) y ubicación en texto: el puesto con su servicio, ciudad y zona, sin dirección (D-138). Los lugares se capturan en Catálogos y la persona se vincula a un puesto.
+  - Diario, semanal y mensual llevan el detalle por día y un resumen por persona. El **anual** lleva la **información general de los 12 meses** (personas, días que debían trabajar, asistencias, faltas, retardos, salidas faltantes, incidencias de comida, vacaciones y días sin calcular, con el total del año; D-138) y debajo el resumen de cada persona por mes.
   - La vista previa no queda en la bitácora (es una consulta, como Asistencia).
 
 ### 7.1 Verificación obligatoria antes de exportar [Decidido]

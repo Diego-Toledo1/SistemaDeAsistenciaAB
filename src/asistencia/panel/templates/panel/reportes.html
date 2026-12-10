@@ -37,6 +37,17 @@
     <h3 id="t-resumen">Resumen de todo el reporte</h3>
     {% include "panel/_resumen_reporte.html" with r=reporte.resumen personas=reporte.personas|length %}
   </section>
+  {% if reporte.anual %}
+  <section aria-labelledby="t-meses">
+    <h3 id="t-meses">Información general de los 12 meses</h3>
+    <div class="tabla" tabindex="0" role="region" aria-label="Información general por mes"><table class="apila">
+      <thead><tr><th scope="col">Mes</th><th scope="col">Personas</th><th scope="col">Días que debían trabajar</th><th scope="col">Asistencias</th><th scope="col">Faltas</th><th scope="col">Retardos</th><th scope="col">Salidas faltantes</th><th scope="col">Incidencias de comida</th><th scope="col">Vacaciones</th><th scope="col">Sin calcular</th></tr></thead>
+      <tbody>{% for m in reporte.meses %}<tr>{% if m.pendiente %}<th scope="row" data-t="Mes">{{ m.texto }}</th><td data-t="Personas" colspan="9" class="suave">Todavía no tiene días cerrados</td>{% else %}<th scope="row" data-t="Mes">{{ m.texto }}</th><td data-t="Personas" class="num">{{ m.personas }}</td>{% include "panel/_celdas_resumen.html" with r=m.resumen %}{% endif %}</tr>{% endfor %}
+      <tr class="total"><th scope="row" data-t="Mes">Total del año</th><td data-t="Personas" class="num">{{ reporte.personas|length }}</td>{% include "panel/_celdas_resumen.html" with r=reporte.resumen %}</tr></tbody>
+    </table></div>
+  </section>
+  <h3>Detalle por persona y por mes</h3>
+  {% endif %}
   {% for persona in reporte.personas %}
   <section class="persona-reporte" aria-labelledby="t-p{{ persona.empleado_id }}">
     <h3 id="t-p{{ persona.empleado_id }}">{{ persona.nombre }}</h3>

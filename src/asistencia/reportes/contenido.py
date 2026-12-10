@@ -166,10 +166,12 @@ class DiaReporte:
 
 @dataclass(frozen=True, slots=True)
 class MesReporte:
-    """Una persona en un mes del reporte anual."""
+    """Un mes del reporte anual: de una persona, o de todos (``personas``)."""
 
     texto: str
     resumen: Resumen
+    personas: int = 0  # en el resumen general: quienes trabajaron ahí ese mes
+    pendiente: bool = False  # el mes todavía no tiene días cerrados
 
 
 @dataclass(slots=True)
@@ -192,6 +194,8 @@ class Reporte:
     generado_en: datetime
     personas: list[PersonaReporte]
     resumen: Resumen
+    # Reporte anual: los 12 meses con la información de todos (D-138).
+    meses: list[MesReporte] = field(default_factory=list)
 
     @property
     def anual(self) -> bool:
@@ -398,6 +402,8 @@ def armar(empresa: Empresa, alcance: Alcance, periodo: Periodo, ahora: datetime)
 
     personas: list[PersonaReporte] = []
     total = Resumen()
+    general: dict[tuple[int, int], Resumen] = defaultdict(Resumen)
+    quienes: dict[tuple[int, int], int] = defaultdict(int)
     for e in candidatos:
         persona = PersonaReporte(e.pk, e.nombre_completo, tipos.get(e.tipo, e.tipo), "")
         por_mes: dict[tuple[int, int], Resumen] = defaultdict(Resumen)
@@ -425,6 +431,21 @@ def armar(empresa: Empresa, alcance: Alcance, periodo: Periodo, ahora: datetime)
             continue
         persona.puesto = _ubicacion(ultimo_puesto)
         persona.meses = [MesReporte(p.mes_texto(a, m), r) for (a, m), r in sorted(por_mes.items())]
+        for mes, r in por_mes.items():
+            general[mes] += r
+            quienes[mes] += 1
         total += persona.resumen
         personas.append(persona)
-    return Reporte(empresa.nombre, alcance, periodo, cubierto, ahora, personas, total)
+    meses = []
+    if periodo.tipo is TipoPeriodo.ANUAL:
+        año = periodo.desde.year
+        meses = [
+            MesReporte(
+                p.mes_texto(año, m),
+                general[(año, m)],
+                quienes[(año, m)],
+                pendiente=date(año, m, 1) > cubierto.hasta,
+            )
+            for m in range(1, 13)
+        ]
+    return Reporte(empresa.nombre, alcance, periodo, cubierto, ahora, personas, total, meses)

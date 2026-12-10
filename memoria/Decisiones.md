@@ -262,3 +262,7 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
   - Avisos de fecha distintos ("todavía no llega", "demasiado antigua"); el mínimo del campo sale de la constante.
   - Pruebas nuevas: sin segundo factor, falta quitada, ajuste deshecho, salida del lugar, lugar sin puestos, consultas fijas en semanal y mensual con vacaciones y ajustes. Prueba de mutación del cierre: falla sin el arreglo.
   → [[P-006 Exportación cifrada Excel y PDF]]
+- **D-138** Respuestas del usuario a D-136 (2026-12-09):
+  - Reporte anual "por mes, o sea de los 12 meses, información general de los doce meses": se agregó una tabla general con los 12 meses (personas, días que debían trabajar, asistencias, faltas, retardos, salidas faltantes, incidencias de comida, vacaciones, sin calcular), con los meses sin días cerrados marcados y el total del año. Se conserva debajo el detalle por persona y por mes (criterio de Claude; confirmar si se quiere quitar).
+  - Ubicación: "exacto así". Los lugares se capturan a mano en Catálogos (zona, ciudad, servicio, puesto) y la persona se vincula a un puesto al darla de alta o con "Cambiar de puesto"; eso ya existe desde la 7a y la 7b. Se descarta el campo de dirección del puesto.
+  → [[P-006 Exportación cifrada Excel y PDF]], [[P-012 Ubicación en el reporte]]

@@ -12,12 +12,12 @@ fase: Fase 2 completa en desarrollo; panel parte 7 completa; parte 9a (vista pre
 - Fases 1 y 2 completas en desarrollo. → [[P-015 Fase 2 celular del puesto]], [[P-016 Alta y contraseña de administradores]]
 - Panel: partes 1 a 7 construidas; parte 9a (vista previa de reportes) construida. → [[P-018 Propuesta de paneles RH y supervisor]], [[P-006 Exportación cifrada Excel y PDF]]
   - En GitHub hasta Reglas (`5e388a7`).
-  - Sin subir, en commits locales: Bitácora y Administradores (`618dc55`) y la 9a. El 2026-12-09 el control de permisos de Claude Code bloqueó el `git push`.
+  - Sin subir, en commits locales: Bitácora y Administradores (`618dc55`), la 9a y el resumen anual de 12 meses. El 2026-12-09 el control de permisos de Claude Code bloqueó el `git push`.
 - Parte 9 (D-135): 9a vista previa (hecha), 9b verificación obligatoria, 9c Excel y PDF cifrados con contraseña mensual guardada en el servidor (D-134), 9d automático y archivo (espera a la empresa).
-- 9a: sección "Reportes" con empresa, lugar (zona, ciudad o servicio), periodo (diario, semanal, mensual, anual) y fecha. Solo días cerrados; cada día con el puesto que tenía la persona; el anual solo con resumen por mes (D-136, D-137).
+- 9a: sección "Reportes" con empresa, lugar (zona, ciudad o servicio), periodo (diario, semanal, mensual, anual) y fecha. Solo días cerrados; cada día con el puesto que tenía la persona; el anual con la información general de los 12 meses y el detalle por persona y mes (D-136 a D-138).
 - Última verificación (2026-12-09, 11 p.m.):
-  - pytest: 1585 pasan y 4 fallan. Las 4 dependen del reloj real cerca de la medianoche y fallan igual sin la 9a. → [[Pendientes]]
-  - Navegador: celular 352 y panel 887.
+  - pytest: 1587 pasan y 4 fallan. Las 4 dependen del reloj real cerca de la medianoche y fallan igual sin la 9a. → [[Pendientes]]
+  - Navegador: celular 352 y panel 891.
   - ruff sin errores; mypy con los 26 errores previos en tres archivos de pruebas.
   - Sin migraciones pendientes.
 - Especificación en v0.19. Sin desplegar ni probar en un celular real. Nada aprobado por el jefe.
@@ -31,8 +31,7 @@ fase: Fase 2 completa en desarrollo; panel parte 7 completa; parte 9a (vista pre
 
 ## Esperando respuesta del usuario o del jefe
 
-- Reporte anual: ¿solo resumen por mes (como hoy) o también el detalle por día? (D-136)
-- Dirección del puesto para la ubicación del reporte (hoy no existe el campo). (D-136)
+- Reporte anual: ¿se conserva el detalle por persona y por mes debajo de la información general de los 12 meses? (D-138)
 - Incidencias: periodo por omisión, las 13 incidencias del filtro y si los días sin calcular deben listarse (D-100).
 - Registro manual: salida sin comida, sustitución por una checada posterior y alcance de la lista de personas (D-098).
 - Tope de duración de vacaciones y si se bloquea anular en la jornada en curso (D-096).

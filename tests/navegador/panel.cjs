@@ -577,6 +577,13 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     ok(`reportes ${ancho}: sin desborde`, (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
     await p.waitForTimeout(350);
     await p.screenshot({ path: `${CAPTURAS}/panel-reporte-semanal-${ancho}-light.png`, fullPage: ancho !== 375 });
+    // Anual (D-138): información general de los 12 meses.
+    await p.selectOption("#r-periodo", "ANUAL");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Ver reporte')")]);
+    ok(`reportes ${ancho}: anual con 12 meses`, (await p.locator("[aria-label='Información general por mes'] tbody tr").count()) === 13);
+    ok(`reportes ${ancho}: anual sin desborde`, (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-reporte-anual-${ancho}-light.png`, fullPage: true });
     await p.close();
   }
 

@@ -26,11 +26,13 @@ donde: Claude Code (terminal)
   - Sin migraciones pendientes; `manage.py check` sin problemas.
 - Especificación v0.19. Commit local de la 9a.
 
+- El usuario responde D-136: anual con la información general de los 12 meses (hecho) y la ubicación "exacto así", con los lugares capturados en Catálogos (ya existe). Verificación: pytest 1587 pasan y las 4 de reloj fallan; navegador celular 352 y panel 891 (se corrigió una tabla que se salía de su caja a 1366 px). Commit local aparte.
+
 ## Decisiones
 
 - D-134 contraseña mensual guardada en el servidor, cifrada (usuario).
 - D-135 plan de la parte 9 aprobado (usuario).
-- D-136 criterios de Claude en la 9a; D-137 correcciones de la revisión.
+- D-136 criterios de Claude en la 9a; D-137 correcciones de la revisión; D-138 respuestas del usuario (anual de 12 meses, ubicación).
 
 ## Peticiones tocadas
 
