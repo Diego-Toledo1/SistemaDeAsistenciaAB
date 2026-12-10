@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.utils import timezone
+from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from asistencia.comun.inmutable import SoloInsercion
+from asistencia.seguridad import claves_app
 
 
 class LimiteIntentos(models.Model):
@@ -110,3 +113,27 @@ class MovimientoAdministrador(SoloInsercion):
 
     def __str__(self) -> str:
         return f"{self.get_tipo_display()} de {self.usuario_id}"
+
+
+class AppCodigos(TOTPDevice):  # type: ignore[misc]  # django-otp no trae tipos
+    """La app de códigos del segundo factor, con su clave cifrada en la base.
+
+    Proxy de ``TOTPDevice`` (misma tabla): solo cambia cómo se lee y se guarda
+    la clave. django-otp la carga por su etiqueta, así que verifica con esta.
+    """
+
+    key: str
+    user_id: int
+
+    class Meta:
+        proxy = True
+
+    @property
+    def bin_key(self) -> bytes:
+        return claves_app.descifrar(self.key, self.user_id)
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        campos = kwargs.get("update_fields")
+        if not claves_app.cifrada(self.key) and (campos is None or "key" in campos):
+            self.key = claves_app.cifrar(self.key, self.user_id)
+        super().save(*args, **kwargs)

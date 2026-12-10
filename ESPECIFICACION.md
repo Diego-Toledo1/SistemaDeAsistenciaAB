@@ -1,6 +1,6 @@
 # Registro de asistencia para personal de A&B Servicios de Seguridad Privada y Limpieza
 
-Documento vivo de especificación. Estado: **borrador v0.22 (2026-12-10)**. Historial de cambios: `memoria/Decisiones.md`.
+Documento vivo de especificación. Estado: **borrador v0.23 (2026-12-10)**. Historial de cambios: `memoria/Decisiones.md`.
 Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 
 > **Importante:** el proyecto está en cambio constante. **Nada es oficial hasta que lo apruebe el jefe de la empresa.** "Decidido" significa acordado para avanzar, no aprobado. El diseño debe permitir cambiar reglas sin rehacer el sistema.
@@ -261,6 +261,11 @@ D-134, D-143, D-144; los detalles marcados como criterio de Claude se pueden cam
   - Alternativa de pago: Tailscale o NetBird (más funciones de administración, costo por dispositivo).
 - [Propuesta] El **Dell PowerEdge** de la oficina (32 GB RAM, 2 TB) se reutiliza como **destino de respaldos**: cada noche descarga por la VPN una copia de la base de datos y de los reportes.
 - Además, en el propio sistema: cada celular se **activa** una vez con un código del administrador (desde la sección Celulares del panel, D-127; un solo uso, vence a los 15 min configurables) y se puede suspender, reactivar o revocar; los administradores entran con usuario, contraseña y segundo factor obligatorio (app de códigos de 6 dígitos, con códigos de respaldo de un solo uso; D-034, D-035). Hay límite de intentos al activar y al entrar (D-032, D-033), con un tope diario para la app del segundo factor (D-040). Las cuentas se crean desde el servidor con una contraseña temporal por persona, de un solo acceso y con vencimiento de 24 h; en el primer acceso es obligatorio poner una propia de 10 caracteres o más (D-041; plazos y mínimo configurables). Si un puesto se desactiva, sus celulares dejan de entrar (D-036).
+- [Decidido, 2026-12-10, D-148] Endurecimiento:
+  - La clave de la app del segundo factor se guarda **cifrada** en la base (AES-256-GCM, llave `SEGUNDO_FACTOR_LLAVE` fuera de la base, ligada a su cuenta). Las que estaban en claro siguen sirviendo y se cifran al usarse o con `manage.py cifrar_segundo_factor`. Si se pierde la llave, se entra con un código de respaldo y se vuelve a configurar la app.
+  - Una llave mal formada (`SEGUNDO_FACTOR_LLAVE`, `REPORTES_LLAVE`) no deja arrancar el servidor; si falta, `check --deploy` lo avisa.
+  - `manage.py limpiar_seguridad`, una vez al día: borra límites de intentos vencidos (nunca un bloqueo vigente), apps del segundo factor sin confirmar de más de un día y sesiones vencidas.
+  - El admin (entrar, segundo factor, contraseña) lleva las mismas cabeceras estrictas que el panel (CSP sin nada incrustado, sin caché) y sus botones no envían dos veces.
 - [Propuesta] UPS (no-break) y respaldos automáticos diarios **fuera del servidor**.
 - [Propuesta] Stack: Django 5.2 LTS + PostgreSQL 17 + PWA. Fases 1 y 2 implementadas en desarrollo, sin desplegar (ver `README.md`).
 

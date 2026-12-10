@@ -159,7 +159,11 @@ def test_cabeceras_con_celular_y_en_rechazo_csrf(cliente: Client) -> None:
 def test_el_admin_no_hereda_las_cabeceras_del_celular(db: None) -> None:
     from django.conf import settings
 
-    assert "Content-Security-Policy" not in Client().get(f"/{settings.ADMIN_RUTA}login/")
+    r = Client().get(f"/{settings.ADMIN_RUTA}login/")
+    # Lleva las del panel: sin permiso de ubicación ni manifiesto de la app.
+    assert "manifest-src" not in r["Content-Security-Policy"]
+    assert "worker-src" not in r["Content-Security-Policy"]
+    assert "geolocation=()" in r["Permissions-Policy"]
 
 
 def test_cabeceras_en_un_error_interno(cliente: Client) -> None:

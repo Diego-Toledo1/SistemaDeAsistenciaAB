@@ -89,6 +89,10 @@ ACCIONES: Final[dict[str, tuple[str, str]]] = {
     "ACCESO_ADMIN": ("accesos", "Entró al panel"),
     "ACCESO_BLOQUEADO": ("accesos", "Bloqueo por demasiados intentos"),
     "SEGUNDO_FACTOR_CONFIGURADO": ("accesos", "Configuró la app de códigos"),
+    "SEGUNDO_FACTOR_CIFRADO": (
+        "accesos",
+        "Se cifraron en la base las claves de las apps de códigos",
+    ),
     "CODIGOS_RESPALDO_GENERADOS": ("accesos", "Generó códigos de respaldo"),
     "CODIGO_RESPALDO_USADO": ("accesos", "Usó un código de respaldo"),
     "CONTRASENA_TEMPORAL_USADA": ("accesos", "Entró con su contraseña temporal"),

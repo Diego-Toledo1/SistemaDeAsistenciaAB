@@ -15,14 +15,13 @@ from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.views.decorators.debug import sensitive_variables
 from django_otp import verify_token
-from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from asistencia.auditoria.models import Bitacora
 from asistencia.dispositivos.servicios import ALFABETO_CODIGO
-from asistencia.seguridad import limites
+from asistencia.seguridad import claves_app, limites
 from asistencia.seguridad.cuentas import bloquear_cuenta
 from asistencia.seguridad.limites import Intento
-from asistencia.seguridad.models import CodigoRespaldo
+from asistencia.seguridad.models import AppCodigos, CodigoRespaldo
 
 logger = logging.getLogger(__name__)
 
@@ -64,11 +63,20 @@ class YaConfigurado(Exception):
     """La app vigente de la cuenta no es la de esta sesión."""
 
 
-def app_de(usuario: User) -> TOTPDevice | None:
-    return TOTPDevice.objects.filter(user=usuario, confirmed=True).first()
+def app_de(usuario: User) -> AppCodigos | None:
+    app: AppCodigos | None = AppCodigos.objects.filter(user=usuario, confirmed=True).first()
+    return app
 
 
-def clave_legible(app: TOTPDevice) -> str:
+def legible(app: AppCodigos) -> bool:
+    try:
+        app.bin_key  # noqa: B018 (solo se comprueba que se pueda leer)
+    except claves_app.ClaveIlegible:
+        return False
+    return True
+
+
+def clave_legible(app: AppCodigos) -> str:
     return b32encode(app.bin_key).decode().rstrip("=")
 
 
@@ -84,10 +92,15 @@ def _parece_de_app(texto: str) -> bool:
 
 
 @sensitive_variables()
-def codigo_de_app_valido(usuario: User, app: TOTPDevice, texto: str) -> bool:
+def codigo_de_app_valido(usuario: User, app: AppCodigos, texto: str) -> bool:
     if not _parece_de_app(texto):
         return False
-    return verify_token(usuario, app.persistent_id, texto.replace(" ", "")) is not None
+    try:
+        return verify_token(usuario, app.persistent_id, texto.replace(" ", "")) is not None
+    except claves_app.ClaveIlegible:
+        # Sin la llave no hay forma de comprobar: se rechaza y queda el respaldo.
+        logger.error("La clave de la app no se puede leer (cuenta=%s)", usuario.pk)
+        return False
 
 
 def _rechazado(usuario: User, ambitos: list[tuple[str, Intento]], ip: str | None) -> None:
@@ -98,7 +111,7 @@ def _rechazado(usuario: User, ambitos: list[tuple[str, Intento]], ip: str | None
 
 
 @sensitive_variables()
-def comprobar(usuario: User, app: TOTPDevice, texto: str, ip: str | None) -> Comprobacion:
+def comprobar(usuario: User, app: AppCodigos, texto: str, ip: str | None) -> Comprobacion:
     """Comprueba un código de la app vigente o de respaldo, con sus límites.
 
     La app y los respaldos se cuentan aparte: agotar los intentos de la app no
@@ -131,7 +144,7 @@ def comprobar(usuario: User, app: TOTPDevice, texto: str, ip: str | None) -> Com
 
 
 @sensitive_variables()
-def comprobar_alta(usuario: User, app: TOTPDevice, texto: str, ip: str | None) -> Comprobacion:
+def comprobar_alta(usuario: User, app: AppCodigos, texto: str, ip: str | None) -> Comprobacion:
     """Comprueba el primer código de una app que se está configurando."""
     ambito, clave = "admin_2fa_alta", str(usuario.pk)
     intento = limites.intentar(ambito, clave)
@@ -185,7 +198,7 @@ def generar_respaldos(usuario: User, ip: str | None) -> list[str]:
 @sensitive_variables()
 @transaction.atomic
 def confirmar_app(
-    usuario: User, app: TOTPDevice, *, app_de_sesion: int | None, ip: str | None
+    usuario: User, app: AppCodigos, *, app_de_sesion: int | None, ip: str | None
 ) -> list[str]:
     """Deja ``app`` como única app del usuario y devuelve códigos de respaldo nuevos.
 
@@ -197,8 +210,8 @@ def confirmar_app(
     vigente = app_de(usuario)
     if (vigente.pk if vigente else None) != app_de_sesion:
         raise YaConfigurado
-    if TOTPDevice.objects.filter(pk=app.pk, confirmed=False).update(confirmed=True) != 1:
+    if AppCodigos.objects.filter(pk=app.pk, confirmed=False).update(confirmed=True) != 1:
         raise YaConfigurado
-    TOTPDevice.objects.filter(user=usuario).exclude(pk=app.pk).delete()
+    AppCodigos.objects.filter(user=usuario).exclude(pk=app.pk).delete()
     Bitacora.objects.create(actor=usuario, accion="SEGUNDO_FACTOR_CONFIGURADO", ip=ip)
     return generar_respaldos(usuario, ip)

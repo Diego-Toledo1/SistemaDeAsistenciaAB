@@ -91,7 +91,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Aviso de privacidad antes de pedir la ubicación a personal real. → [[P-012 Ubicación en el reporte]]
 - [ ] Probar en un celular real con personas mayores la espera de 800 ms y la salida tras dos "Comprobar" fallidos. → [[P-015 Fase 2 celular del puesto]]
 - [ ] PWA en un Android real con HTTPS: instalación, permiso de ubicación, VPN cortada. Chrome puede generar la app instalada en servidores de Google con el nombre, los íconos y el dominio (sin datos de empleados): comprobarlo. → [[P-010 Infraestructura y acceso privado]]
-- [ ] CSP del admin de Django, con el panel. → [[P-005 Dashboard del administrador]]
+- [x] CSP del admin de Django, con el panel (2026-12-10, D-148). → [[P-005 Dashboard del administrador]]
 - [ ] Prueba de navegador: el paso posterior a instalar (pantalla de "Ya registraste") falló una vez por tiempo el 2026-11-30 y no se reprodujo (60 repeticiones y 3 corridas completas correctas). Causa no demostrada; si reaparece, la prueba imprime la pantalla.
 - [x] (2026-12-09) Parte 7c (Registrar asistencia, marcar y quitar falta) escrita, revisada (D-123) y en commit local. → [[P-019 Quitar falta y falta manual]]
 - [x] (2026-12-09, `64839ef`) Subir la 7c a GitHub.
@@ -110,14 +110,16 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] Fase 2: plan aprobado (2026-11-27) ; partes 1 (dominio) y 2 (celulares y acceso de administradores, 2026-11-30) hechas; partes 3 a 7 hechas (2026-11-30). → [[P-015 Fase 2 celular del puesto]]
 - [x] Repositorio remoto privado en GitHub (2026-11-27, `Diego-Toledo1/SistemaDeAsistenciaAB`).
 - [x] (2026-11-30) Commit de la parte 2 y subida a GitHub.
-- [ ] Deshabilitar el botón al enviar en el segundo factor del admin (en la activación ya se hizo). Va con el panel.
+- [x] Deshabilitar el botón al enviar en el segundo factor del admin (2026-12-10, D-148; en todo el admin).
 - [x] (2026-11-30) P-016 implementada, revisada dos veces y subida a GitHub. → [[P-016 Alta y contraseña de administradores]]
-- [ ] Cifrar en la base la clave de la app del segundo factor (hoy en claro; limitación conocida).
+- [x] Cifrar en la base la clave de la app del segundo factor (2026-12-10, D-148; llave `SEGUNDO_FACTOR_LLAVE`).
 - [x] (2026-11-30, D-033) Límite de intentos en el inicio de sesión del admin de Django.
 - [ ] (D-103) Al desplegar: `log_min_error_statement` en PostgreSQL para que un INSERT fallido no deje en su log el texto de una duda ni la ubicación de una checada. → [[P-010 Infraestructura y acceso privado]]
 - [ ] Al desplegar: definir en el `.env` del servidor una `DJANGO_ADMIN_RUTA` propia (sin ella se usa `administracion/`, la de `.env.example`; el `.env` de desarrollo no la define).
 - [ ] Al desplegar: poner `DJANGO_PROXIES_CONFIABLES` y comprobar la IP real (la VPN también puede ocultarla).
-- [ ] Limpieza periódica de `LimiteIntentos` y de apps del segundo factor sin confirmar.
+- [x] Limpieza periódica de `LimiteIntentos` y de apps del segundo factor sin confirmar (2026-12-10: `manage.py limpiar_seguridad`).
+- [ ] (despliegue) Programar `limpiar_seguridad` una vez al día (tarea programada de Coolify); generar `SEGUNDO_FACTOR_LLAVE` y correr `cifrar_segundo_factor`; ajustes de producción (HTTPS, HSTS, cookies seguras, DEBUG apagado).
+- [ ] Escanear secretos con gitleaks si el usuario autoriza instalarlo (2026-12-10 se hizo un barrido manual del historial: limpio).
 - [x] (2026-11-30, D-034) Segundo factor para los administradores en el admin de Django (la especificación lo pide). → [[P-015 Fase 2 celular del puesto]]
 - [x] (2026-12-07, respondidas; ver D-114, D-115 y P-019) Preguntas al usuario sobre la 7b y P-019: aviso inmediato (qué acciones y dónde), qué es "quitar falta" en el reporte, cuándo se marca una falta manual, registro de varios guardias a la vez, horario en el alta, y si "nombre completo" exige al menos nombre y dos apellidos. → [[P-019 Quitar falta y falta manual]]
 - [x] (2026-12-07, confirmado) "Quitar falta" hace que el día ya no cuente como falta. → [[P-019 Quitar falta y falta manual]]

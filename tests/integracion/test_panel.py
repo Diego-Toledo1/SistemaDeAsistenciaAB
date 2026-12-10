@@ -163,9 +163,15 @@ def test_cabeceras_estrictas_incluso_en_404(jefe: User, ruta: str) -> None:
     assert "geolocation=()" in r["Permissions-Policy"]
 
 
-def test_las_cabeceras_no_afectan_a_otras_rutas(jefe: User) -> None:
-    r = cliente_verificado(jefe).get(ADMIN)
-    assert r.get("Content-Security-Policy", "") == ""
+def test_las_cabeceras_del_panel_solo_en_panel_y_admin(jefe: User) -> None:
+    cliente = cliente_verificado(jefe)
+    panel = cliente.get(PANEL)["Content-Security-Policy"]
+    # El admin lleva las mismas que el panel (no tiene nada incrustado).
+    assert cliente.get(ADMIN)["Content-Security-Policy"] == panel
+    # El celular conserva las suyas: no se le aplican las del panel.
+    celular = Client().get("/celular/activar/")
+    assert celular["Content-Security-Policy"] != panel
+    assert "geolocation=(self)" in celular["Permissions-Policy"]
 
 
 def test_solo_get(jefe: User) -> None:

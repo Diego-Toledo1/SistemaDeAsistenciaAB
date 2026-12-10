@@ -689,6 +689,34 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     await p.close();
   }
 
+  // Admin con la CSP estricta: carga sus estilos y scripts sin bloqueos.
+  {
+    const p = await nueva({ viewport: { width: 1366, height: 850 } });
+    for (const ruta of ["", "segundo-factor/respaldo/", "password_change/"]) {
+      const r = await p.goto(`http://localhost:8001/administracion/${ruta}`);
+      const fondo = await p.evaluate(() => getComputedStyle(document.querySelector("#header")).backgroundColor);
+      ok(`admin ${ruta || "inicio"}: carga con estilos`, r.status() === 200 && fondo !== "rgba(0, 0, 0, 0)");
+      ok(`admin ${ruta || "inicio"}: CSP estricta`, (r.headers()["content-security-policy"] || "").startsWith("default-src 'none'; script-src 'self'"));
+    }
+    await p.close();
+    // Entrar: doble clic en el botón envía una sola vez.
+    const ctx = await navegador.newContext({ viewport: { width: 375, height: 740 } });
+    const q = await ctx.newPage();
+    q.on("console", (m) => { if (m.type() === "error" || /Content Security Policy/i.test(m.text())) errores.push(m.text()); });
+    q.on("pageerror", (e) => errores.push(e.message));
+    let envios = 0;
+    q.on("request", (req) => { if (req.method() === "POST") envios += 1; });
+    await q.goto("http://localhost:8001/administracion/login/");
+    await q.fill("#id_username", "nadie_ficticio");
+    await q.fill("#id_password", "contrasena-incorrecta-ficticia");
+    await Promise.all([
+      q.waitForNavigation(),
+      q.dblclick("input[type=submit]"),
+    ]);
+    ok("admin: doble clic envía una vez", envios === 1);
+    await ctx.close();
+  }
+
   // Salir: cierra la sesión; el panel ya no se muestra y no revela la ruta del admin.
   {
     const p = await nueva({ viewport: { width: 1366, height: 850 } });

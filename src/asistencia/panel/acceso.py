@@ -11,6 +11,7 @@ from collections.abc import Callable
 from functools import wraps
 from typing import Any
 
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.models import User
 from django.http import Http404, HttpRequest, HttpResponse
@@ -63,14 +64,18 @@ def solo_administradores(vista: Callable[..., HttpResponse]) -> Callable[..., Ht
 
 
 class PanelMiddleware:
-    """Cabeceras estrictas y sin caché en todo lo que esté bajo /panel/, incluso un 404."""
+    """Cabeceras estrictas y sin caché en el panel y en el admin, incluso en un 404.
+
+    El admin (entrar, segundo factor, contraseña) lleva las mismas: no tiene
+    scripts ni estilos dentro de la página.
+    """
 
     def __init__(self, get_response: Callable[[HttpRequest], HttpResponseBase]) -> None:
         self.get_response = get_response
 
     def __call__(self, request: HttpRequest) -> HttpResponseBase:
         respuesta = self.get_response(request)
-        if request.path_info.startswith(RUTA):
+        if request.path_info.startswith((RUTA, f"/{settings.ADMIN_RUTA}")):
             add_never_cache_headers(respuesta)
             for nombre, valor in _CABECERAS.items():
                 respuesta[nombre] = valor

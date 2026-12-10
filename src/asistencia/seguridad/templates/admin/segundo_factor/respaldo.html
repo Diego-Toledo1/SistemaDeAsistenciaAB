@@ -4,7 +4,7 @@
 {% if codigos %}
   <p>Guarda estos códigos en papel, en un lugar seguro. Cada uno sirve una sola vez y no se volverán a mostrar.
   Los códigos anteriores ya no sirven.</p>
-  <ul>{% for c in codigos %}<li><code style="font-size: 1.2rem">{{ c }}</code></li>{% endfor %}</ul>
+  <ul>{% for c in codigos %}<li><code class="clave-grande">{{ c }}</code></li>{% endfor %}</ul>
   <p><a href="{% url 'admin:index' %}">Ya los guardé, continuar</a></p>
 {% else %}
   <p>Te quedan {{ quedan }} códigos de respaldo.</p>

@@ -5,6 +5,7 @@ entorno; nunca se escriben aquí. Los valores por defecto son los seguros
 
 from __future__ import annotations
 
+import base64
 import os
 from ipaddress import ip_network
 from pathlib import Path
@@ -231,3 +232,15 @@ REPORTES_LLAVE = os.environ.get("REPORTES_LLAVE", "").strip()
 REPORTES_REEMPLAZOS_MES = int(os.environ.get("REPORTES_REEMPLAZOS_MES", "2"))
 if REPORTES_REEMPLAZOS_MES < 0:
     raise ImproperlyConfigured("REPORTES_REEMPLAZOS_MES debe ser 0 o más.")
+
+# Llave (32 bytes en base64) que cifra en la base la clave de la app del segundo
+# factor. Vive fuera de la base. Vacía: se guarda en claro y check --deploy avisa.
+SEGUNDO_FACTOR_LLAVE = os.environ.get("SEGUNDO_FACTOR_LLAVE", "").strip()
+for _nombre in ("SEGUNDO_FACTOR_LLAVE", "REPORTES_LLAVE"):
+    _texto = globals()[_nombre]
+    try:
+        _ok = not _texto or len(base64.b64decode(_texto, validate=True)) == 32
+    except ValueError:
+        _ok = False
+    if not _ok:
+        raise ImproperlyConfigured(f"{_nombre} debe ser de 32 bytes en base64.")

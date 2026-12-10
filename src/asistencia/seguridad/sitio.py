@@ -27,7 +27,6 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods
-from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from asistencia.auditoria.models import Bitacora
 from asistencia.comun.ip import ip_cliente
@@ -40,6 +39,7 @@ from asistencia.seguridad.forms import (
     EntradaAdminForm,
 )
 from asistencia.seguridad.limites import Intento
+from asistencia.seguridad.models import AppCodigos
 
 logger = logging.getLogger(__name__)
 
@@ -173,7 +173,7 @@ class SitioAdmin(admin.AdminSite):
         )
 
     def _abrir_sesion(
-        self, request: HttpRequest, usuario: User, app: TOTPDevice, ip: str | None
+        self, request: HttpRequest, usuario: User, app: AppCodigos, ip: str | None
     ) -> None:
         request.session.pop(_APP_PENDIENTE, None)
         request.session.set_expiry(None)
@@ -293,9 +293,12 @@ class SitioAdmin(admin.AdminSite):
         # La clave pendiente va ligada a esta sesión: nadie más que conozca la
         # contraseña puede ver la clave que este usuario está por confirmar.
         pendiente = request.session.get(_APP_PENDIENTE)
-        app = TOTPDevice.objects.filter(pk=pendiente, user=usuario, confirmed=False).first()
+        app = AppCodigos.objects.filter(pk=pendiente, user=usuario, confirmed=False).first()
+        if app is not None and not sf.legible(app):  # se cambió la llave: otra clave
+            app.delete()
+            app = None
         if app is None:
-            app = TOTPDevice.objects.create(user=usuario, name="app", confirmed=False)
+            app = AppCodigos.objects.create(user=usuario, name="app", confirmed=False)
             request.session[_APP_PENDIENTE] = app.pk
         datos = {
             "clave": sf.clave_legible(app),

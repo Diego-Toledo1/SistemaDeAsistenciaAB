@@ -17,7 +17,7 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 from asistencia.auditoria.models import Bitacora
 from asistencia.seguridad import limites
 from asistencia.seguridad import segundo_factor as sf
-from asistencia.seguridad.models import CodigoRespaldo, LimiteIntentos
+from asistencia.seguridad.models import AppCodigos, CodigoRespaldo, LimiteIntentos
 from tests.integracion.utiles import cliente_verificado, codigo_app, codigo_malo
 
 pytestmark = [pytest.mark.django_db, pytest.mark.integracion]
@@ -154,7 +154,7 @@ def test_configurar_por_primera_vez(root: User) -> None:
     assert cliente.get(VERIFICAR)["Location"] == CONFIGURAR
     pagina = cliente.get(CONFIGURAR)
     assert "no-store" in pagina["Cache-Control"]
-    app = TOTPDevice.objects.get()
+    app = AppCodigos.objects.get()
     assert sf.clave_legible(app) in pagina.content.decode()
     assert not _acceso(cliente)  # sin confirmar no vale
     r = cliente.post(CONFIGURAR, {"codigo": codigo_app(app)})
@@ -169,7 +169,7 @@ def test_configurar_por_primera_vez(root: User) -> None:
 def test_clave_pendiente_no_se_comparte_entre_sesiones(root: User) -> None:
     victima, otro = _con_contrasena(root), _con_contrasena(root)
     victima.get(CONFIGURAR)
-    clave = sf.clave_legible(TOTPDevice.objects.get())
+    clave = sf.clave_legible(AppCodigos.objects.get())
     assert clave not in otro.get(CONFIGURAR).content.decode()
     assert clave not in otro.post(CONFIGURAR, {"codigo": "000000"}).content.decode()
 
