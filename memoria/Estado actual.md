@@ -20,11 +20,13 @@ fase: Fase 2 completa en desarrollo; panel parte 7 completa; partes 9a y 9b (rep
   - Sin migraciones pendientes.
 - Especificación en v0.20. Sin desplegar ni probar en un celular real. Nada aprobado por el jefe.
 
+- Demostración local (2026-12-10): base `asistencia_demo` (120 personas, 45 días de checadas inventadas) servida en 127.0.0.1:8000 por el contenedor `asistencia-demo`. La base de trabajo `asistencia` no se tocó (sus checadas llegan al 2026-12-03).
+- Ciberseguridad: 13 skills de terceros en `.claude/skills/` para usarlas como lista de verificación desde ahora y para la pasada final (D-141). → [[P-020 Revisión de ciberseguridad]]
+
 ## Próximo paso
 
-1. Skill de ciberseguridad `mukul975/anthropic-cybersecurity-skills` (petición del usuario, 2026-12-10): leer su contenido antes de instalarla y hacer una pasada de seguridad con ella.
-2. Parte 9c: revisar e instalar `openpyxl`, `msoffcrypto-tool`, `reportlab` y `pypdf`; llave de cifrado de la contraseña en una variable de entorno; exportar solo una verificación confirmada cuya huella siga igual.
-3. Despliegue: espera a la empresa. → [[P-010 Infraestructura y acceso privado]]
+1. Parte 9c: revisar e instalar `openpyxl`, `msoffcrypto-tool`, `reportlab` y `pypdf`; llave de cifrado de la contraseña en una variable de entorno; exportar solo una verificación confirmada cuya huella siga igual.
+2. Despliegue: espera a la empresa. → [[P-010 Infraestructura y acceso privado]]
 
 ## Esperando respuesta del usuario o del jefe
 

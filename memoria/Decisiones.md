@@ -282,3 +282,4 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
   - Una marca vale por anomalía (día y tipo), no por la hora exacta.
   - La base exige recorrido para una verificación confirmada.
   → [[P-007 Verificación obligatoria antes de exportar]]
+- **D-141** Ciberseguridad (usuario, 2026-12-10): se guardan 13 de las 818 skills de `mukul975/anthropic-cybersecurity-skills` (las que aplican a una app Django detrás de VPN). La pasada completa se hace al final del proyecto; desde ahora cada parte se construye con buena defensa usando esas skills como lista de verificación. Sus scripts solo se corren contra el servidor local. → [[P-020 Revisión de ciberseguridad]]
