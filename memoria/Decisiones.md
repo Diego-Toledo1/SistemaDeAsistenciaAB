@@ -246,3 +246,19 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
     - Reactivar no adivina entre cuentas que solo difieren en mayúsculas.
     - Índice por fecha en la bitácora (migración `auditoria.0003`).
   → [[P-018 Propuesta de paneles RH y supervisor]], [[P-016 Alta y contraseña de administradores]]
+- **D-134** Contraseña mensual de los reportes: una por mes, generada por el sistema y **guardada en el servidor** "para mayor facilidad" (decisión del usuario, 2026-12-09). Se descarta que el administrador la vuelva a escribir en cada exportación. Se guardará cifrada con una llave que vive fuera de la base (variable de entorno), nunca en texto plano en la base ni en logs. Riesgo aceptado: quien tome el servidor completo (base y llave) puede abrir los reportes. Se implementa en la 9c. Reemplaza la [Propuesta] de la especificación 7 ("no guarda la contraseña"). → [[P-006 Exportación cifrada Excel y PDF]]
+- **D-135** Plan de la parte 9 aprobado por el usuario ("continúa con lo demás", 2026-12-09): 9a vista previa, 9b verificación obligatoria, 9c exportación cifrada (librerías `openpyxl`, `msoffcrypto-tool`, `reportlab`, `pypdf`: se revisan antes de instalar), 9d reporte automático y archivo después, cuando la empresa decida el almacenamiento. Una revisión independiente y un commit por subparte. → [[P-006 Exportación cifrada Excel y PDF]], [[P-007 Verificación obligatoria antes de exportar]], [[P-008 Reporte mensual automático]]
+- **D-136** Criterios de Claude en la parte 9a (vista previa de reportes; se pueden cambiar):
+  - Solo días cerrados en todos los puestos; el periodo en curso se marca incompleto.
+  - Cada día va al reporte del lugar donde la persona tenía su puesto ese día (D-106).
+  - El reporte anual lleva solo el resumen por persona y por mes, sin el detalle por día (con cientos de personas, el detalle anual serían decenas de miles de renglones). **Revisar con el usuario.**
+  - Ubicación en texto = puesto, servicio, ciudad y zona: el puesto no tiene campo de dirección (D-086 la suponía). Agregarla requiere un campo nuevo en Catálogos.
+  - La vista previa es una consulta y no va a la bitácora; sí irá la validación y la exportación (9b, 9c).
+  - Medido con 300 personas en un servicio: mensual 0.7 s (3.7 MB de página), anual 2.7 s.
+  → [[P-006 Exportación cifrada Excel y PDF]], [[P-012 Ubicación en el reporte]]
+- **D-137** Revisión independiente de la 9a (2026-12-09): 0 altas, 1 media, 3 bajas y pruebas faltantes; corregidas todas.
+  - Media: un día sin calcular, de descanso o de vacaciones decía "Comida: No"; ahora dice "Sin calcular", "Descanso" o "Vacaciones". Solo regreso sin salida a comer se dice tal cual.
+  - Quien estuvo en el lugar hace tiempo ya no se calcula, y el cierre del periodo se toma de las zonas de los puestos del lugar (antes, alguien que hoy está en Tijuana retrasaba un día el reporte de un lugar en Cancún cerca de la medianoche).
+  - Avisos de fecha distintos ("todavía no llega", "demasiado antigua"); el mínimo del campo sale de la constante.
+  - Pruebas nuevas: sin segundo factor, falta quitada, ajuste deshecho, salida del lugar, lugar sin puestos, consultas fijas en semanal y mensual con vacaciones y ajustes. Prueba de mutación del cierre: falla sin el arreglo.
+  → [[P-006 Exportación cifrada Excel y PDF]]

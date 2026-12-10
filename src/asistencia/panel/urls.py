@@ -12,6 +12,7 @@ from asistencia.panel import (
     mensajes,
     personal,
     reglas,
+    reportes,
     views,
 )
 
@@ -33,6 +34,7 @@ urlpatterns: list[URLPattern] = [
     path("celulares/", celulares.lista, name="celulares"),
     path("reglas/", reglas.lista, name="reglas"),
     path("reglas/nueva/", reglas.nueva, name="reglas_nueva"),
+    path("reportes/", reportes.lista, name="reportes"),
     path("bitacora/", bitacora.lista, name="bitacora"),
     path("administradores/", administradores.lista, name="administradores"),
     path(

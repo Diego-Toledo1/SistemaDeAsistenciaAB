@@ -1,0 +1,70 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Reportes{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Reportes</h1><p>Elige la empresa, el lugar y el periodo para ver la vista previa del reporte. Cada reporte es de una sola empresa e incluye solo días que ya terminaron. Exportar a Excel y PDF cifrados llega después, junto con la verificación antes de exportar.</p></div></div>
+{% if avisos %}<div class="avisos" role="status">{% for a in avisos %}<p class="aviso">{{ a }}</p>{% endfor %}</div>{% endif %}
+<form class="caja filtros" method="get" autocomplete="off" aria-label="Qué reporte ver">
+  <div class="campo"><label for="r-empresa">Empresa</label><select id="r-empresa" name="empresa" required>
+    <option value="">Elige una</option>{% for o in empresas %}<option value="{{ o.pk }}"{% if pedido.empresa == o.pk|stringformat:"d" %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}
+  </select></div>
+  <div class="campo"><label for="r-lugar">Lugar</label><select id="r-lugar" name="lugar" required>
+    <option value="">Elige uno</option>{% for grupo, lista in lugares %}<optgroup label="{{ grupo }}">{% for v, t in lista %}<option value="{{ v }}"{% if pedido.lugar == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</optgroup>{% endfor %}
+  </select></div>
+  <div class="campo"><label for="r-periodo">Periodo</label><select id="r-periodo" name="periodo" required>
+    <option value="">Elige uno</option>{% for v, t in periodos %}<option value="{{ v }}"{% if pedido.periodo == v %} selected{% endif %}>{{ t }}</option>{% endfor %}
+  </select></div>
+  <div class="campo"><label for="r-fecha">Fecha</label><input id="r-fecha" name="fecha" type="date" min="{{ minimo|date:'Y-m-d' }}" max="{{ maximo|date:'Y-m-d' }}" value="{{ fecha|date:'Y-m-d' }}" aria-describedby="r-fecha-ayuda"><span id="r-fecha-ayuda" class="chico suave">Cualquier día del periodo: la semana va de lunes a domingo.</span></div>
+  <div class="acciones-filtro"><button class="boton" type="submit">Ver reporte</button>{% if pedido.empresa or pedido.lugar or pedido.periodo %}<a class="boton claro" href="{% url 'panel:reportes' %}">Empezar de nuevo</a>{% endif %}</div>
+</form>
+{% if reporte %}
+<article class="caja reporte" aria-labelledby="t-reporte">
+  <header class="cab-caja"><div><h2 id="t-reporte">Reporte de asistencia {{ reporte.periodo.tipo|lower }}</h2>
+    <dl class="datos">
+      <div><dt>Empresa</dt><dd>{{ reporte.empresa }}</dd></div>
+      <div><dt>{{ reporte.alcance.nivel_texto }}</dt><dd>{{ reporte.alcance.texto }}</dd></div>
+      <div><dt>Periodo</dt><dd class="num">{{ periodo_texto }}</dd></div>
+      {% if reporte.incompleto or not reporte.cubierto %}<div><dt>Días incluidos</dt><dd class="num">{% if reporte.cubierto %}{{ cubierto_texto|capfirst }}{% else %}Ninguno todavía{% endif %}</dd></div>{% endif %}
+      <div><dt>Generado</dt><dd class="num">{{ reporte.generado_texto }}</dd></div>
+    </dl>
+  </div></header>
+  {% if reporte.incompleto %}<p class="aviso">El periodo todavía no termina: el reporte incluye solo los días que ya cerraron en todos los puestos.</p>{% endif %}
+  {% if not reporte.cubierto %}
+  <div class="vacio"><h3>Este periodo todavía no tiene días cerrados</h3><p class="suave">Cada día se incluye cuando ya terminó en todos los puestos. Elige una fecha anterior.</p></div>
+  {% elif not reporte.personas %}
+  <div class="vacio"><h3>Nadie de {{ reporte.empresa }} trabajó en este lugar en este periodo</h3><p class="suave">Revisa la empresa, el lugar o la fecha.</p></div>
+  {% else %}
+  <section aria-labelledby="t-resumen">
+    <h3 id="t-resumen">Resumen de todo el reporte</h3>
+    {% include "panel/_resumen_reporte.html" with r=reporte.resumen personas=reporte.personas|length %}
+  </section>
+  {% for persona in reporte.personas %}
+  <section class="persona-reporte" aria-labelledby="t-p{{ persona.empleado_id }}">
+    <h3 id="t-p{{ persona.empleado_id }}">{{ persona.nombre }}</h3>
+    <p class="chico suave">{{ persona.tipo }}. Ubicación: {{ persona.puesto }}.</p>
+    {% if reporte.anual %}
+    <div class="tabla" tabindex="0" role="region" aria-label="Resumen por mes de {{ persona.nombre }}"><table class="apila">
+      <thead><tr><th scope="col">Mes</th><th scope="col">Días que debía trabajar</th><th scope="col">Asistencias</th><th scope="col">Faltas</th><th scope="col">Retardos</th><th scope="col">Salidas faltantes</th><th scope="col">Incidencias de comida</th><th scope="col">Vacaciones</th><th scope="col">Sin calcular</th></tr></thead>
+      <tbody>{% for m in persona.meses %}<tr><th scope="row" data-t="Mes">{{ m.texto }}</th>{% include "panel/_celdas_resumen.html" with r=m.resumen %}</tr>{% endfor %}
+      <tr class="total"><th scope="row" data-t="Mes">Total del año</th>{% include "panel/_celdas_resumen.html" with r=persona.resumen %}</tr></tbody>
+    </table></div>
+    {% else %}
+    <div class="tabla" tabindex="0" role="region" aria-label="Días de {{ persona.nombre }}"><table class="apila">
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Entrada</th><th scope="col">Comida</th><th scope="col">Salida</th><th scope="col">Incidencias</th><th scope="col">Observaciones</th></tr></thead>
+      <tbody>{% for d in persona.dias %}<tr>
+        <th scope="row" data-t="Fecha" class="num">{{ d.fecha_texto }}</th>
+        <td data-t="Entrada" class="num">{{ d.entrada }}</td>
+        <td data-t="Comida" class="num">{{ d.comida }}</td>
+        <td data-t="Salida" class="num">{{ d.salida }}</td>
+        <td data-t="Incidencias">{% if d.con_incidencias %}Sí{% if d.incidencias %}<span class="sub">{{ d.incidencias|join:", " }}</span>{% endif %}{% else %}No{% endif %}</td>
+        <td data-t="Observaciones">{% for o in d.observaciones %}<span class="linea">{{ o }}</span>{% endfor %}{% if d.ubicacion != persona.puesto %}<span class="linea">Ese día en: {{ d.ubicacion }}.</span>{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="chico suave">{% include "panel/_resumen_texto.html" with r=persona.resumen %}</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+  {% endif %}
+  <p class="chico suave nota-zona">{{ nota_zona }}</p>
+</article>
+{% endif %}
+{% endblock %}

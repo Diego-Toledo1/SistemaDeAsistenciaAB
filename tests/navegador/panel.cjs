@@ -27,6 +27,7 @@ const PAGINAS = [
   ["celular-codigo", "celulares/codigo/", "Generar código de activación"],
   ["reglas", "reglas/", "Reglas"],
   ["reglas-nueva", "reglas/nueva/", "Cambiar reglas"],
+  ["reportes", "reportes/", "Reportes"],
   ["bitacora", "bitacora/", "Bitácora"],
   ["administradores", "administradores/", "Administradores"],
 ];
@@ -557,6 +558,28 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     await p.close();
   }
 
+  // Reportes (9a): elegir empresa, lugar y periodo y ver la vista previa.
+  for (const [ancho, alto] of [[375, 740], [1366, 850]]) {
+    const p = await nueva({ viewport: { width: ancho, height: alto } });
+    await p.goto(BASE + "reportes/");
+    ok(`reportes ${ancho}: en el menú`, (await p.locator(".lado a[href='/panel/reportes/']").count()) === 1);
+    await p.selectOption("#r-empresa", { label: "Empresa del panel" });
+    const lugar = await p.locator("#r-lugar optgroup[label='Servicios'] option", { hasText: "Servicio panel" }).first().getAttribute("value");
+    await p.selectOption("#r-lugar", lugar);
+    // La semana de hace 7 días ya cerró completa y tiene checadas sembradas.
+    await p.selectOption("#r-periodo", "SEMANAL");
+    await p.fill("#r-fecha", new Date(Date.parse(FECHA + "T12:00:00Z") - 7 * 86400000).toISOString().slice(0, 10));
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Ver reporte')")]);
+    ok(`reportes ${ancho}: título`, (await p.locator("#t-reporte").innerText()).startsWith("Reporte de asistencia semanal"));
+    ok(`reportes ${ancho}: la persona`, (await p.locator(".persona-reporte h3", { hasText: "Amparo Panel Ficticia" }).count()) === 1);
+    ok(`reportes ${ancho}: días con casilla`, (await p.locator("td[data-t='Incidencias']").count()) > 0);
+    ok(`reportes ${ancho}: la elección se conserva`, (await p.inputValue("#r-periodo")) === "SEMANAL" && (await p.inputValue("#r-lugar")) === lugar);
+    ok(`reportes ${ancho}: sin desborde`, (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    await p.waitForTimeout(350);
+    await p.screenshot({ path: `${CAPTURAS}/panel-reporte-semanal-${ancho}-light.png`, fullPage: ancho !== 375 });
+    await p.close();
+  }
+
   // Modo elegido: se aplica, se recuerda y gana sobre el del equipo.
   {
     const p = await nueva({ viewport: { width: 1366, height: 850 }, colorScheme: "light" });
@@ -575,8 +598,8 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     ok("primero el salto", (await p.evaluate(() => document.activeElement.className)) === "saltar");
     await p.keyboard.press("Enter");
     ok("salto al contenido", (await p.evaluate(() => document.activeElement.id)) === "contenido");
-    const pronto = p.locator(".pronto").first();
-    ok("pendientes sin enlace", (await pronto.evaluate((e) => e.tagName)) === "SPAN");
+    // Con Reportes (9a) ya no queda ninguna sección "Próximamente".
+    ok("sin secciones pendientes", (await p.locator(".pronto").count()) === 0);
     await p.close();
   }
 

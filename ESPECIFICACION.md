@@ -1,6 +1,6 @@
 # Registro de asistencia para personal de A&B Servicios de Seguridad Privada y Limpieza
 
-Documento vivo de especificación. Estado: **borrador v0.18 (2026-12-09)**. Historial de cambios: `memoria/Decisiones.md`.
+Documento vivo de especificación. Estado: **borrador v0.19 (2026-12-09)**. Historial de cambios: `memoria/Decisiones.md`.
 Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 
 > **Importante:** el proyecto está en cambio constante. **Nada es oficial hasta que lo apruebe el jefe de la empresa.** "Decidido" significa acordado para avanzar, no aprobado. El diseño debe permitir cambiar reglas sin rehacer el sistema.
@@ -163,11 +163,18 @@ Zona → Ciudad → Servicio → Puesto → Empleado
 - [Decidido] Un archivo **por zona, por ciudad y por servicio**: diario, semanal, mensual y anual (D-068). Por guardia: entrada, salida, comida sí o no y hora, incidencias con casilla sí o no.
 - [Decidido] La bitácora de administradores no aparece en los reportes de asistencia (D-058). Los reportes se construyen después de la primera etapa del panel (D-059).
 - [Decidido] Reporte **mensual automático** (se genera el día 1 con el mes anterior y queda "Pendiente de validación") + exportación manual.
-- [Decidido] Contraseña **una por mes**, generada por el sistema. Se muestra al administrador para que la guarde en un lugar seguro fuera del sistema.
-  - [Propuesta] El sistema **no guarda** la contraseña en texto plano. Si se pierde, los archivos ya exportados no se pueden abrir, pero se pueden volver a generar desde los datos mientras sigan dentro del periodo de conservación.
+- [Decidido] Contraseña **una por mes**, generada por el sistema.
+  - [Decidido] El sistema la **guarda en el servidor**, cifrada con una llave que vive fuera de la base (variable de entorno), nunca en texto plano en la base ni en los logs (D-134). Riesgo aceptado: quien tome el servidor completo (base y llave) puede abrir los reportes.
 - [Decidido] Incluye la ubicación en texto, en un apartado de la plantilla (D-068; D-074; [Pendiente] confirmar que es la dirección del puesto).
 - [Decidido] Cada exportación lleva la nota de zona horaria: los días se cuentan y cierran en la hora local de cada puesto (D-090).
 - [Pendiente] Plantilla y logos (los proporciona la empresa).
+- [Decidido, parte 9a] Vista previa en el panel (sección "Reportes", D-136; criterios de Claude que se pueden cambiar):
+  - Se elige empresa, lugar (una zona, una ciudad o un servicio) y periodo (diario, semanal de lunes a domingo, mensual o anual) con cualquier fecha del periodo.
+  - Solo entran días ya cerrados en todos los puestos; si el periodo no ha terminado, el reporte lo dice y llega hasta el último día cerrado.
+  - Cada día sale en el reporte del lugar donde la persona tenía su puesto ese día (cambios de puesto con fecha). Los días fuera de su alta y su baja no salen.
+  - Por persona y día: entrada, comida (sí o no, y de qué hora a qué hora), salida, casilla de incidencias (sí o no, con cuáles), observaciones (vacaciones, descanso, falta marcada o quitada con la fecha y hora en que se registró, horas corregidas) y ubicación en texto: el puesto con su servicio, ciudad y zona. El puesto todavía no tiene dirección.
+  - Diario, semanal y mensual llevan el detalle por día y un resumen por persona; el **anual** lleva solo el resumen por persona y por mes (días que debía trabajar, asistencias, faltas, retardos, salidas faltantes, incidencias de comida, vacaciones y días sin calcular).
+  - La vista previa no queda en la bitácora (es una consulta, como Asistencia).
 
 ### 7.1 Verificación obligatoria antes de exportar [Decidido]
 
