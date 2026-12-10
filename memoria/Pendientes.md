@@ -115,6 +115,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Cifrar en la base la clave de la app del segundo factor (hoy en claro; limitación conocida).
 - [x] (2026-11-30, D-033) Límite de intentos en el inicio de sesión del admin de Django.
 - [ ] (D-103) Al desplegar: `log_min_error_statement` en PostgreSQL para que un INSERT fallido no deje en su log el texto de una duda ni la ubicación de una checada. → [[P-010 Infraestructura y acceso privado]]
+- [ ] Al desplegar: definir en el `.env` del servidor una `DJANGO_ADMIN_RUTA` propia (sin ella se usa `administracion/`, la de `.env.example`; el `.env` de desarrollo no la define).
 - [ ] Al desplegar: poner `DJANGO_PROXIES_CONFIABLES` y comprobar la IP real (la VPN también puede ocultarla).
 - [ ] Limpieza periódica de `LimiteIntentos` y de apps del segundo factor sin confirmar.
 - [x] (2026-11-30, D-034) Segundo factor para los administradores en el admin de Django (la especificación lo pide). → [[P-015 Fase 2 celular del puesto]]
