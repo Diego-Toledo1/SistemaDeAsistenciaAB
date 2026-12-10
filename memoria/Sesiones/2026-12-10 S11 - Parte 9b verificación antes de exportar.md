@@ -80,3 +80,11 @@ donde: Claude Code (terminal)
   - Navegador: celular 352 y panel 913.
   - Mutaciones comprobadas en los dos filtros de errores.
 
+
+## Continuación: seguridad y deuda técnica (2026-12-10)
+
+- Correcciones de la revisión independiente (26b5df2): clave alterada cuenta como ilegible (código de respaldo, no error 500); limpieza con candado y nueva comprobación; apps pendientes sin fecha también se limpian.
+- Deuda técnica (cea87d1, D-149): pruebas de Horarios y Dudas a mediodía con time-machine (causa: el "hoy" de Cancún contra el del centro cerca de medianoche); prueba del borde agregada; `test_concurrencia` se corre sola y no clona una base que no sea de pruebas; `mypy src tests` limpio.
+- Verificación: 1684 pruebas pasan; ruff, formato y mypy limpios; sin migraciones pendientes.
+- Sin subir: 3f351aa, 26b5df2, cea87d1 (falta autorización del usuario).
+- Siguiente: importación de empleados por Excel (P-022), plan y dependencia por confirmar.

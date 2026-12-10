@@ -50,3 +50,9 @@ fase: Fase 2 completa en desarrollo; panel parte 7 completa; partes 9a, 9b y 9c 
 
 - El revisor independiente revisa cada parte antes del commit; la subida requiere autorización.
 - Probar también las anomalías mínimas (doble envío, registro distinto, números en lugar de letras, formatos raros), petición del usuario del 2026-12-03.
+
+## Actualización 2026-12-10 (cierre del bloque seguridad y deuda técnica)
+
+- Hechos en local, sin subir a GitHub: 3f351aa (clave del segundo factor cifrada, limpieza, CSP del admin), 26b5df2 (correcciones de la revisión), cea87d1 (deuda técnica, D-149).
+- Espera respuesta: autorización para subir esos tres commits; aprobación del plan de importación por Excel (P-022) y de la dependencia para leer xlsx.
+- Próximo paso: importación de empleados por Excel (P-022), luego resúmenes visuales mensual y semanal (D-146).
