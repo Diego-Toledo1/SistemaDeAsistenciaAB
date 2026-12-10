@@ -47,6 +47,12 @@ urlpatterns: list[URLPattern] = [
         reportes.recorrido,
         name="verificacion_final",
     ),
+    path("reportes/contrasena/", reportes.contrasena, name="reportes_contrasena"),
+    path(
+        "reportes/verificacion/<uuid:pk>/exportar/<str:formato>/",
+        reportes.exportar,
+        name="verificacion_exportar",
+    ),
     path(
         "reportes/verificacion/<uuid:pk>/confirmar/",
         reportes.confirmar,

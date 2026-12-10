@@ -1,7 +1,7 @@
 {% extends "panel/base.html" %}
 {% block titulo %}Reporte verificado{% endblock %}
 {% block contenido %}
-<div class="cab"><div><h1>Reporte verificado</h1><p>Exportar a Excel y PDF cifrados se agrega en la siguiente parte. Si el reporte cambia después (por ejemplo, se corrige una checada), habrá que verificarlo otra vez.</p></div><a class="boton claro" href="{{ a_la_lista }}">Volver a la vista previa</a></div>
+<div class="cab"><div><h1>Reporte verificado</h1><p>Ya puedes descargarlo en Excel o PDF, cifrados. Si el reporte cambia después (por ejemplo, se corrige una checada), habrá que verificarlo otra vez.</p></div><a class="boton claro" href="{{ a_la_lista }}">Volver a la vista previa</a></div>
 <section class="caja" aria-labelledby="t-hecha">
   <h2 id="t-hecha">Constancia</h2>
   <dl class="datos">
@@ -12,5 +12,17 @@
     <div><dt>Cuándo</dt><dd class="num">{{ confirmada_texto }}</dd></div>
   </dl>
   <p class="chico suave">Queda en la bitácora, con el tiempo que tomó y lo que se corrigió.</p>
+</section>
+<section class="caja exportar" aria-labelledby="t-descargar">
+  <h2 id="t-descargar">Descargar</h2>
+  {% if hay_llave %}
+  <p>Los archivos se abren con la contraseña de <strong>{{ mes_contrasena }}</strong>, el mes en que se descargan. Para verla, ve a <a href="{% url 'panel:reportes' %}#contrasena">Reportes</a> y usa "Mostrar contraseña".</p>
+  <div class="acciones-fila">
+    {% for clave, f in formatos %}<form method="post" action="{% url 'panel:verificacion_exportar' v.pk clave %}">{% csrf_token %}<button class="boton" type="submit">Descargar {{ f.nombre }}</button></form>{% endfor %}
+  </div>
+  <p class="chico suave">Cada descarga queda en la bitácora. El archivo se arma y se cifra en el servidor sin guardarse; solo llega a tu equipo cifrado.</p>
+  {% else %}
+  <p class="aviso">Falta configurar en el servidor la llave que protege la contraseña de los reportes (REPORTES_LLAVE). Mientras tanto no se puede exportar.</p>
+  {% endif %}
 </section>
 {% endblock %}

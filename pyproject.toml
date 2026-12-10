@@ -8,6 +8,10 @@ dependencies = [
     "psycopg[binary]>=3.2,<4",
     "argon2-cffi>=23.1",
     "django-otp>=1.6,<2",
+    "xlsxwriter>=3.2,<4",
+    "msoffcrypto-tool>=5.4,<7",
+    "reportlab>=4.2,<6",
+    "pypdf[crypto]>=5,<8",
 ]
 
 [dependency-groups]
@@ -61,7 +65,7 @@ module = ["tests.*"]
 disallow_untyped_decorators = false
 
 [[tool.mypy.overrides]]
-module = ["django_otp.*"]
+module = ["django_otp.*", "msoffcrypto.*", "xlsxwriter.*", "reportlab.*"]
 ignore_missing_imports = true
 
 [tool.django-stubs]

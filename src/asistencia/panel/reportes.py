@@ -20,6 +20,7 @@ from django.http import Http404, HttpRequest, HttpResponse, JsonResponse, QueryD
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.debug import sensitive_variables
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from asistencia.catalogos.models import Ciudad, Empresa, Servicio, Zona
@@ -30,6 +31,8 @@ from asistencia.panel.acceso import solo_administradores
 from asistencia.panel.acciones import _autor
 from asistencia.panel.views import _pagina, _url
 from asistencia.reportes import contenido as c
+from asistencia.reportes import contrasenas
+from asistencia.reportes import exportacion as ex
 from asistencia.reportes import verificacion as ver
 from asistencia.reportes.models import VerificacionReporte
 
@@ -151,6 +154,8 @@ def lista(request: HttpRequest) -> HttpResponse:
         minimo=q.PRIMERA_FECHA,
         avisos=avisos,
         minimo_segundos=ver.segundos_minimos(),
+        hay_llave=contrasenas.hay_llave(),
+        mes_contrasena=ex.mes_texto(ahora),
         **_textos(reporte),
     )
 
@@ -251,6 +256,9 @@ def _ver_confirmada(request: HttpRequest, v: VerificacionReporte) -> HttpRespons
         periodo_texto=c.periodo_texto(periodo),
         confirmada_texto=c.momento_texto(v.confirmada_en),
         a_la_lista=_a_la_lista(v),
+        formatos=list(ex.FORMATOS.items()),
+        hay_llave=contrasenas.hay_llave(),
+        mes_contrasena=ex.mes_texto(timezone.now()),
     )
 
 
@@ -368,4 +376,46 @@ def confirmar(request: HttpRequest, pk: uuid.UUID) -> HttpResponse:
         v=v,
         estado=estado,
         **_textos(reporte),
+    )
+
+
+# --- Exportar (9c) ------------------------------------------------------------
+
+
+@solo_administradores
+@require_POST
+@sensitive_variables()
+def exportar(request: HttpRequest, pk: uuid.UUID, formato: str) -> HttpResponse:
+    """Descarga el reporte verificado, cifrado. POST: genera y queda en la bitácora."""
+    if formato not in ex.FORMATOS:
+        raise Http404
+    v = _verificacion(request, pk)
+    try:
+        archivo = ex.exportar(v.pk, _autor(request), formato, timezone.now(), ip_cliente(request))
+    except ex.NoSePuedeExportar as error:
+        messages.info(request, str(error))
+        return _ir(v)
+    respuesta = HttpResponse(archivo.contenido, content_type=archivo.tipo)
+    respuesta["Content-Disposition"] = f'attachment; filename="{archivo.nombre}"'
+    respuesta["X-Content-Type-Options"] = "nosniff"
+    return respuesta
+
+
+@solo_administradores
+@require_POST
+@sensitive_variables()
+def contrasena(request: HttpRequest) -> HttpResponse:
+    """Muestra la contraseña del mes (D-143). Cada vez queda en la bitácora."""
+    ahora = timezone.now()
+    try:
+        texto = ex.mostrar_contrasena(_autor(request), ahora, ip_cliente(request))
+    except ex.NoSePuedeExportar as error:
+        messages.info(request, str(error))
+        return redirect("panel:reportes")
+    return _pagina(
+        request,
+        "panel/reportes_contrasena.html",
+        "reportes",
+        contrasena=texto,
+        mes=ex.mes_texto(ahora),
     )

@@ -1,6 +1,6 @@
 # Registro de asistencia para personal de A&B Servicios de Seguridad Privada y Limpieza
 
-Documento vivo de especificación. Estado: **borrador v0.20 (2026-12-10)**. Historial de cambios: `memoria/Decisiones.md`.
+Documento vivo de especificación. Estado: **borrador v0.21 (2026-12-10)**. Historial de cambios: `memoria/Decisiones.md`.
 Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 
 > **Importante:** el proyecto está en cambio constante. **Nada es oficial hasta que lo apruebe el jefe de la empresa.** "Decidido" significa acordado para avanzar, no aprobado. El diseño debe permitir cambiar reglas sin rehacer el sistema.
@@ -197,7 +197,27 @@ Aplica a la exportación manual y al reporte automático:
 - El recorrido cuenta cuando, después de ver el inicio del reporte, se llega a su final (saltar directo al final no cuenta); sin JavaScript hay un botón al final. El servidor vuelve a comprobar todo al confirmar.
 - Riesgo que queda: marcar "Revisada" y llegar al final los manda el navegador del administrador; el servidor comprueba que sean sobre el contenido vigente, no que de verdad lo haya leído.
 - "Sí, el formato es correcto" deja la verificación confirmada y una entrada **REPORTE_VERIFICADO** en la bitácora: quién, cuándo, el reporte, segundos con el reporte a la vista, personas, anomalías, personas marcadas y correcciones hechas por ese administrador a personas del reporte mientras verificaba (las que dicen su día, solo si es del periodo). Sin nombres ni datos personales. "No" regresa a las anomalías.
-- Exportar a Excel y PDF llega en la 9c: exportará solo un reporte con verificación confirmada cuya huella siga igual.
+- Exportar a Excel y PDF: ver 7.2.
+
+### 7.2 Exportar cifrado [Decidido, parte 9c]
+
+D-134, D-143, D-144; los detalles marcados como criterio de Claude se pueden cambiar.
+
+- Se descarga desde la constancia de la verificación ("Descargar Excel" o "Descargar PDF"). El servidor exporta solo si la verificación de ese administrador está confirmada **y** el contenido sigue siendo el que se verificó (misma huella); si algo cambió, pide verificar otra vez.
+- **Contraseña del mes en que se exporta** (usuario), en la hora del centro del país. La genera el sistema la primera vez que se necesita: 16 letras y números en 4 grupos (`XXXX-XXXX-XXXX-XXXX`), sin I, L, O, 0 ni 1 (criterio de Claude). No cambia en el mes.
+- Se guarda cifrada (AES-256-GCM) con la llave `REPORTES_LLAVE` (variable de entorno, 32 bytes en base64), atada a su mes. La tabla es de solo inserción. Sin llave válida no se exporta y Reportes lo avisa; si se cambia la llave, las contraseñas guardadas ya no se pueden leer.
+- **Cualquier administrador** la ve en Reportes con "Mostrar contraseña" (usuario). Cada consulta queda en la bitácora (**REPORTE_CONTRASENA_VISTA**, con el mes, nunca la contraseña).
+- Excel: cifrado nativo de Office (ECMA-376 Agile: AES-256, SHA-512, 100 000 vueltas sobre la contraseña). Al salir se descifra en memoria y se compara con el original. PDF: AES-256 del estándar PDF (revisión 6), indicado de forma explícita; la contraseña de dueño es aleatoria y no se guarda.
+- Todo se arma y se cifra en memoria; el archivo sin cifrar nunca se escribe en disco y solo sale el cifrado (D-144).
+- En Excel ningún texto se vuelve fórmula; los que empiezan con `=`, `+`, `-` o `@` llevan además la comilla de texto de Excel. En PDF los textos se escapan.
+- Nombre del archivo: tipo de reporte, empresa, lugar y fecha de inicio, en minúsculas y con guiones (por ejemplo, `reporte-mensual-<empresa>-<lugar>-2026-11-01.xlsx`); nunca la contraseña.
+- Cada descarga queda en la bitácora (**REPORTE_EXPORTADO**): quién, el reporte, el formato y de qué mes es la contraseña; sin nombres ni la contraseña.
+- La contraseña no aparece en los reportes de error del servidor (variables marcadas como sensibles).
+- Riesgos que quedan:
+  - El cifrado de Excel lo hace msoffcrypto-tool, que sus autores marcan como experimental. Lo cubren pruebas automáticas (cifrar, descifrar y comparar; algoritmo en el encabezado; contraseña incorrecta no abre). Falta abrirlo a mano en Excel y LibreOffice.
+  - Esa librería arma la llave AES-256 del contenido con 128 bits al azar y el resto fijo. No es atacable en la práctica; lo más débil es la contraseña (unos 80 bits, con 100 000 vueltas de SHA-512).
+  - Si `REPORTES_LLAVE` se pierde o se cambia a mitad de mes, la contraseña de ese mes ya no se lee y no se puede exportar hasta el mes siguiente (la tabla no deja reemplazarla). Por eso la llave se respalda aparte; el procedimiento para ese caso está pendiente.
+- Pendiente: plantilla y logos de la empresa; el reporte mensual automático (9d).
 
 ## 8. Conservación de documentos [Decidido]
 

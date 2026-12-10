@@ -80,6 +80,8 @@ ACCIONES: Final[dict[str, tuple[str, str]]] = {
     "CELULAR_REVOCADO": ("celulares", "Revocó un celular de"),
     "REGLAS_NUEVA_VERSION": ("reglas", "Guardó reglas nuevas"),
     "REPORTE_VERIFICADO": ("reportes", "Verificó el reporte"),
+    "REPORTE_EXPORTADO": ("reportes", "Exportó el reporte"),
+    "REPORTE_CONTRASENA_VISTA": ("reportes", "Vio la contraseña de los reportes"),
     "ACCESO_ADMIN": ("accesos", "Entró al panel"),
     "ACCESO_BLOQUEADO": ("accesos", "Bloqueo por demasiados intentos"),
     "SEGUNDO_FACTOR_CONFIGURADO": ("accesos", "Configuró la app de códigos"),
@@ -199,7 +201,8 @@ def renglones(bitacoras: list[Bitacora]) -> list[Renglon]:
     emp_rep = {
         i
         for b in bitacoras
-        if b.accion == "REPORTE_VERIFICADO" and (i := _entero(_dict(b.detalle).get("empresa")))
+        if b.accion in ("REPORTE_VERIFICADO", "REPORTE_EXPORTADO")
+        and (i := _entero(_dict(b.detalle).get("empresa")))
     }
     cat_empresas = {x.pk: x.nombre for x in Empresa.objects.filter(pk__in=emp_rep)}
     usr_ids = {i for b in bitacoras if b.objeto_tipo == "User" and (i := _entero(b.objeto_id))}
@@ -243,8 +246,22 @@ def renglones(bitacoras: list[Bitacora]) -> list[Renglon]:
             extra = ("Cambió: " + ", ".join(nombres) + ".") if nombres else ""
             if d.get("reemplaza"):
                 extra += " Reemplaza otra versión de esa fecha."
-        elif b.accion == "REPORTE_VERIFICADO":
+        elif b.accion == "REPORTE_CONTRASENA_VISTA":
+            mes = str(d.get("mes", ""))
+            objeto = f"del mes {mes}" if len(mes) == 7 and mes[4] == "-" else ""
+        elif b.accion in ("REPORTE_VERIFICADO", "REPORTE_EXPORTADO"):
             objeto, extra = _verificado(d, cat_empresas)
+            if b.accion == "REPORTE_EXPORTADO":
+                formato = {"xlsx": "Excel", "pdf": "PDF"}.get(str(d.get("formato")), "")
+                mes = str(d.get("contrasena_mes", ""))
+                extra = " ".join(
+                    x
+                    for x in (
+                        f"Formato: {formato}." if formato else "",
+                        f"Contraseña del mes {mes}." if len(mes) == 7 else "",
+                    )
+                    if x
+                )
             href = _url(
                 "panel:reportes",
                 empresa=_entero(d.get("empresa")),

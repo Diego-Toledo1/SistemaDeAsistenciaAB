@@ -19,6 +19,7 @@ from django.db import models
 from django.utils import timezone
 
 from asistencia.catalogos.models import Empresa
+from asistencia.comun.inmutable import SoloInsercion
 
 NIVELES = ("zona", "ciudad", "servicio")
 PERIODOS = ("DIARIO", "SEMANAL", "MENSUAL", "ANUAL")
@@ -68,3 +69,30 @@ class VerificacionReporte(models.Model):
 
     def __str__(self) -> str:
         return f"Verificación {self.periodo} {self.desde} de {self.autor_id}"
+
+
+class ContrasenaMensual(SoloInsercion):
+    """La contraseña de los reportes exportados en un mes (D-134, D-143).
+
+    Se genera la primera vez que se necesita y no cambia. Se guarda cifrada con
+    AES-256-GCM y una llave que vive fuera de la base (``REPORTES_LLAVE``); el
+    mes va como dato asociado, así que una contraseña no sirve para otro mes.
+    """
+
+    id = models.BigAutoField(primary_key=True)
+    año = models.PositiveSmallIntegerField()
+    mes = models.PositiveSmallIntegerField()
+    nonce = models.BinaryField(max_length=12)
+    cifrada = models.BinaryField(max_length=128)
+    creada_en = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["año", "mes"], name="contrasena_una_por_mes"),
+            models.CheckConstraint(
+                condition=models.Q(mes__gte=1, mes__lte=12), name="contrasena_mes_valido"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Contraseña de {self.mes}/{self.año}"

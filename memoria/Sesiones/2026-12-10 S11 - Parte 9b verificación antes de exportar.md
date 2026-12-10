@@ -42,3 +42,24 @@ donde: Claude Code (terminal)
 
 1. Skill de ciberseguridad: revisar su contenido, instalarla y hacer la pasada de seguridad.
 2. Parte 9c: Excel y PDF cifrados; solo exporta una verificación confirmada cuya huella siga igual.
+
+## Continuación: parte 9c (2026-12-10)
+
+- Librerías (D-143): XlsxWriter, msoffcrypto-tool, reportlab y pypdf[crypto]; pip-audit sin vulnerabilidades. Imágenes de Docker reconstruidas.
+- El usuario pidió (D-144): prueba de ida y vuelta del cifrado de Excel y revisión a mano en Excel y LibreOffice; nada sin cifrar en disco; AES-256 explícito en pypdf.
+- Hecho:
+  - `ContrasenaMensual`, de solo inserción, cifrada con AES-256-GCM y la llave `REPORTES_LLAVE`.
+  - `contrasenas.py`, `excel.py`, `pdf.py` y `exportacion.py`.
+  - Vistas para descargar y "Mostrar contraseña".
+  - Bitácora `REPORTE_EXPORTADO` y `REPORTE_CONTRASENA_VISTA`.
+  - ESPECIFICACION 7.2, v0.21.
+- Pruebas: 22 nuevas, ordenadas por prioridad. Dos se comprobaron con mutación: la de nada en disco y la de que la contraseña no sale en reportes de error.
+- Comprobación externa: `pdfinfo` dice AES-256 y `qpdf` dice R=6; LibreOffice no abre el Excel sin contraseña.
+- Revisión independiente: 0 altas, 3 medias, 5 bajas.
+  - Corregido: variables sensibles, descifrado de vuelta al cifrar el Excel, `/StmF` y `/StrF` en el PDF, pruebas débiles y `no-store`.
+  - Documentado como riesgo: la entropía de la llave de msoffcrypto y la pérdida de la llave a mitad de mes (queda pendiente decidir el procedimiento).
+- Verificación:
+  - pytest: 1642 pasan.
+  - Navegador: celular 352 y panel 913.
+  - ruff y mypy limpios; sin migraciones pendientes.
+

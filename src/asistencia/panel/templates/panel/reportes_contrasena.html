@@ -1,0 +1,10 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Contraseña de los reportes{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Contraseña de los reportes de {{ mes }}</h1><p>Abre los archivos de Excel y PDF exportados en {{ mes }}. Compártela solo con quien deba abrirlos y por un medio distinto al archivo.</p></div><a class="boton claro" href="{% url 'panel:reportes' %}">Volver a Reportes</a></div>
+<section class="caja" aria-labelledby="t-clave">
+  <h2 id="t-clave" class="vo">Contraseña</h2>
+  <p class="clave-mensual num" translate="no" autocapitalize="off" spellcheck="false">{{ contrasena }}</p>
+  <p class="chico suave">Sin espacios; los guiones son parte de la contraseña. No lleva las letras I, L, O ni los números 0 y 1, para que no se confundan. Esta consulta quedó en la bitácora.</p>
+</section>
+{% endblock %}

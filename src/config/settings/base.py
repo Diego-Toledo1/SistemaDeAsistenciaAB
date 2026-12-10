@@ -222,3 +222,7 @@ DATOS_DE_PRUEBA = False
 # Reportes (P-007, especificación 7.1): segundos mínimos con el reporte a la vista
 # antes de poder exportarlo. Regla de negocio: se ajusta aquí, no en el código.
 REPORTES_SEGUNDOS_VERIFICACION = 60
+
+# Llave (32 bytes en base64) que cifra la contraseña mensual de los reportes
+# (D-134). Vive fuera de la base. Vacía: no se exporta (se avisa en Reportes).
+REPORTES_LLAVE = os.environ.get("REPORTES_LLAVE", "").strip()

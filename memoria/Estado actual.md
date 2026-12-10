@@ -2,7 +2,7 @@
 tipo: estado
 actualizado: 2026-12-10
 ultima_sesion: "[[2026-12-10 S11 - Parte 9b verificación antes de exportar]]"
-fase: Fase 2 completa en desarrollo; panel parte 7 completa; partes 9a y 9b (reportes) hechas
+fase: Fase 2 completa en desarrollo; panel parte 7 completa; partes 9a, 9b y 9c (reportes) hechas
 ---
 
 # Estado actual
@@ -12,24 +12,28 @@ fase: Fase 2 completa en desarrollo; panel parte 7 completa; partes 9a y 9b (rep
 - Fases 1 y 2 completas en desarrollo. → [[P-015 Fase 2 celular del puesto]], [[P-016 Alta y contraseña de administradores]]
 - Panel: partes 1 a 7 construidas; reportes 9a (vista previa) y 9b (verificación antes de exportar) construidas y en GitHub. → [[P-018 Propuesta de paneles RH y supervisor]], [[P-006 Exportación cifrada Excel y PDF]], [[P-007 Verificación obligatoria antes de exportar]]
 - 9b (D-139, D-140): anomalías marcadas por persona, lo revisado en Incidencias cuenta, 60 s contados por el servidor, recorrido del inicio al final, pregunta final y constancia `REPORTE_VERIFICADO` en la bitácora. La huella del contenido detecta cambios; las marcas válidas se conservan.
-- Parte 9 (D-135): 9c Excel y PDF cifrados con contraseña mensual guardada en el servidor (D-134); 9d automático y archivo (espera a la empresa).
+- 9c (D-143, D-144): Excel y PDF cifrados con AES-256 desde la verificación confirmada; contraseña del mes en que se exporta, guardada cifrada con `REPORTES_LLAVE`; "Mostrar contraseña" para todo administrador, con bitácora. Todo en memoria. ESPECIFICACION 7.2.
+- 9d (automático y archivo) espera a la empresa.
 - Última verificación (2026-12-10):
-  - pytest: 1620 pasan.
+  - pytest: 1642 pasan.
   - Navegador: celular 352 y panel 913.
-  - ruff sin errores; mypy con los 26 errores previos en tres archivos de pruebas.
+  - ruff sin errores; mypy de `src` sin errores.
   - Sin migraciones pendientes.
-- Especificación en v0.20. Sin desplegar ni probar en un celular real. Nada aprobado por el jefe.
+- Especificación en v0.21. Sin desplegar ni probar en un celular real. Nada aprobado por el jefe.
 
 - Demostración local (2026-12-10): base `asistencia_demo` (120 personas, 45 días de checadas inventadas) servida en 127.0.0.1:8000 por el contenedor `asistencia-demo`. La base de trabajo `asistencia` no se tocó (sus checadas llegan al 2026-12-03).
 - Ciberseguridad: 13 skills de terceros en `.claude/skills/` para usarlas como lista de verificación desde ahora y para la pasada final (D-141). → [[P-020 Revisión de ciberseguridad]]
 
 ## Próximo paso
 
-1. Parte 9c: revisar e instalar `openpyxl`, `msoffcrypto-tool`, `reportlab` y `pypdf`; llave de cifrado de la contraseña en una variable de entorno; exportar solo una verificación confirmada cuya huella siga igual.
-2. Despliegue: espera a la empresa. → [[P-010 Infraestructura y acceso privado]]
+1. El usuario abre a mano una muestra cifrada en Excel y en LibreOffice (D-144). Para exportar en local hace falta `REPORTES_LLAVE` en `.env`; la genera el usuario.
+2. Lo que siga del plan: 9d espera a la empresa; luego despliegue, pruebas en celular real, P-021 diseño visual y P-020 pasada de ciberseguridad.
+3. Despliegue: espera a la empresa. → [[P-010 Infraestructura y acceso privado]]
 
 ## Esperando respuesta del usuario o del jefe
 
+- Qué hacer si se pierde `REPORTES_LLAVE` a mitad de mes (hoy no se exporta hasta el mes siguiente).
+- Criterios de la 9c: formato de la contraseña (16 caracteres en 4 grupos) y nombre del archivo.
 - Criterios de la 9b (D-140): 10 minutos de inactividad, recorrido del inicio al final, marcas por anomalía, todas las incidencias como anomalías.
 - Reporte anual: ¿se conserva el detalle por persona y por mes debajo de la información general de los 12 meses? (D-138)
 - Incidencias: periodo por omisión, las 13 incidencias del filtro y si los días sin calcular deben listarse (D-100).

@@ -16,6 +16,12 @@
   <div class="campo"><label for="r-fecha">Fecha</label><input id="r-fecha" name="fecha" type="date" min="{{ minimo|date:'Y-m-d' }}" max="{{ maximo|date:'Y-m-d' }}" value="{{ fecha|date:'Y-m-d' }}" aria-describedby="r-fecha-ayuda"><span id="r-fecha-ayuda" class="chico suave">Cualquier día del periodo: la semana va de lunes a domingo.</span></div>
   <div class="acciones-filtro"><button class="boton" type="submit">Ver reporte</button>{% if pedido.empresa or pedido.lugar or pedido.periodo %}<a class="boton claro" href="{% url 'panel:reportes' %}">Empezar de nuevo</a>{% endif %}</div>
 </form>
+<section class="caja contrasena" id="contrasena" aria-labelledby="t-contrasena">
+  <div><h2 id="t-contrasena">Contraseña de los reportes de {{ mes_contrasena }}</h2>
+  <p class="chico suave">Todo lo que se exporta en {{ mes_contrasena }} se abre con la misma contraseña. Cada vez que alguien la muestra queda en la bitácora.</p></div>
+  {% if hay_llave %}<form method="post" action="{% url 'panel:reportes_contrasena' %}">{% csrf_token %}<button class="boton claro" type="submit">Mostrar contraseña</button></form>
+  {% else %}<p class="aviso">Falta configurar la llave de cifrado en el servidor (REPORTES_LLAVE): no se puede exportar.</p>{% endif %}
+</section>
 {% if reporte %}
 {% if reporte.personas %}
 <form class="caja verificar" method="post" action="{% url 'panel:verificar_reporte' %}">

@@ -283,3 +283,14 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
   - La base exige recorrido para una verificación confirmada.
   → [[P-007 Verificación obligatoria antes de exportar]]
 - **D-141** Ciberseguridad (usuario, 2026-12-10): se guardan 13 de las 818 skills de `mukul975/anthropic-cybersecurity-skills` (las que aplican a una app Django detrás de VPN). La pasada completa se hace al final del proyecto; desde ahora cada parte se construye con buena defensa usando esas skills como lista de verificación. Sus scripts solo se corren contra el servidor local. → [[P-020 Revisión de ciberseguridad]]
+- **D-142** Diseño visual (usuario, 2026-12-10): la etapa de diseño visual profesional (colores y partes que se ven mal) va al final, cuando esté toda la lógica del sistema. Se conserva la distribución de la información. → [[P-021 Diseño visual profesional al final]]
+- **D-143** Parte 9c, respuestas del usuario (2026-12-10):
+  - Librerías autorizadas: XlsxWriter (en lugar de openpyxl, sin versiones desde 2024-06), msoffcrypto-tool, reportlab (con Pillow, D-082) y pypdf con cryptography.
+  - La contraseña mensual es la **del mes en que se exporta**: todo lo exportado en diciembre se abre con la de diciembre.
+  - **Todo administrador** puede ver la contraseña en Reportes con "Mostrar contraseña"; cada vez queda en la bitácora (sin la contraseña).
+  → [[P-006 Exportación cifrada Excel y PDF]]
+- **D-144** Requisitos del usuario para la 9c (2026-12-10):
+  1. El cifrado de msoffcrypto-tool es experimental según sus autores (solo OOXML): se queda, con prueba automática (cifrar, descifrar con la misma librería y comparar; además confirmar AES-256 en el encabezado y que una contraseña incorrecta no abre). Abrirlo una vez a mano en Excel y en LibreOffice.
+  2. El archivo sin cifrar nunca toca el disco: Excel y PDF se generan y cifran en memoria (`io.BytesIO`); en la 9c se envían directo al navegador.
+  3. pypdf con `algorithm="AES-256"` explícito (sin él puede quedar RC4) y prueba que lo compruebe con `PdfReader`. La contraseña nunca en el código ni en los logs.
+  → [[P-006 Exportación cifrada Excel y PDF]]

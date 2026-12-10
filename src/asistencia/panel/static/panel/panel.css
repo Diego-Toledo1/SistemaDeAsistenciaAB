@@ -200,3 +200,7 @@ details.version { border-top: 1px solid var(--linea); padding: 10px 0; } details
 .persona-anomalias form.marcar { margin: 0; }
 .faltantes { margin: 0; padding-left: 20px; color: var(--suave); }
 .final-reporte form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .final-reporte form p { margin: 0; }
+/* Exportar (9c). */
+.caja.contrasena { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; } .caja.contrasena h2 { margin: 0 0 4px; font-size: 18px; } .caja.contrasena p { margin: 0; max-width: 70ch; }
+.clave-mensual { font-size: 28px; font-weight: 600; letter-spacing: .08em; margin: 0; overflow-wrap: anywhere; user-select: all; }
+.caja.exportar { display: grid; gap: 12px; } .caja.exportar h2, .caja.exportar p { margin: 0; }
