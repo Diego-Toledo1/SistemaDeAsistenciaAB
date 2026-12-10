@@ -123,7 +123,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-11-30, D-034) Segundo factor para los administradores en el admin de Django (la especificación lo pide). → [[P-015 Fase 2 celular del puesto]]
 - [x] (2026-12-07, respondidas; ver D-114, D-115 y P-019) Preguntas al usuario sobre la 7b y P-019: aviso inmediato (qué acciones y dónde), qué es "quitar falta" en el reporte, cuándo se marca una falta manual, registro de varios guardias a la vez, horario en el alta, y si "nombre completo" exige al menos nombre y dos apellidos. → [[P-019 Quitar falta y falta manual]]
 - [x] (2026-12-07, confirmado) "Quitar falta" hace que el día ya no cuente como falta. → [[P-019 Quitar falta y falta manual]]
-- [ ] Importar empleados desde Excel: cuándo y con qué columnas (necesita una librería para leer Excel). → [[P-018 Propuesta de paneles RH y supervisor]]
+- [ ] Importar empleados desde Excel: plan y dependencias aprobados (2026-12-10, D-150); falta programarlo. → [[P-022 Importar empleados desde Excel]]
 - [ ] Corregir la fecha de ingreso desde el panel (no está en la 7b1: mueve el historial de puesto y horario). → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-12-07, hecho en la 7b2) 7b2: al cambiar de puesto a alguien sin historial (datos sembrados), crear primero su asignación desde el ingreso con el puesto anterior.
 - [x] (2026-12-07, hecho en la 7b2) 7b2: deshacer una baja revisa el nombre repetido con `_candado()` y `nombre_repetido` (D-118).

@@ -1,7 +1,7 @@
 ---
 tipo: peticion
 id: P-022
-estado: definida
+estado: en-desarrollo
 creada: 2026-12-10
 actualizada: 2026-12-10
 aprobado_jefe: false
@@ -22,3 +22,4 @@ Relacionadas: [[P-018 Propuesta de paneles RH y supervisor]]
 
 - **2026-12-10** Petición original: "un apartado para poder importar un excel con los datos y el mismo sistema rellene todo automáticamente"; antes de importar, el dashboard avisa qué se registrará; si faltan datos se avisa y se ajusta el Excel.
 - **2026-12-10** Agregado: opción para descargar la plantilla antes de importar, "así nada más" (motivo: que no haya errores; lo pidió el usuario).
+- **2026-12-10** Aprobó el plan y las dependencias openpyxl y defusedxml (D-150). Pendiente de programar.

@@ -88,3 +88,9 @@ donde: Claude Code (terminal)
 - Verificación: 1684 pruebas pasan; ruff, formato y mypy limpios; sin migraciones pendientes.
 - Sin subir: 3f351aa, 26b5df2, cea87d1 (falta autorización del usuario).
 - Siguiente: importación de empleados por Excel (P-022), plan y dependencia por confirmar.
+
+## Cierre (2026-12-10)
+
+- Subido a GitHub hasta 0518b07, con autorización del usuario.
+- Plan de importación por Excel aprobado con openpyxl y defusedxml (D-150); queda para la próxima sesión.
+- Próxima sesión: programar P-022 y después los resúmenes visuales (D-146).
