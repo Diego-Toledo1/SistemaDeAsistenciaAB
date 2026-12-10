@@ -109,7 +109,7 @@ def _incidencias(e: Empleado, dia: date) -> frozenset[Incidencia]:
     return frozenset() if r is None else r.incidencias
 
 
-def _revisar(cliente: Client, e: Empleado, **cambios: str) -> Client:
+def _revisar(cliente: Client, e: Empleado, **cambios: str) -> Any:
     datos = {
         "empleado": str(e.pk),
         "fecha": "2026-11-23",
@@ -255,7 +255,7 @@ def test_parametros_raros_no_rompen(cliente: Client, ana: Empleado, params: dict
 
 def test_pantalla_de_revisar(cliente: Client, ana: Empleado) -> None:
     html = cliente.get(
-        REVISAR, {"empleado": ana.pk, "fecha": "2026-11-23", "incidencia": "FALTA"}
+        REVISAR, {"empleado": str(ana.pk), "fecha": "2026-11-23", "incidencia": "FALTA"}
     ).content.decode()
     assert "Marcar incidencia revisada" in html and "Ana Incidencia Ficticia" in html
     assert "Lunes 23 de noviembre" in html and 'name="comentario"' in html
@@ -311,7 +311,7 @@ def test_doble_envio_guarda_una(cliente: Client, ana: Empleado) -> None:
 def test_revisada_ya_no_ofrece_el_formulario(cliente: Client, ana: Empleado) -> None:
     _revisar(cliente, ana)
     html = cliente.get(
-        REVISAR, {"empleado": ana.pk, "fecha": "2026-11-23", "incidencia": "FALTA"}
+        REVISAR, {"empleado": str(ana.pk), "fecha": "2026-11-23", "incidencia": "FALTA"}
     ).content.decode()
     assert "Ya está revisada" in html and 'name="comentario"' not in html
 
@@ -331,7 +331,7 @@ def test_incidencia_corregida_ya_no_se_revisa(
     for tipo, h in [("ENTRADA", 7), ("SALIDA_COMIDA", 12), ("REGRESO_COMIDA", 13), ("SALIDA", 15)]:
         _checar(ana, dispositivo, LUNES, tipo, h)
     html = cliente.get(
-        REVISAR, {"empleado": ana.pk, "fecha": "2026-11-23", "incidencia": "FALTA"}
+        REVISAR, {"empleado": str(ana.pk), "fecha": "2026-11-23", "incidencia": "FALTA"}
     ).content.decode()
     assert "ya no aparece en ese día" in html and 'name="comentario"' not in html
     tabla = cliente.get(LISTA, {"incidencia": "FALTA"}).content.decode()
@@ -519,7 +519,7 @@ def test_ya_revisada_gana_al_comentario_malo(cliente: Client, ana: Empleado) -> 
     _revisar(cliente, ana)
     r = cliente.post(
         REVISAR,
-        {"empleado": ana.pk, "fecha": "2026-11-23", "incidencia": "FALTA", "comentario": "1"},
+        {"empleado": str(ana.pk), "fecha": "2026-11-23", "incidencia": "FALTA", "comentario": "1"},
         follow=True,
     )
     html = r.content.decode()

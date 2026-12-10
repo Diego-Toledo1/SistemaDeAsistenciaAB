@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from unittest.mock import ANY, patch
@@ -22,8 +23,17 @@ from asistencia.dispositivos import servicios as celulares
 from asistencia.dominio.tiempo import fecha_local
 from asistencia.personal.models import Empleado
 from asistencia.registros.models import AccionCorreccion, Checada, Correccion, MensajeDuda
+from tests.integracion.utiles import a_mediodia
 
 pytestmark = [pytest.mark.django_db, pytest.mark.integracion]
+
+
+@pytest.fixture(autouse=True)
+def _a_mediodia() -> Iterator[None]:
+    """Fuera de la medianoche: el "hoy" del centro y el del puesto coinciden."""
+    with a_mediodia():
+        yield
+
 
 IDENTIFICAR = "/celular/api/identificar/"
 CHECAR = "/celular/api/checar/"

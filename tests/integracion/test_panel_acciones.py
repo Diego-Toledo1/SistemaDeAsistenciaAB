@@ -111,8 +111,15 @@ def _version(e: Empleado, fecha: date = LUNES) -> str:
     return version_del_dia(checadas_del_dia(e, fecha))
 
 
-def _corregir(cliente: Client, e: Empleado, fecha: date = LUNES, **datos: str) -> str:
+def _corregir(
+    cliente: Client,
+    e: Empleado,
+    fecha: date = LUNES,
+    campos: dict[str, str] | None = None,
+    **extra: str,
+) -> str:
     """Al guardar se manda la versión del día que se vio, como hace la confirmación."""
+    datos = {**(campos or {}), **extra}
     if datos.get("paso") == "guardar":
         datos.setdefault("version", _version(e, fecha))
     r = cliente.post(f"/panel/empleados/{e.pk}/corregir/?fecha={fecha.isoformat()}", datos)
@@ -288,7 +295,7 @@ def test_ajustar_hora_pide_confirmacion_y_guarda(
         "hora": "06:50",
         "motivo": "El celular tardó en abrir",
     }
-    html = _corregir(cliente, ana, paso="revisar", **datos)
+    html = _corregir(cliente, ana, paso="revisar", campos=datos)
     assert "¿Guardar esta corrección?" in html and "Ajustar la hora a 6:50 a.m." in html
     assert not Correccion.objects.exists()  # revisar no guarda
     assert f'name="version" value="{_version(ana)}"' in html
@@ -360,15 +367,15 @@ def test_anular(cliente: Client, ana: Empleado, jornada: dict[str, Checada], jef
         "accion": "ANULAR",
         "motivo": "Se checó por error",
     }
-    assert "Hay checadas posteriores" in _corregir(cliente, ana, paso="guardar", **datos)
+    assert "Hay checadas posteriores" in _corregir(cliente, ana, paso="guardar", campos=datos)
     assert not Correccion.objects.exists()
     salida = {
         "checada": str(jornada["SALIDA"].pk),
         "accion": "ANULAR",
         "motivo": "Se checó por error",
     }
-    assert "Anular no se puede deshacer" in _corregir(cliente, ana, paso="revisar", **salida)
-    _corregir(cliente, ana, paso="guardar", **salida)
+    assert "Anular no se puede deshacer" in _corregir(cliente, ana, paso="revisar", campos=salida)
+    _corregir(cliente, ana, paso="guardar", campos=salida)
     k = Correccion.objects.get()
     assert (k.accion, k.checada_id, k.instante_corregido) == ("ANULAR", jornada["SALIDA"].pk, None)
     assert Bitacora.objects.filter(accion="CHECADA_ANULADA", actor=jefe).count() == 1
@@ -376,7 +383,7 @@ def test_anular(cliente: Client, ana: Empleado, jornada: dict[str, Checada], jef
     # Ya anulada: no se ofrece ni se acepta otra vez.
     html = cliente.get(f"/panel/empleados/{ana.pk}/corregir/?fecha=2026-11-23").content.decode()
     assert 'value="' + str(jornada["SALIDA"].pk) + '"' not in html and "Anulada" in html
-    _corregir(cliente, ana, paso="guardar", **salida)
+    _corregir(cliente, ana, paso="guardar", campos=salida)
     assert Correccion.objects.count() == 1
 
 
@@ -467,8 +474,8 @@ def test_doble_envio_guarda_una_sola_correccion(
         "hora": "06:50",
         "motivo": "Doble clic",
     }
-    _corregir(cliente, ana, **datos)
-    assert CAMBIO_EN_EL_DIA in _corregir(cliente, ana, **datos)
+    _corregir(cliente, ana, campos=datos)
+    assert CAMBIO_EN_EL_DIA in _corregir(cliente, ana, campos=datos)
     assert Correccion.objects.count() == 1
     assert Bitacora.objects.filter(accion="CHECADA_AJUSTADA").count() == 1
 

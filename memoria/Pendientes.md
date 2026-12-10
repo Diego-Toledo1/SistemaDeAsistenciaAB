@@ -29,13 +29,13 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-12-01, D-078 a D-080) Tres empresas: lugar compartido, acceso de los administradores y título del celular.
 - [ ] Tres empresas: datos, logos y razón social. Homónimos de distinta empresa en el mismo puesto: hoy se resuelve con "Pide ayuda".
 - [x] (2026-12-01, D-081) Checar en vacaciones: se permite, con incidencia. → [[P-005 Dashboard del administrador]]
-- [ ] Zona: estructura provisional zona, ciudad y servicio (D-057); faltan los datos reales de la empresa y agregar zona y ciudad al modelo, que hoy no existen. Semillas de prueba mientras tanto. → [[P-005 Dashboard del administrador]]
+- [ ] Zona: estructura provisional zona, ciudad y servicio (D-057); faltan los datos reales de la empresa (zona y ciudad ya existen en el modelo y en Catálogos desde la 7a; se podrán cargar con la importación de Excel, P-022). → [[P-005 Dashboard del administrador]]
 - [x] (2026-12-01, D-061 a D-070) Panel: respuestas a las anomalías de la propuesta del usuario. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-12-01, D-068) Contenido de los reportes: el usuario decía "entradas y salidas de los guardias"; confirmar si comida, incidencias y personal de limpieza siguen incluidos. → [[P-006 Exportación cifrada Excel y PDF]]
 - [ ] Foto de empleados: texto del aviso de privacidad (D-077), almacenamiento privado (D-066). Pillow autorizado (D-082). → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] Programar la suspensión y reactivación de celulares (D-076). → [[P-015 Fase 2 celular del puesto]]
 - [ ] Plantilla del reporte, logos y formato de la ubicación. → [[P-006 Exportación cifrada Excel y PDF]], [[P-012 Ubicación en el reporte]]
-- [ ] Almacenamiento de reportes (local / nube) y qué pasa al vencer el plazo. → [[P-009 Conservación de documentos]]
+- [x] Almacenamiento de reportes (local / nube) y qué pasa al vencer el plazo. → [[P-009 Conservación de documentos]] (2026-12-10: el sistema no guarda reportes; cada empresa guarda sus archivos, D-146)
 - [ ] Zona horaria de cada puesto: México tiene varias y los retardos se calculan en la hora local del puesto. Va en los catálogos. → [[P-004 Faltas y retardos]]
 - [ ] Dominio propio para el certificado HTTPS (la PWA exige HTTPS aun dentro de la VPN). → [[P-010 Infraestructura y acceso privado]]
 - [ ] ¿El día de la baja cuenta como día laboral del empleado? (supuesto actual: sí). → [[P-004 Faltas y retardos]]
@@ -66,7 +66,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-12-02, D-089) Entrar por la ruta del admin y después abrir `/panel/`: el usuario confirma que así está bien. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-12-03) Panel, parte 4 revisada dos veces y subida a GitHub (`20d290b`). → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] (D-092) Al desplegar: desactivar o filtrar el registro de consultas de `/panel/` en el proxy (el nombre buscado va en la URL). → [[P-010 Infraestructura y acceso privado]]
-- [ ] (D-090) Reportes: incluir la nota de zona horaria en cada exportación (parte 9). → [[P-006 Exportación cifrada Excel y PDF]]
+- [x] (D-090) Reportes: incluir la nota de zona horaria en cada exportación (parte 9). → [[P-006 Exportación cifrada Excel y PDF]] (2026-12-10: hecho en la 9c, Excel y PDF)
 - [x] (2026-12-03) Diseño: lo feo era el admin de Django; `/panel/` le gusta al usuario. Un solo panel para todo: el panel absorbe lo del admin de Django (parte 7).
 - [ ] Propuesta sin respuesta: al terminar de entrar, mandar directo a `/panel/` en vez del admin de Django (D-094: el admin se queda como está).
 - [x] (2026-12-03) Panel, parte 5a: escrita, revisada (D-096) y subida a GitHub (`d193055`). → [[P-018 Propuesta de paneles RH y supervisor]]
@@ -80,12 +80,12 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] (D-100) Incidencias: confirmar periodo por omisión (7 días naturales; el diseño decía 6 laborales y hoy), las 13 incidencias en el filtro y que los días que no se pudieron calcular no aparezcan como incidencias. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] Prueba de navegador: una corrida de 4 se cortó por una espera de 30 s antes de imprimir resultados (probablemente la del celular, sin cambios en esta parte); las otras 3 pasaron. Vigilar si se repite.
 - [x] (2026-12-04) Panel, parte 5 completa (5a, 5b y 5c) y en GitHub (`f0fe1de`). → [[P-018 Propuesta de paneles RH y supervisor]]
-- [ ] Panel: programar las partes 6 a 9; cada parte se autoriza.
-- [ ] `tests/integracion/test_concurrencia.py` corrido solo falla (9 a 11 pruebas: la base clonada no tiene columnas de migraciones recientes); en la suite completa pasa. Previo a la parte 6 (comprobado sin los cambios). Investigar.
+- [x] Panel: programar las partes 6 a 9; cada parte se autoriza. (2026-12-10: hechas)
+- [x] `tests/integracion/test_concurrencia.py` corrido solo falla (9 a 11 pruebas: la base clonada no tiene columnas de migraciones recientes); en la suite completa pasa. Previo a la parte 6 (comprobado sin los cambios). Investigar. (2026-12-10: pytest-django no preparaba la base de pruebas y el clon salía de la base de trabajo, solo como plantilla y sin escribir en ella; ahora hay un seguro que no clona una base que no sea de pruebas)
 - [ ] Celular de 320 px con homónimo (puesto a la vista), empresa de nombre largo y botón de duda: el botón principal queda a la vista solo en parte (hay que desplazar). Revisar con el usuario si molesta.
-- [ ] mypy: 26 errores previos en pruebas de la parte 5 (tipos del cliente de pruebas y `CorreccionInvalida` sin exportar); antes no se vieron por la caché compartida. Corregir en un commit aparte (pedir autorización).
+- [x] mypy: 26 errores previos en pruebas de la parte 5 (tipos del cliente de pruebas y `CorreccionInvalida` sin exportar); antes no se vieron por la caché compartida. Corregir en un commit aparte (pedir autorización). (2026-12-10: `mypy src tests` sin errores; una prueba de exportación usaba el dato asociado viejo y se corrigió)
 - [x] (2026-12-07, D-101) Parte 6: plan aprobado; 3 dudas por día, 10 min, comentario al marcar atendido, sin duda después de la salida. → [[P-018 Propuesta de paneles RH y supervisor]]
-- [ ] Aplicar `registros.0004` a `0007`, `personal.0003`, `personal.0004`, `catalogos.0003` y `configuracion.0004` en la base de desarrollo antes de la siguiente demostración en vivo. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] Aplicar `registros.0004` a `0007`, `personal.0003`, `personal.0004`, `catalogos.0003` y `configuracion.0004` en la base de desarrollo antes de la siguiente demostración en vivo. → [[P-018 Propuesta de paneles RH y supervisor]] (2026-12-10: la base de desarrollo tiene todas las migraciones)
 - [x] (2026-11-30) Parte 4 de P-015 terminada, revisada y subida a GitHub. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Servir los archivos estáticos en producción (CSS y JS del celular); va con el despliegue.
 - [ ] Aviso de privacidad antes de pedir la ubicación a personal real. → [[P-012 Ubicación en el reporte]]
@@ -96,7 +96,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-12-09) Parte 7c (Registrar asistencia, marcar y quitar falta) escrita, revisada (D-123) y en commit local. → [[P-019 Quitar falta y falta manual]]
 - [x] (2026-12-09, `64839ef`) Subir la 7c a GitHub.
 - [ ] (D-122) Revisar con el usuario los criterios de la 7c: falta quitada fuera del porcentaje, marcar solo en días laborales sin vacaciones, ajuste que deja de aplicar si después hay vacaciones o baja. → [[P-019 Quitar falta y falta manual]]
-- [ ] (D-122) Reportes (parte 9): mostrar en el reporte exportado la falta marcada o quitada con la fecha y hora en que se registró (P-019). → [[P-006 Exportación cifrada Excel y PDF]]
+- [x] (D-122) Reportes (parte 9): mostrar en el reporte exportado la falta marcada o quitada con la fecha y hora en que se registró (P-019). → [[P-006 Exportación cifrada Excel y PDF]] (2026-12-10: va en las observaciones del Excel y el PDF)
 - [ ] Aprobación del jefe de todo lo anterior.
 
 ## Tareas técnicas
@@ -130,13 +130,13 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-12-09, `147f56f`) Subir la parte de Horarios. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] Criterios de Horarios (D-125) para revisar con el usuario: jornada mínima de 1 hora, nombre no repetido también contra inactivos, mismo horario rechazado. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [ ] Cambio de horario masivo (varias personas a la vez): "después, si hace falta" (D-124). → [[P-018 Propuesta de paneles RH y supervisor]]
-- [ ] Subir la parte Celulares (commit local del 2026-12-09) cuando el usuario lo autorice. → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] Subir la parte Celulares (commit local del 2026-12-09) cuando el usuario lo autorice. → [[P-018 Propuesta de paneles RH y supervisor]] (2026-12-10: ya está en GitHub, 57837d3)
 - [ ] Puesto inactivo: sus celulares hoy muestran la pantalla de activación (pedir código), igual que uno revocado; con el aviso de suspendido (D-127) quizá convenga un aviso parecido ("Este puesto está inactivo"). Proponer al usuario. → [[P-015 Fase 2 celular del puesto]]
 - [ ] Criterios de Celulares (D-128) para revisar con el usuario: revocar con motivo, la pantalla de activación también muestra el aviso de suspendido. → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-12-10, `fb75a36`) Subidos `618dc55` (Bitácora y Administradores) y la 9a.
 - [x] (2026-12-09, D-138) Reporte anual: información general de los 12 meses. Falta confirmar si se conserva el detalle por persona y por mes. → [[P-006 Exportación cifrada Excel y PDF]]
 - [x] (2026-12-09, D-138) Ubicación del reporte: puesto, servicio, ciudad y zona, sin dirección; los lugares se capturan en Catálogos. → [[P-012 Ubicación en el reporte]]
-- [ ] Cuatro pruebas dependen del reloj real y fallan cerca de la medianoche del centro (cuando en UTC ya es otro día): `test_dudas.py::test_entrada_por_registro_manual_cuenta` y tres de `test_panel_horarios.py` (fecha fuera de rango, asignar desde Asistencia, asignar toma el día del botón). Comprobado el 2026-12-09 a las 11:01 p.m.: fallan igual sin los cambios de la 9a. Fijar su reloj en un commit aparte (pedir autorización).
+- [x] Cuatro pruebas dependen del reloj real y fallan cerca de la medianoche del centro (cuando en UTC ya es otro día): `test_dudas.py::test_entrada_por_registro_manual_cuenta` y tres de `test_panel_horarios.py` (fecha fuera de rango, asignar desde Asistencia, asignar toma el día del botón). Comprobado el 2026-12-09 a las 11:01 p.m.: fallan igual sin los cambios de la 9a. Fijar su reloj en un commit aparte (pedir autorización). (2026-12-10: fijadas a mediodía con time-machine; la causa era el "hoy" del puesto en Cancún contra el del centro; prueba del borde agregada)
 - [x] (2026-12-10) Skills de ciberseguridad revisadas; guardadas 13 en `.claude/skills/`. → [[P-020 Revisión de ciberseguridad]]
 - [ ] Al final del proyecto: pasada completa de ciberseguridad con esas skills (solo contra el servidor local). → [[P-020 Revisión de ciberseguridad]]
 - [x] (2026-12-10) Parte 9b (verificación antes de exportar) escrita, revisada (D-140) y subida. → [[P-007 Verificación obligatoria antes de exportar]]

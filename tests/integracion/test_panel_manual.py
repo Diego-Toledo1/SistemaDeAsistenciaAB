@@ -149,7 +149,7 @@ def test_menu_y_botones(cliente: Client, ana: Empleado) -> None:
 
 
 def test_formulario_con_la_persona_elegida(cliente: Client, ana: Empleado) -> None:
-    html = cliente.get(RUTA, {"empleado": ana.pk, "fecha": "2026-11-23"}).content.decode()
+    html = cliente.get(RUTA, {"empleado": str(ana.pk), "fecha": "2026-11-23"}).content.decode()
     assert f'value="{_etiqueta(ana)}"' in html and 'value="2026-11-23"' in html
     assert "Ana Manual Ficticia" in html  # en la lista de personas
     assert "Puesto 1, Servicio ficticio, Ciudad ficticia (Zona ficticia)" in html
@@ -248,7 +248,8 @@ def test_puesto_inactivo(cliente: Client, ana: Empleado, tijuana: Puesto) -> Non
     # Ya no aparece en la lista; aunque se mande, no se acepta.
     html = _enviar(cliente, "revisar", _datos(ana, puesto=str(tijuana.pk)))
     assert "elige un puesto de la lista" in html
-    from asistencia.registros.manual import CorreccionInvalida, revisar_registro
+    from asistencia.registros.correcciones import CorreccionInvalida
+    from asistencia.registros.manual import revisar_registro
 
     with pytest.raises(CorreccionInvalida, match=PUESTO_INACTIVO):
         revisar_registro(ana.pk, tijuana.pk, LUNES, "ENTRADA", time(7), "Caseta", AHORA)  # type: ignore[arg-type]

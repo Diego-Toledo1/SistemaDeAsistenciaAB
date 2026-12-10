@@ -46,6 +46,12 @@ SERVICIOS = "asistencia.dispositivos.servicios"
 @pytest.fixture
 def base_clonada(django_db_setup: None, django_db_blocker: DjangoDbBlocker) -> Iterator[None]:
     original = connection.settings_dict["NAME"]
+    # Nunca se clona (ni se usa de plantilla) una base que no sea la de pruebas.
+    if not str(original).startswith("test_"):
+        pytest.fail(
+            f"La base {original!r} no es de pruebas. Corre también"
+            " test_usa_la_base_de_pruebas para que pytest-django la prepare."
+        )
     clon = f"{original}_concurrencia"
     q = connection.ops.quote_name
     with django_db_blocker.unblock():
@@ -61,6 +67,14 @@ def base_clonada(django_db_setup: None, django_db_blocker: DjangoDbBlocker) -> I
             connection.settings_dict["NAME"] = original
             with connection._nodb_cursor() as cursor:
                 cursor.execute(f"DROP DATABASE {q(clon)} WITH (FORCE)")
+
+
+@pytest.mark.django_db
+def test_usa_la_base_de_pruebas() -> None:
+    """pytest-django prepara la base de pruebas solo si alguna prueba la pide. Las
+    de este archivo usan un clon y no la piden: esta la pide, así el archivo se
+    puede correr solo."""
+    assert str(connection.settings_dict["NAME"]).startswith("test_")
 
 
 @pytest.fixture

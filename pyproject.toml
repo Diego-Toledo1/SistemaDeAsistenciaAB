@@ -22,6 +22,7 @@ dev = [
     "mypy>=1.13",
     "django-stubs[compatible-mypy]>=5.1",
     "pip-audit>=2.7",
+    "time-machine>=2.15,<4",
 ]
 
 [tool.uv]

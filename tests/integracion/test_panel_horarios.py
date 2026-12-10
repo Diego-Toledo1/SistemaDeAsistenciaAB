@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterator
 from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -11,6 +12,7 @@ import pytest
 from django.contrib.auth.models import User
 from django.db import connection, transaction
 from django.test import Client
+from django.utils import timezone
 
 from asistencia.auditoria.models import Bitacora
 from asistencia.catalogos.models import Empresa, Puesto
@@ -28,9 +30,17 @@ from asistencia.personal.models import (
 )
 from asistencia.registros.calculo import SIN_HORARIO, evaluar_periodo
 from asistencia.registros.models import Checada
-from tests.integracion.utiles import cliente_verificado
+from tests.integracion.utiles import a_mediodia, cliente_verificado
 
 pytestmark = [pytest.mark.django_db, pytest.mark.integracion]
+
+
+@pytest.fixture(autouse=True)
+def _a_mediodia() -> Iterator[None]:
+    """Fuera de la medianoche: el "hoy" del centro y el del puesto coinciden."""
+    with a_mediodia():
+        yield
+
 
 CANCUN = ZoneInfo("America/Cancun")
 MOTIVO = "Cambio de turno pedido por el cliente"
@@ -302,6 +312,24 @@ def test_fecha_fuera_de_rango(
     with pytest.raises(empleados.DatosInvalidos, match=mensaje):
         _asignar(ana, ocho, hoy + timedelta(days=dias), jefe)
     assert not MovimientoEmpleado.objects.filter(tipo=TipoMovimiento.CAMBIO_HORARIO).exists()
+
+
+def test_cerca_de_medianoche_vale_el_dia_del_puesto(
+    ana: Empleado, ocho: Horario, jefe: User
+) -> None:
+    """11:50 p.m. en el centro: en Cancún (el puesto) ya es mañana, y los 60 días
+    se cuentan desde el día del puesto, el mismo que muestra la pantalla."""
+    import time_machine
+
+    centro = datetime.now(ZoneInfo("America/Mexico_City")).replace(
+        hour=23, minute=50, second=0, microsecond=0
+    )
+    with time_machine.travel(centro, tick=False):
+        dia_puesto = timezone.now().astimezone(ZoneInfo("America/Cancun")).date()
+        assert dia_puesto == centro.date() + timedelta(days=1)
+        with pytest.raises(empleados.DatosInvalidos, match="60 días adelante"):
+            _asignar(ana, ocho, dia_puesto + timedelta(days=61), jefe)
+        _asignar(ana, ocho, dia_puesto + timedelta(days=60), jefe)
 
 
 def test_limites_exactos(

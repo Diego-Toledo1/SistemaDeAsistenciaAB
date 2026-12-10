@@ -28,9 +28,11 @@ from typing import Any
 import msoffcrypto
 import pytest
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.http import HttpRequest
 from django.test import Client, override_settings
+from msoffcrypto.format.ooxml import OOXMLFile
 from pypdf import PdfReader
 
 from asistencia.auditoria.models import Bitacora
@@ -207,9 +209,9 @@ def test_contrasena_formato_unica_y_por_mes(db: None) -> None:
     guardada = ContrasenaMensual.objects.get(año=2026, mes=12)
     assert dic.encode() not in bytes(guardada.cifrada)  # nunca en claro en la base
     # Atada a su mes: el mismo cifrado no abre como si fuera de otro mes.
-    llave = AESGCM(base64.b64decode(contrasenas.settings.REPORTES_LLAVE))
+    llave = AESGCM(base64.b64decode(settings.REPORTES_LLAVE))
     with pytest.raises(Exception):  # noqa: B017
-        llave.decrypt(bytes(guardada.nonce), bytes(guardada.cifrada), b"reportes:2027-01")
+        llave.decrypt(bytes(guardada.nonce), bytes(guardada.cifrada), b"reportes:2027-01:v1")
     # No se puede cambiar ni borrar.
     from asistencia.comun.inmutable import RegistroInmutable
 
@@ -413,7 +415,9 @@ def test_pdf_con_flujos_en_claro_no_pasa() -> None:
     canvas.Canvas(b).save()
     w = PdfWriter(clone_from=PdfReader(io.BytesIO(b.getvalue())))
     w.encrypt(user_password="x", owner_password="y", algorithm="AES-256")  # noqa: S106
-    w._encrypt_entry[NameObject("/StmF")] = NameObject("/Identity")
+    entrada = w._encrypt_entry
+    assert entrada is not None
+    entrada[NameObject("/StmF")] = NameObject("/Identity")
     salida = io.BytesIO()
     w.write(salida)
     assert pdf.algoritmo(salida.getvalue()) == (5, 6, "")
@@ -437,7 +441,7 @@ def test_la_contrasena_no_sale_en_un_reporte_de_error(
     def falla(*a: Any, **k: Any) -> None:
         raise RuntimeError("falla de prueba")
 
-    monkeypatch.setattr(excel.OOXMLFile, "encrypt", falla)
+    monkeypatch.setattr(OOXMLFile, "encrypt", falla)
     try:
         ex.exportar(v.pk, jefe, "xlsx", Reloj.ahora)
     except RuntimeError:
