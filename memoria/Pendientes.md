@@ -123,7 +123,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-11-30, D-034) Segundo factor para los administradores en el admin de Django (la especificación lo pide). → [[P-015 Fase 2 celular del puesto]]
 - [x] (2026-12-07, respondidas; ver D-114, D-115 y P-019) Preguntas al usuario sobre la 7b y P-019: aviso inmediato (qué acciones y dónde), qué es "quitar falta" en el reporte, cuándo se marca una falta manual, registro de varios guardias a la vez, horario en el alta, y si "nombre completo" exige al menos nombre y dos apellidos. → [[P-019 Quitar falta y falta manual]]
 - [x] (2026-12-07, confirmado) "Quitar falta" hace que el día ya no cuente como falta. → [[P-019 Quitar falta y falta manual]]
-- [ ] Importar empleados desde Excel: plan y dependencias aprobados (2026-12-10, D-150); falta programarlo. → [[P-022 Importar empleados desde Excel]]
+- [x] Importar empleados desde Excel (2026-12-10: hecha, D-150 y D-151). → [[P-022 Importar empleados desde Excel]]
 - [ ] Corregir la fecha de ingreso desde el panel (no está en la 7b1: mueve el historial de puesto y horario). → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-12-07, hecho en la 7b2) 7b2: al cambiar de puesto a alguien sin historial (datos sembrados), crear primero su asignación desde el ingreso con el puesto anterior.
 - [x] (2026-12-07, hecho en la 7b2) 7b2: deshacer una baja revisa el nombre repetido con `_candado()` y `nombre_repetido` (D-118).
@@ -146,3 +146,9 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] (despliegue) Generar `REPORTES_LLAVE` en el servidor y respaldarla aparte de la base: si se pierde, las contraseñas guardadas no se recuperan. → [[P-006 Exportación cifrada Excel y PDF]]
 - [x] (9c, decidir) Qué hacer si se pierde o se cambia `REPORTES_LLAVE` a mitad de mes (2026-12-10: original y 2 reemplazos por mes, pedidos con la contraseña de entrada del administrador; pasado el límite, con aviso; D-145). → [[P-006 Exportación cifrada Excel y PDF]]
 - [ ] Al final del proyecto (después de toda la lógica): etapa de diseño visual profesional; conservar la distribución (D-142). → [[P-021 Diseño visual profesional al final]]
+
+## Pruebas de navegador: antipatrones a corregir (2026-12-10, reglas del usuario)
+
+- [ ] Quitar las 44 esperas fijas (`waitForTimeout`): 24 en `tests/navegador/panel.cjs` (sobre todo 350 ms antes de cada captura, por la animación de entrada) y 20 en `pantallas.cjs` (850 ms y demoras de los botones). Cambiarlas por condiciones (`getAnimations()` vacío, `waitForURL`, elemento visible) o desactivar animaciones con `prefers-reduced-motion`; para las demoras propias del celular, controlar el reloj con `page.clock`.
+- [ ] Colores exactos: `panel.cjs` compara el fondo con `rgb(25, 27, 31)` / `rgb(241, 242, 244)` y las gráficas con `rgb(0, 0, 0)`; `pantallas.cjs` la alerta con `rgb(255, 196, 0)`. Comprobar intención: oscuro distinto de claro, contraste suficiente o valor de la variable CSS del tema.
+- [ ] `panel.cjs:762` descarta errores en bloque (`errores.length = previos`) por la página 404 de DEBUG: filtrar solo ese aviso con un patrón específico, o mejor correr esa parte con DEBUG=False.

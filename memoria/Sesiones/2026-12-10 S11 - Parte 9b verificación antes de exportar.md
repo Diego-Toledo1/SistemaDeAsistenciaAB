@@ -94,3 +94,14 @@ donde: Claude Code (terminal)
 - Subido a GitHub hasta 0518b07, con autorización del usuario.
 - Plan de importación por Excel aprobado con openpyxl y defusedxml (D-150); queda para la próxima sesión.
 - Próxima sesión: programar P-022 y después los resúmenes visuales (D-146).
+
+## Continuación: importación de empleados por Excel (P-022)
+
+- Programada según D-150 y D-151: plantilla, análisis por renglón, creación de lugares y horarios avisando, confirmación todo o nada, análisis firmado y vigente una hora, subida solo en memoria con topes.
+- Dependencias nuevas: openpyxl 3.1.5 (usa defusedxml, que ya estaba); pip-audit sin vulnerabilidades.
+- `revisar_alta` (empleados) compartida entre el alta de uno por uno y la importación.
+- Revisión independiente: 0 altas, 3 medias, 9 bajas. Corregidas: orden de candados unificado (personal antes de la fila del horario, también en el alta de uno por uno), medida falsa de la hoja, números tomados como fechas (y teléfono y nacimiento visibles en el análisis), dígitos no ASCII, horario inactivo con las mismas horas, columna del error, pruebas de Content-Length, CSRF positivo y defusedxml obligatorio. No se agregó una prueba con dos conexiones para el interbloqueo.
+- Medido: 1000 personas, 0.9 s el análisis y 10.5 s el registro (en ese tiempo esperan las demás altas y cambios).
+- Verificación: 1748 pruebas; navegador 352 + 959; ruff y mypy limpios.
+- La demo local se recreó con la imagen nueva (base `asistencia_demo` migrada).
+- El usuario dio reglas de pruebas (sin esperas fijas, intención y no valores, no descartar errores, deterministas); los antipatrones de las pruebas de navegador quedaron en Pendientes.
