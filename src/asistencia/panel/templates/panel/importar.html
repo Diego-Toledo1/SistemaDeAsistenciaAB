@@ -1,0 +1,78 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Importar empleados desde Excel{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Importar empleados desde Excel</h1><p>Para dar de alta a varias personas a la vez. El sistema revisa el archivo y te dice qué va a registrar antes de guardar nada.</p></div><a class="boton claro" href="{% url 'panel:empleados' %}">Volver a Empleados</a></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% endif %}
+{% if cambio %}<p class="aviso" role="alert">Algo cambió desde el análisis (por ejemplo, alguien dio de alta a una persona o creó un lugar). No se guardó nada: revisa este análisis nuevo.</p>{% endif %}
+
+<section class="caja" aria-labelledby="t-pasos">
+  <h2 id="t-pasos">1. Descarga la plantilla</h2>
+  <p class="suave">Trae las columnas correctas, listas para elegir y la hoja «Lugares» con los nombres que ya existen. A lo más {{ limite }} personas por archivo.</p>
+  <p><a class="boton claro" href="{% url 'panel:importar_plantilla' %}" download>Descargar plantilla</a></p>
+  <h2 id="t-subir">2. Súbela llena para revisarla</h2>
+  <form class="importar" method="post" enctype="multipart/form-data" action="{% url 'panel:importar' %}" aria-labelledby="t-subir">
+    {% csrf_token %}
+    <div class="campo">
+      <label for="archivo">Archivo de Excel (.xlsx, hasta 2 MB)</label>
+      <input id="archivo" name="archivo" type="file" required accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    </div>
+    <div class="acciones"><button class="boton" type="submit">Revisar archivo</button></div>
+  </form>
+</section>
+
+{% if analisis %}
+<section class="caja" aria-labelledby="t-analisis">
+  <h2 id="t-analisis">3. Resultado de la revisión</h2>
+  {% if analisis.con_errores %}
+  <p class="aviso" role="alert">{{ analisis.con_errores|length }} de {{ analisis.filas|length }} {% if analisis.filas|length == 1 %}fila tiene{% else %}filas tienen{% endif %} algo que corregir. No se guardó nada: corrige el Excel y vuelve a subirlo.</p>
+  <div class="tabla" tabindex="0" role="region" aria-label="Filas con errores"><table class="apila">
+    <thead><tr><th scope="col">Fila</th><th scope="col">Nombre</th><th scope="col">Qué corregir</th></tr></thead>
+    <tbody>{% for f in analisis.con_errores %}<tr>
+      <td data-t="Fila"><span class="num">{{ f.numero }}</span></td>
+      <td data-t="Nombre">{{ f.nombre|default:"(sin nombre)" }}</td>
+      <td data-t="Qué corregir"><ul class="lista-anomalias">{% for columna, mensaje in f.errores %}<li><strong>{{ columna }}:</strong> {{ mensaje }}</li>{% endfor %}</ul></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="aviso" role="status">Todo está bien: se {% if analisis.filas|length == 1 %}registrará 1 persona{% else %}registrarán {{ analisis.filas|length }} personas{% endif %}. Revisa la lista y confirma.</p>
+  {% endif %}
+
+  {% if analisis.lugares_nuevos or analisis.horarios_nuevos %}
+  <h3>Se {% if analisis.con_errores %}crearían{% else %}crearán{% endif %} porque no existen</h3>
+  <ul class="lista-efectos">
+    {% for l in analisis.lugares_nuevos %}<li>{{ l.singular|capfirst }} <strong>{{ l.nombre }}</strong>{% if l.padre %} <span class="suave">en {{ l.padre.ruta }}</span>{% endif %}{% if l.zona_horaria %} <span class="suave">(zona horaria: {{ l.zona_horaria_texto }})</span>{% endif %}</li>{% endfor %}
+    {% for h in analisis.horarios_nuevos %}<li>El horario <strong>{{ h.nombre }}</strong></li>{% endfor %}
+  </ul>
+  <p class="chico suave">Revisa que no sea un nombre mal escrito de uno que ya existe (está en la hoja «Lugares» de la plantilla).</p>
+  {% endif %}
+
+  {% if analisis.listas %}
+  <h3>{% if analisis.con_errores %}Filas sin errores{% else %}Se van a registrar{% endif %}</h3>
+  <div class="tabla" tabindex="0" role="region" aria-label="Personas a registrar"><table class="apila">
+    <thead><tr><th scope="col">Fila</th><th scope="col">Nombre</th><th scope="col">Tipo</th><th scope="col">Empresa</th><th scope="col">Puesto</th><th scope="col">Horario</th><th scope="col">Ingreso</th><th scope="col">Teléfono</th><th scope="col">Nacimiento</th><th scope="col">Avisos</th></tr></thead>
+    <tbody>{% for f in analisis.listas %}<tr>
+      <td data-t="Fila"><span class="num">{{ f.numero }}</span></td>
+      <td data-t="Nombre">{{ f.persona.nombre_completo }}</td>
+      <td data-t="Tipo">{% if f.persona.tipo == "GUARDIA" %}Guardia{% else %}Limpieza{% endif %}</td>
+      <td data-t="Empresa">{{ f.empresa.nombre }}</td>
+      <td data-t="Puesto">{{ f.puesto.ruta }}{% if not f.puesto.pk %} <span class="suave">(nuevo)</span>{% endif %}</td>
+      <td data-t="Horario">{% if f.horario %}<span class="num">{{ f.horario.texto }}</span>{% if not f.horario.pk %} <span class="suave">(nuevo)</span>{% endif %}{% else %}<span class="suave">Sin horario</span>{% endif %}</td>
+      <td data-t="Ingreso"><span class="num">{{ f.fecha_alta|date:"d/m/Y" }}</span></td>
+      <td data-t="Teléfono"><span class="num">{{ f.persona.telefono|default:"Sin dato" }}</span></td>
+      <td data-t="Nacimiento"><span class="num">{{ f.persona.fecha_nacimiento|date:"d/m/Y"|default:"Sin dato" }}</span></td>
+      <td data-t="Avisos">{% for a in f.avisos %}{{ a }}{% if not forloop.last %} {% endif %}{% empty %}<span class="suave">Ninguno</span>{% endfor %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+
+  {% if token %}
+  <form method="post" action="{% url 'panel:importar_confirmar' %}">
+    {% csrf_token %}
+    <input type="hidden" name="datos" value="{{ token }}">
+    <p class="chico suave">Cada alta y cada lugar u horario nuevo quedan en la bitácora. Tienes una hora para confirmar; después hay que subir el archivo otra vez.</p>
+    <div class="acciones"><button class="boton" type="submit">Registrar {{ analisis.filas|length }} {% if analisis.filas|length == 1 %}persona{% else %}personas{% endif %}</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

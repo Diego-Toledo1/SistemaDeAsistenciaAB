@@ -190,18 +190,28 @@ def _bitacora(
 
 
 @sensitive_variables()
-@transaction.atomic
-def dar_de_alta(d: DatosAlta, actor: User, ip: str | None = None) -> Empleado:
+def revisar_alta(
+    persona: DatosPersona, fecha_alta: date
+) -> tuple[DatosPersona | None, dict[str, str]]:
+    """Datos de la persona y fecha de ingreso, como en el alta: los limpios (o
+    ``None``) y todos los errores por campo. También la usa la importación."""
     errores: dict[str, str] = {}
-    if not (date(2020, 1, 1) <= d.fecha_alta <= hoy() + timedelta(days=DIAS_ADELANTE_ALTA)):
+    if not (date(2020, 1, 1) <= fecha_alta <= hoy() + timedelta(days=DIAS_ADELANTE_ALTA)):
         errores["fecha_alta"] = (
             f"La fecha de ingreso debe ser a lo más {DIAS_ADELANTE_ALTA} días adelante."
         )
-    persona = None
+    limpia = None
     try:
-        persona = _revisar_persona(d.persona, d.fecha_alta)
+        limpia = _revisar_persona(persona, fecha_alta)
     except DatosInvalidos as ex:
         errores.update(ex.errores)
+    return limpia, errores
+
+
+@sensitive_variables()
+@transaction.atomic
+def dar_de_alta(d: DatosAlta, actor: User, ip: str | None = None) -> Empleado:
+    persona, errores = revisar_alta(d.persona, d.fecha_alta)
     empresa = Empresa.objects.filter(pk=d.empresa_id, activa=True).first()
     if empresa is None:
         errores["empresa"] = "Elige una empresa activa."
@@ -209,6 +219,9 @@ def dar_de_alta(d: DatosAlta, actor: User, ip: str | None = None) -> Empleado:
     if puesto is None:
         errores["puesto"] = "Elige un puesto activo."
     horario = None
+    # El candado de personal antes que la fila del horario: el mismo orden que
+    # "asignar horario" (al revés, dos administradores se podían trabar).
+    _candado()
     if d.horario_id is not None:
         # Bloqueado: si lo desactivan en este momento, se espera y se vuelve a revisar.
         horario = Horario.objects.select_for_update().filter(pk=d.horario_id, activo=True).first()

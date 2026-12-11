@@ -17,6 +17,7 @@ const PAGINAS = [
   ["mensajes", "mensajes/", "Mensajes"],
   ["catalogos", "catalogos/", "Catálogos"],
   ["alta", "empleados/alta/", "Dar de alta"],
+  ["importar", "empleados/importar/", "Importar empleados desde Excel"],
   ["datos", `empleados/${EMPLEADO}/datos/`, "Editar datos"],
   ["sin-registrar", `asistencia/?fecha=${FECHA}&estado=SIN_REGISTRAR`, "Asistencia"],
   ["falta", `empleados/${EMPLEADO}/falta/?fecha=${FECHA}&accion=marcar`, "Marcar falta"],
@@ -715,6 +716,39 @@ const ok = (nombre, condicion) => { if (condicion) bien += 1; else mal.push(nomb
     ]);
     ok("admin: doble clic envía una vez", envios === 1);
     await ctx.close();
+  }
+
+  // Importar empleados desde Excel (P-022): plantilla, archivo con errores, archivo bien
+  // y doble clic en Registrar.
+  {
+    const p = await nueva({ viewport: { width: 375, height: 740 } });
+    await p.goto(BASE + "empleados/");
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Importar desde Excel')")]);
+    ok("importar: abre", (await p.locator("h1").innerText()) === "Importar empleados desde Excel");
+    const [bajada] = await Promise.all([p.waitForEvent("download"), p.click("a:has-text('Descargar plantilla')")]);
+    ok("importar: plantilla", bajada.suggestedFilename() === "plantilla-empleados.xlsx");
+    await p.setInputFiles("#archivo", process.env.EXCEL_MAL);
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Revisar archivo')")]);
+    const conErrores = await p.locator("main").innerText();
+    ok("importar: avisa errores por fila", conErrores.includes("2 de 2 filas tienen algo que corregir")
+      && conErrores.includes("10 dígitos") && conErrores.includes("con apellidos"));
+    ok("importar: con errores no deja registrar", (await p.locator("button:has-text('Registrar')").count()) === 0);
+    ok("importar: errores sin desborde", (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    await p.screenshot({ path: `${CAPTURAS}/panel-importar-errores-375.png`, fullPage: true });
+    await p.setInputFiles("#archivo", process.env.EXCEL_BIEN);
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Revisar archivo')")]);
+    const bien = await p.locator("main").innerText();
+    ok("importar: análisis limpio", bien.includes("Todo está bien") && bien.includes("Caseta Poniente")
+      && bien.includes("08:00 a 16:00"));
+    ok("importar: análisis sin desborde", (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    await p.screenshot({ path: `${CAPTURAS}/panel-importar-analisis-375.png`, fullPage: true });
+    await Promise.all([p.waitForNavigation(), p.dblclick("button:has-text('Registrar 2 personas')")]);
+    await p.waitForLoadState("networkidle");
+    const tras = await p.locator("main").innerText();
+    ok("importar: registró", /Se registraron 2 personas|ya estaba guardada/.test(tras));
+    await p.goto(BASE + "empleados/?nombre=importad");
+    ok("importar: doble clic registra una vez", (await p.locator("tbody tr").count()) === 2);
+    await p.close();
   }
 
   // Salir: cierra la sesión; el panel ya no se muestra y no revela la ruta del admin.

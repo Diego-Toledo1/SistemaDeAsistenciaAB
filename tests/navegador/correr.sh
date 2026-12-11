@@ -41,4 +41,8 @@ curl -fs -o /dev/null http://localhost:8001/celular/activar/ || { echo "El servi
 read -r SESION EMPLEADO FECHA < <(docker compose run --rm -T -e DB_NAME=$BASE manage tests/navegador/sesion_panel.py | tail -1)
 [[ "$SESION" =~ ^[a-z0-9]{32}$ && "$EMPLEADO" =~ ^[0-9]+$ && "$FECHA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "No se pudo crear la sesión del panel."; exit 1; }
 CODIGO="$CODIGO" CAPTURAS="$CAPTURAS" node tests/navegador/pantallas.cjs
-SESION_PANEL="$SESION" EMPLEADO_PANEL="$EMPLEADO" FECHA_PANEL="$FECHA" CAPTURAS="$CAPTURAS" node tests/navegador/panel.cjs
+for cual in bien mal; do
+  docker compose run --rm -T -e DB_NAME=$BASE manage tests/navegador/excel_importar.py $cual > "$CAPTURAS/importar-$cual.xlsx"
+done
+EXCEL_BIEN="$CAPTURAS/importar-bien.xlsx" EXCEL_MAL="$CAPTURAS/importar-mal.xlsx" \
+  SESION_PANEL="$SESION" EMPLEADO_PANEL="$EMPLEADO" FECHA_PANEL="$FECHA" CAPTURAS="$CAPTURAS" node tests/navegador/panel.cjs

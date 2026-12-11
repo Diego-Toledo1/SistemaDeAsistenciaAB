@@ -1,7 +1,7 @@
 {% extends "panel/base.html" %}
 {% block titulo %}{% if alta %}Dar de alta{% else %}Editar datos{% endif %}{% endblock %}
 {% block contenido %}
-<div class="cab"><div><h1>{% if alta %}Dar de alta{% else %}Editar datos{% endif %}</h1><p>{% if alta %}Guardia o personal de limpieza nuevo.{% else %}{{ e.nombre_completo }}. La empresa no se cambia: un cambio de empresa es una baja y un alta nueva.{% endif %} Queda en la bitácora.</p></div><a class="boton claro" href="{{ cancelar }}">Volver sin guardar</a></div>
+<div class="cab"><div><h1>{% if alta %}Dar de alta{% else %}Editar datos{% endif %}</h1><p>{% if alta %}Guardia o personal de limpieza nuevo.{% else %}{{ e.nombre_completo }}. La empresa no se cambia: un cambio de empresa es una baja y un alta nueva.{% endif %} Queda en la bitácora.</p></div><div class="acciones-fila">{% if alta %}<a class="boton claro" href="{% url 'panel:importar' %}">Varias a la vez: importar desde Excel</a>{% endif %}<a class="boton claro" href="{{ cancelar }}">Volver sin guardar</a></div></div>
 {% if error %}<p class="aviso" role="alert">{{ error }}</p>{% elif form.errors %}<p class="aviso" role="alert">Revisa los campos marcados.</p>{% endif %}
 <form class="caja form" method="post" novalidate autocomplete="off">
   {% csrf_token %}

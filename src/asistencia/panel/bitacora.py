@@ -50,6 +50,7 @@ GRUPOS: Final = {
 # Acción -> (grupo, qué se hizo). Lo que no esté aquí se muestra tal cual.
 ACCIONES: Final[dict[str, tuple[str, str]]] = {
     "EMPLEADO_ALTA": ("personal", "Dio de alta a"),
+    "EMPLEADOS_IMPORTADOS": ("personal", "Importó empleados desde Excel"),
     "EMPLEADO_DATOS": ("personal", "Cambió los datos de"),
     "EMPLEADO_BAJA": ("personal", "Dio de baja a"),
     "EMPLEADO_BAJA_DESHECHA": ("personal", "Deshizo la baja de"),
@@ -294,6 +295,18 @@ def renglones(bitacoras: list[Bitacora]) -> list[Renglon]:
             extra = f"Celular: {dispositivos.get(b.objeto_id, '')}."
         if b.accion.startswith(("FALTA_", "INCIDENCIA_", "MENSAJE_")) and d.get("fecha"):
             extra = f"Día: {_fecha(d['fecha'])}."
+        if b.accion == "EMPLEADOS_IMPORTADOS":
+            n_imp, l_imp, h_imp = (_entero(d.get(k)) for k in ("empleados", "lugares", "horarios"))
+            extra = " ".join(
+                x
+                for x in (
+                    f"Personas: {n_imp}." if n_imp is not None else "",
+                    f"Lugares nuevos: {l_imp}." if l_imp else "",
+                    f"Horarios nuevos: {h_imp}." if h_imp else "",
+                )
+                if x
+            )
+            href = reverse("panel:empleados")
         if b.accion.startswith("VACACIONES_"):
             extra = f"Del {_fecha(d.get('primer_dia'))} al {_fecha(d.get('ultimo_dia'))}."
         if b.actor is not None:

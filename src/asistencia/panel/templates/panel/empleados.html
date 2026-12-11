@@ -1,7 +1,7 @@
 {% extends "panel/base.html" %}
 {% block titulo %}Empleados{% endblock %}
 {% block contenido %}
-<div class="cab"><div><h1>Empleados</h1><p>Abre un nombre para ver su información y su historial.</p></div><a class="boton" href="{% url 'panel:alta' %}">Dar de alta</a></div>
+<div class="cab"><div><h1>Empleados</h1><p>Abre un nombre para ver su información y su historial.</p></div><div class="acciones-fila"><a class="boton claro" href="{% url 'panel:importar' %}">Importar desde Excel</a><a class="boton" href="{% url 'panel:alta' %}">Dar de alta</a></div></div>
 <form class="caja filtros" method="get" role="search" autocomplete="off">
   <div class="campo"><label for="f-nombre">Nombre</label><input id="f-nombre" name="nombre" type="search" maxlength="200" value="{{ filtros.nombre }}"></div>
   <div class="campo"><label for="f-tipo">Tipo</label><select id="f-tipo" name="tipo"><option value="">Todos</option>{% for v, t in opciones.tipos %}<option value="{{ v }}"{% if v == filtros.tipo %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
