@@ -1,6 +1,6 @@
 ---
 tipo: pendientes
-actualizado: 2026-12-10
+actualizado: 2026-12-12
 ---
 
 # Pendientes
@@ -100,6 +100,8 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Aprobación del jefe de todo lo anterior.
 
 ## Tareas técnicas
+
+- [ ] (2026-12-12) Primero en la próxima sesión: comprobar el entorno tras migrar a Windows. → [[Estado actual]], [[Restaurar en otra computadora]]
 
 - [ ] Contratar el VPS en Vultr (usuario / empresa).
 - [x] Inicializar el repositorio git del proyecto (2026-11-27, sin commits todavía).
