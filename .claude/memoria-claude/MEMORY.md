@@ -1,0 +1,5 @@
+- [Proyecto en cambio constante](proyecto-en-cambio-constante.md) — nada es oficial hasta que lo apruebe el jefe; reglas configurables
+- [Usuario A&B](usuario-ab-sistemas.md) — trabaja en A&B, español, servidor solo para dispositivos de la empresa
+- [Sin emojis, estilo reporte](sin-emojis-estilo-reporte.md) — cero emojis en todo el proyecto; registro técnico profesional en Obsidian
+- [Probar anomalías mínimas](probar-anomalias-minimas.md) — doble envío, registro distinto, números en vez de letras, en cada parte
+- [Pruebas sin antipatrones](pruebas-sin-antipatrones.md) — sin esperas fijas, intención no valores, no descartar errores, deterministas

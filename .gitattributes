@@ -1,0 +1,14 @@
+# Finales de línea LF en todos los archivos de texto, también al clonar en Windows.
+# Sin esto, Git para Windows convierte a CRLF y los scripts de shell que corren
+# dentro de Docker (docker/postgres/init/01-roles.sh, entrypoints) fallan.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.webp binary
+*.xlsx binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

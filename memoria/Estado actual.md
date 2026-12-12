@@ -1,6 +1,6 @@
 ---
 tipo: estado
-actualizado: 2026-12-10
+actualizado: 2026-12-12
 ultima_sesion: "[[2026-12-10 S11 - Parte 9b verificación antes de exportar]]"
 fase: Fase 2 completa en desarrollo; panel parte 7 completa; reportes 9a, 9b y 9c hechos; importación por Excel hecha
 ---
@@ -8,6 +8,7 @@ fase: Fase 2 completa en desarrollo; panel parte 7 completa; reportes 9a, 9b y 9
 # Estado actual
 
 ## Dónde nos quedamos
+- 2026-12-12: el usuario migra a Windows. Todo quedó en GitHub; pasos para restaurar en [[Restaurar en otra computadora]].
 - Importación de empleados por Excel (P-022, D-150, D-151) hecha y subida a GitHub: plantilla, análisis por renglón, creación de lugares y horarios avisando, confirmación todo o nada. Revisión independiente aplicada.
 - 1748 pruebas pasan; navegador 352 + 959; ruff y `mypy src tests` limpios.
 - Demo local en http://localhost:8000 (entrar por /administracion/login/), con la imagen nueva.
