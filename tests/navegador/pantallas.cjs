@@ -10,7 +10,32 @@ const ok = (nombre, condicion) => { previa = nombre; if (condicion) bien += 1; e
 
 const NEUTRO = "Servicios de Seguridad Privada y Limpieza";
 const PERSONA = { nombre: "Persona Ficticia", ficha: "f", empresa: "Empresa ficticia", puesto: null, siguiente: "ENTRADA", reciente: null, duda: null };
-const pausa = (ms) => new Promise((f) => setTimeout(f, ms));
+// Respuesta simulada que se queda en espera hasta que la prueba la suelta.
+const retener = () => { let soltar; const listo = new Promise((f) => { soltar = f; }); return { listo, soltar }; };
+// Tras cambiar de pantalla, el celular ignora los toques un momento (CALMA_MS en
+// celular.js) y lo marca con la clase "calma": se espera a que termine, sin enviar nada pendiente.
+const calma = (pg) => pg.waitForFunction(() => {
+  const v = document.getElementById("vista");
+  return v && !v.classList.contains("calma") && !v.querySelector("[aria-disabled='true'], button:disabled");
+});
+// Con el reloj simulado detenido: avanzarlo hasta que la calma termine.
+const pasarCalma = async (pg) => {
+  for (let i = 0; i < 100 && (await pg.locator("#vista.calma").count()); i += 1) await pg.clock.runFor(50);
+  if (await pg.locator("#vista.calma").count()) throw new Error("La calma no terminó en 5 s de reloj simulado");
+};
+// La alerta tiene el estilo del sitio: su fondo es el color de aviso de la hoja de estilos
+// (sin la hoja, la variable no existe y el fondo queda transparente).
+const CON_ESTILO = () => {
+  const a = document.querySelector(".alerta");
+  if (!a) return false;
+  const sonda = document.createElement("i");
+  sonda.style.backgroundColor = "var(--aviso)";
+  document.body.append(sonda);
+  const esperado = getComputedStyle(sonda).backgroundColor;
+  sonda.remove();
+  const fondo = getComputedStyle(a).backgroundColor;
+  return fondo !== "rgba(0, 0, 0, 0)" && fondo === esperado;
+};
 const PERMISO = { ficha: "d", limite: 3, restantes: 3 };
 const EN_JORNADA = { ...PERSONA, siguiente: "SALIDA_COMIDA", duda: PERMISO };
 
@@ -42,7 +67,9 @@ async function dudas({ p, ok, identificar, pulsar, texto, titulo }) {
 
   // Envío correcto, con doble toque: una sola petición.
   let cuerpos = [];
-  await p.route("**/duda/", async (r) => { cuerpos.push(r.request().postDataJSON()); await pausa(300); await r.fulfill({ json: { enviada: true } }); });
+  // La respuesta se retiene hasta después del doble toque: el segundo toque llega con el envío en curso.
+  const lenta = retener();
+  await p.route("**/duda/", async (r) => { cuerpos.push(r.request().postDataJSON()); await lenta.listo; await r.fulfill({ json: { enviada: true } }); });
   await abrir();
   ok("la duda tiene su empresa", (await titulo()) === "Empresa ficticia - " + NEUTRO);
   ok("el campo recibe el foco", await p.evaluate(() => document.activeElement.id === "campo-duda"));
@@ -55,8 +82,9 @@ async function dudas({ p, ok, identificar, pulsar, texto, titulo }) {
   ok("números solos no se envían", (await texto()).includes("con palabras") && cuerpos.length === 0);
   ok("conserva lo escrito", (await p.inputValue("#campo-duda")) === "123 456");
   await p.fill("#campo-duda", "No llegó mi relevo");
-  await p.waitForTimeout(850);
+  await calma(p);
   await p.locator('button:text-is("Enviar duda")').dblclick();
+  lenta.soltar();
   await p.waitForSelector("text=Tu duda se envió");
   ok("doble toque: un envío", cuerpos.length === 1);
   ok("envía ficha de duda y texto", cuerpos[0].ficha === "d" && cuerpos[0].texto === "No llegó mi relevo" && /^[0-9a-f-]{36}$/.test(cuerpos[0].id_solicitud));
@@ -201,77 +229,115 @@ async function dudas({ p, ok, identificar, pulsar, texto, titulo }) {
   await p.setViewportSize({ width: 412, height: 820 });
 }
 
-async function extras({ p, ok, identificar, pulsar, texto, ctx }) {
-  // Doble toque en "Continuar" con distintas demoras: nunca registra sin ver el nombre.
-  for (const [demora, separacion] of [[0, 60], [30, 150], [100, 250], [200, 300], [400, 600]]) {
+async function extras({ p, ok, identificar, pulsar, texto, ctx, contextoAparte }) {
+  // Toques y tiempos con reloj simulado detenido y respuestas retenidas: el orden de
+  // los toques lo fija la prueba, no la velocidad de la máquina. En un contexto aparte:
+  // el reloj simulado vale para todo el contexto y detendría también las otras páginas.
+  const rc = await contextoAparte();
+  const r = await rc.newPage();
+  await r.clock.install();
+  await r.goto(BASE);
+  await r.clock.pauseAt(Date.now() + 1000);
+  const enPantalla = async () => (await r.locator("#vista").innerText()).replace(/\s+/g, " ");
+  const darNombre = async () => {
+    await r.goto(BASE);
+    await r.fill("#campo", "x");
+    await pasarCalma(r);
+  };
+  // Cierre de cada caso: un toque válido registra exactamente una vez. Si un toque
+  // anterior hubiera enviado algo, el conteo daría más de uno.
+  const registrarUnaVez = async (nombre, envios) => {
+    await pasarCalma(r);
+    await r.mouse.click(206, 780);
+    await r.waitForSelector(".hecho");
+    ok(nombre, envios() === 1);
+  };
+  const toqueEnCalma = async (nombre) => {
+    ok(nombre + ": el toque cae en la calma", (await r.locator("#vista.calma").count()) === 1);
+    await r.mouse.click(206, 780);
+  };
+  // Doble toque en "Continuar": el segundo cae con la búsqueda en curso o sobre el botón
+  // nuevo durante la calma. Nunca registra sin ver el nombre.
+  for (const hueco of [null, 0, 150, 400]) {
     let envios = 0;
-    await p.route("**/identificar/", async (r) => { await pausa(demora); await r.fulfill({ json: PERSONA }); });
-    await p.route("**/checar/", async (r) => { envios += 1; await r.fulfill({ json: { tipo: "ENTRADA", hora: "7:02 a.m." } }); });
-    await p.goto(p.url());
-    await p.fill("#campo", "x");
-    await p.waitForTimeout(850);
-    await p.mouse.click(206, 780);
-    await p.waitForTimeout(separacion);
-    await p.mouse.click(206, 780);
-    await p.waitForTimeout(demora + 300);
-    ok(`doble toque ${demora}/${separacion}`, envios === 0 && (await texto()).includes("No soy yo"));
-    await p.unrouteAll();
+    const respuesta = retener();
+    await r.route("**/identificar/", async (x) => { await respuesta.listo; await x.fulfill({ json: PERSONA }); });
+    await r.route("**/checar/", async (x) => { envios += 1; await x.fulfill({ json: { tipo: "ENTRADA", hora: "7:02 a.m." } }); });
+    await darNombre();
+    await r.mouse.click(206, 780);
+    if (hueco === null) await r.mouse.click(206, 780);
+    respuesta.soltar();
+    await r.waitForSelector(".secundario");
+    if (hueco !== null) {
+      await r.clock.runFor(hueco);
+      await toqueEnCalma(`doble toque ${hueco}`);
+    }
+    ok(`doble toque ${hueco}`, (await enPantalla()).includes("No soy yo"));
+    await registrarUnaVez(`doble toque ${hueco}: un solo registro`, () => envios);
+    await r.unrouteAll();
   }
   {
-    // Toques seguidos mientras busca.
+    // Toques seguidos mientras busca y después de que aparece el botón: cada toque
+    // dentro de la calma la vuelve a empezar.
     let envios = 0;
-    await p.route("**/identificar/", async (r) => { await pausa(1500); await r.fulfill({ json: PERSONA }); });
-    await p.route("**/checar/", async (r) => { envios += 1; await r.abort(); });
-    await p.goto(p.url());
-    await p.fill("#campo", "x");
-    await p.waitForTimeout(850);
-    for (let i = 0; i < 14; i += 1) { await p.mouse.click(206, 780); await p.waitForTimeout(250); }
-    ok("toques seguidos no registran", envios === 0 && (await texto()).includes("No soy yo"));
-    await p.waitForTimeout(850);
-    await p.keyboard.press("Tab");
-    await p.unrouteAll();
+    const respuesta = retener();
+    await r.route("**/identificar/", async (x) => { await respuesta.listo; await x.fulfill({ json: PERSONA }); });
+    await r.route("**/checar/", async (x) => { envios += 1; await x.fulfill({ json: { tipo: "ENTRADA", hora: "7:02 a.m." } }); });
+    await darNombre();
+    for (let i = 0; i < 14; i += 1) {
+      await r.mouse.click(206, 780);
+      if (i === 5) { respuesta.soltar(); await r.waitForSelector(".secundario"); }
+      await r.clock.runFor(250);
+    }
+    ok("toques seguidos no registran", (await enPantalla()).includes("No soy yo"));
+    await registrarUnaVez("toques seguidos: un solo registro", () => envios);
+    await r.unrouteAll();
   }
   // Pulsación que empieza antes de cambiar la pantalla y termina después.
   {
     let envios = 0;
-    await p.route("**/identificar/", async (r) => { await pausa(400); await r.fulfill({ json: PERSONA }); });
-    await p.route("**/checar/", async (r) => { envios += 1; await r.fulfill({ json: { tipo: "ENTRADA", hora: "7:02 a.m." } }); });
-    await p.goto(p.url());
-    await p.fill("#campo", "x");
-    await p.waitForTimeout(850);
-    await p.keyboard.press("Enter");
-    await p.mouse.move(206, 780);
-    await p.mouse.down();
-    await p.waitForSelector(".secundario");
-    await p.waitForTimeout(1000);
-    await p.mouse.up();
-    await p.locator(".accion").evaluate((b) => b.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })));
-    ok("pulsación que cruza el cambio", envios === 0);
+    const respuesta = retener();
+    await r.route("**/identificar/", async (x) => { await respuesta.listo; await x.fulfill({ json: PERSONA }); });
+    await r.route("**/checar/", async (x) => { envios += 1; await x.fulfill({ json: { tipo: "ENTRADA", hora: "7:02 a.m." } }); });
+    await darNombre();
+    await r.keyboard.press("Enter");
+    await r.mouse.move(206, 780);
+    await r.mouse.down();
+    respuesta.soltar();
+    await r.waitForSelector(".secundario");
+    // El dedo sigue puesto hasta después de la calma.
+    await pasarCalma(r);
+    await r.mouse.up();
+    await r.locator(".accion").evaluate((b) => b.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })));
+    ok("pulsación que cruza el cambio", envios === 0 && (await enPantalla()).includes("No soy yo"));
     // Clic de un servicio de accesibilidad: sin dedo, pasada la calma.
-    await identificar("x");
-    await p.waitForTimeout(850);
-    ok("botón ya sin atenuar", !(await p.locator("#vista.calma").count()));
-    await p.locator(".accion").evaluate((b) => b.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })));
-    await p.waitForSelector(".hecho");
+    await r.unroute("**/identificar/");
+    await r.route("**/identificar/", (x) => x.fulfill({ json: PERSONA }));
+    await darNombre();
+    await r.click('button:text-is("Continuar")');
+    await r.waitForSelector(".secundario");
+    await pasarCalma(r);
+    ok("botón ya sin atenuar", !(await r.locator("#vista.calma").count()));
+    await r.locator(".accion").evaluate((b) => b.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })));
+    await r.waitForSelector(".hecho");
     ok("clic sin dedo funciona", envios === 1);
-    await p.unrouteAll();
+    await r.unrouteAll();
   }
   // Enter sostenido tampoco.
   {
     let envios = 0;
-    await p.route("**/identificar/", (r) => r.fulfill({ json: PERSONA }));
-    await p.route("**/checar/", async (r) => { envios += 1; await r.abort(); });
-    await p.goto(p.url());
-    await p.fill("#campo", "x");
-    await p.waitForTimeout(850);
-    await p.keyboard.press("Enter");
-    await p.waitForSelector(".secundario");
-    await p.locator(".accion").focus();
-    await p.keyboard.press("Enter");
-    await p.waitForTimeout(200);
-    ok("Enter repetido no registra", envios === 0);
-    await p.unrouteAll();
+    await r.route("**/identificar/", (x) => x.fulfill({ json: PERSONA }));
+    await r.route("**/checar/", async (x) => { envios += 1; await x.fulfill({ json: { tipo: "ENTRADA", hora: "7:02 a.m." } }); });
+    await darNombre();
+    await r.keyboard.press("Enter");
+    await r.waitForSelector(".secundario");
+    await r.locator(".accion").focus();
+    await r.keyboard.press("Enter");
+    ok("Enter repetido: sigue el botón", (await enPantalla()).includes("No soy yo"));
+    await registrarUnaVez("Enter repetido no registra", () => envios);
+    await r.unrouteAll();
   }
+  await rc.close();
   // Respuestas con forma inesperada.
   for (const [cuerpo, estado] of [["{}", 200], ["<h1>x</h1>", 500], ["null", 200], ['{"error":5}', 500]]) {
     await p.route("**/identificar/", (r) => r.fulfill({ status: estado, body: cuerpo, contentType: "application/json" }));
@@ -324,7 +390,7 @@ async function extras({ p, ok, identificar, pulsar, texto, ctx }) {
   const llegar = async () => {
     await q.waitForSelector("#campo");
     await q.fill("#campo", "x");
-    await q.clock.runFor(900);
+    await pasarCalma(q);
     await q.click('button:text-is("Continuar")');
     await q.waitForSelector(".secundario");
   };
@@ -353,9 +419,9 @@ async function extras({ p, ok, identificar, pulsar, texto, ctx }) {
   ok("servidor caído: no recarga", cargas === 0 && !(await dentro()).includes("Persona Ficticia"));
   caida = false;
   await llegar();
+  const recarga = q.waitForRequest((x) => x.isNavigationRequest() && x.url().endsWith("/celular/"));
   await q.clock.runFor(32000);
-  await q.waitForFunction(() => document.querySelector("#campo"));
-  for (let i = 0; i < 20 && cargas === 0; i += 1) await pausa(100);
+  await recarga;
   await q.waitForSelector("#campo");
   ok("a las 6 h recarga una sola vez " + cargas, cargas === 1);
   await q.close();
@@ -367,10 +433,10 @@ async function extras({ p, ok, identificar, pulsar, texto, ctx }) {
   await s.route("**/checar/", (r) => r.fulfill({ json: { tipo: "ENTRADA", hora: "7:02 a.m." } }));
   await s.goto("http://localhost:8001/celular/");
   await s.fill("#campo", "x");
-  await s.waitForTimeout(850);
+  await calma(s);
   await s.click(".accion");
   await s.waitForSelector(".secundario");
-  await s.waitForTimeout(850);
+  await calma(s);
   await s.click(".accion");
   await s.waitForSelector(".hecho");
   await s.waitForSelector("#campo", { timeout: 8000 });
@@ -402,7 +468,7 @@ async function instalable({ navegador, ok, estado }) {
   const esperado = JSON.stringify(["/celular/no-disponible/", "/celular/sin-conexion/", "/static/celular/celular.css", "/static/celular/sin-conexion.js"]);
   // Se usa con normalidad y después se mira qué quedó guardado.
   await p.fill("#campo", "rosa martinez luna");
-  await p.waitForTimeout(850);
+  await calma(p);
   await p.click(".accion");
   // "Ya registraste" o el botón siguiente, según cuánto lleve la corrida (D-044).
   await p.waitForSelector("text=Rosa Martínez Luna").catch(async (e) => {
@@ -420,7 +486,7 @@ async function instalable({ navegador, ok, estado }) {
   await ctx.setOffline(true);
   await p.reload();
   ok("abierta sin señal", (await p.innerText("main")).includes("No se puede registrar en este momento"));
-  ok("con su estilo", (await p.evaluate(() => getComputedStyle(document.querySelector(".alerta")).backgroundColor)) === "rgb(255, 196, 0)");
+  ok("con su estilo", await p.evaluate(CON_ESTILO));
   await p.screenshot({ path: `${process.env.CAPTURAS}/sin-conexion-pwa.png` });
   await p.click(".accion");
   await p.waitForFunction(() => document.querySelector("#estado").textContent.includes("Todavía no"));
@@ -435,8 +501,8 @@ async function instalable({ navegador, ok, estado }) {
     await p.goto("http://localhost:8001/celular/");
     ok("página de " + estadoHttp, (await p.innerText("body")).includes("El sistema no está disponible"));
     await p.click(".accion");
-    await p.waitForTimeout(600);
-    ok("sigue sin estar " + estadoHttp, (await p.innerText("#estado")).includes("Todavía no"));
+    await p.waitForFunction(() => document.querySelector("#estado").textContent.includes("Todavía no"));
+    ok("sigue sin estar " + estadoHttp, true);
     await ctx.unroute("**/celular/");
     await p.click(".accion");
     await p.waitForSelector("#campo", { timeout: 20000 });
@@ -446,7 +512,7 @@ async function instalable({ navegador, ok, estado }) {
   await ctx.route("**/*", () => {});
   const antes = Date.now();
   await p.goto("http://localhost:8001/celular/", { waitUntil: "commit", timeout: 40000 });
-  await p.waitForFunction(() => getComputedStyle(document.querySelector(".alerta")).backgroundColor === "rgb(255, 196, 0)", null, { timeout: 12000 });
+  await p.waitForFunction(CON_ESTILO, null, { timeout: 12000 });
   const tardo = Date.now() - antes;
   ok("VPN caída: se ve la página en " + tardo + " ms", tardo < 22000 && (await p.innerText("main")).includes("Sin conexión"));
   // Con el ratón: ``click`` de Playwright espera a que se quite aria-disabled.
@@ -454,7 +520,12 @@ async function instalable({ navegador, ok, estado }) {
   let intentos = 0;
   const contar = (q) => { if (q.url().endsWith("/celular/")) intentos += 1; };
   p.on("request", contar);
-  for (let i = 0; i < 10; i += 1) { await p.mouse.click(caja.x + 40, caja.y + 40); await p.waitForTimeout(150); }
+  for (let i = 0; i < 10; i += 1) await p.mouse.click(caja.x + 40, caja.y + 40);
+  // Barrera: una petición hecha después de los toques. Las peticiones salen en orden,
+  // así que cualquier intento de los toques ya se contó cuando llega esta.
+  const barrera = p.waitForRequest((q) => q.url().endsWith("/static/barrera-de-prueba"));
+  await p.evaluate(() => { fetch("/static/barrera-de-prueba").catch(() => {}); });
+  await barrera;
   p.off("request", contar);
   ok("toques repetidos, a lo más un intento: " + intentos, intentos <= 1);
   ok("el botón da señal y no se reinicia", (await p.innerText(".accion")) === "Comprobando…");
@@ -477,11 +548,14 @@ async function instalable({ navegador, ok, estado }) {
 
 (async () => {
   const navegador = await chromium.launch();
-  const ctx = await navegador.newContext({
+  const opciones = {
     viewport: { width: 412, height: 820 }, hasTouch: true, locale: "es-MX", timezoneId: "Asia/Tokyo",
     serviceWorkers: "block", // se prueba aparte: aquí estorba a las rutas simuladas
     permissions: ["geolocation"], geolocation: { latitude: 19.43, longitude: -99.13 },
-  });
+  };
+  const ctx = await navegador.newContext(opciones);
+  // Otro contexto con el mismo celular ya activado (misma cookie).
+  const contextoAparte = async () => navegador.newContext({ ...opciones, storageState: await ctx.storageState() });
   const p = await ctx.newPage();
   const errores = [];
   p.on("pageerror", (e) => errores.push(String(e)));
@@ -492,7 +566,7 @@ async function instalable({ navegador, ok, estado }) {
   ultima = () => `${bien} correctas antes de detenerse (la última: ${previa}); fallos: ${mal.join(" | ")}`;
   const foto = (n) => p.screenshot({ path: `${process.env.CAPTURAS}/${n}.png` });
   // Como una persona: deja pasar el momento en que la pantalla ignora toques.
-  const pulsar = async (s) => { await p.waitForTimeout(850); await p.click(s); };
+  const pulsar = async (s) => { await calma(p); await p.click(s); };
   const escribir = async (nombre) => {
     await p.waitForSelector("#campo", { timeout: 12000 });
     await p.fill("#campo", nombre);
@@ -546,7 +620,7 @@ async function instalable({ navegador, ok, estado }) {
   ok("botón de entrada", (await texto()).includes("Registrar entrada"));
   ok("título con su empresa", (await titulo()) === "Empresa ficticia - " + NEUTRO);
   await foto("entrada");
-  await p.waitForTimeout(850);
+  await calma(p);
   await p.locator(".accion").dblclick();
   await p.waitForSelector(".hecho");
   ok("confirmada " + esperada.split(" ")[1], /Entrada registrada \d{1,2}:\d\d [ap]\.m\. Rosa Martínez Luna/.test(await texto()));
@@ -693,7 +767,7 @@ async function instalable({ navegador, ok, estado }) {
     await identificar("x");
     await pulsar(".accion");
     await p.waitForSelector(".hecho");
-    await p.waitForTimeout(450);
+    await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running")); // el sello de la hora
     const m = await p.evaluate(() => {
       const d = document.querySelector(".hecho");
       d.scrollTop = 0;
@@ -716,7 +790,7 @@ async function instalable({ navegador, ok, estado }) {
     await p.unrouteAll();
   }
   await p.setViewportSize({ width: 412, height: 820 });
-  await extras({ p, ok, identificar, pulsar, texto, ctx });
+  await extras({ p, ok, identificar, pulsar, texto, ctx, contextoAparte });
   await dudas({ p, ok, identificar, pulsar, texto, titulo });
   await instalable({ navegador, ok, estado: await ctx.storageState() });
   ok("sin errores de página " + [...new Set(errores)], errores.length === 0);

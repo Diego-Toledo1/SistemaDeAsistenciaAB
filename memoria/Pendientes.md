@@ -1,6 +1,6 @@
 ---
 tipo: pendientes
-actualizado: 2026-12-12
+actualizado: 2026-12-14
 ---
 
 # Pendientes
@@ -101,7 +101,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 
 ## Tareas técnicas
 
-- [ ] (2026-12-12) Primero en la próxima sesión: comprobar el entorno tras migrar a Windows. → [[Estado actual]], [[Restaurar en otra computadora]]
+- [x] (2026-12-12) Primero en la próxima sesión: comprobar el entorno tras migrar a Windows. (2026-12-14: no aplica, el usuario sigue en Linux) → [[Estado actual]], [[Restaurar en otra computadora]]
 
 - [ ] Contratar el VPS en Vultr (usuario / empresa).
 - [x] Inicializar el repositorio git del proyecto (2026-11-27, sin commits todavía).
@@ -151,6 +151,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 
 ## Pruebas de navegador: antipatrones a corregir (2026-12-10, reglas del usuario)
 
-- [ ] Quitar las 44 esperas fijas (`waitForTimeout`): 24 en `tests/navegador/panel.cjs` (sobre todo 350 ms antes de cada captura, por la animación de entrada) y 20 en `pantallas.cjs` (850 ms y demoras de los botones). Cambiarlas por condiciones (`getAnimations()` vacío, `waitForURL`, elemento visible) o desactivar animaciones con `prefers-reduced-motion`; para las demoras propias del celular, controlar el reloj con `page.clock`.
-- [ ] Colores exactos: `panel.cjs` compara el fondo con `rgb(25, 27, 31)` / `rgb(241, 242, 244)` y las gráficas con `rgb(0, 0, 0)`; `pantallas.cjs` la alerta con `rgb(255, 196, 0)`. Comprobar intención: oscuro distinto de claro, contraste suficiente o valor de la variable CSS del tema.
-- [ ] `panel.cjs:762` descarta errores en bloque (`errores.length = previos`) por la página 404 de DEBUG: filtrar solo ese aviso con un patrón específico, o mejor correr esa parte con DEBUG=False.
+- [x] (2026-12-14, hecho) Quitar las 44 esperas fijas (`waitForTimeout`): 24 en `tests/navegador/panel.cjs` (sobre todo 350 ms antes de cada captura, por la animación de entrada) y 20 en `pantallas.cjs` (850 ms y demoras de los botones). Cambiarlas por condiciones (`getAnimations()` vacío, `waitForURL`, elemento visible) o desactivar animaciones con `prefers-reduced-motion`; para las demoras propias del celular, controlar el reloj con `page.clock`.
+- [x] (2026-12-14, hecho) Colores exactos: `panel.cjs` compara el fondo con `rgb(25, 27, 31)` / `rgb(241, 242, 244)` y las gráficas con `rgb(0, 0, 0)`; `pantallas.cjs` la alerta con `rgb(255, 196, 0)`. Comprobar intención: oscuro distinto de claro, contraste suficiente o valor de la variable CSS del tema.
+- [x] (2026-12-14, hecho: se apartan solo los dos avisos exactos de esa página; DEBUG=False queda pendiente) `panel.cjs:762` descarta errores en bloque (`errores.length = previos`) por la página 404 de DEBUG: filtrar solo ese aviso con un patrón específico, o mejor correr esa parte con DEBUG=False.
+- [ ] Probar la página 404 de "Salir" con DEBUG=False (hoy se apartan sus dos avisos de desarrollo); requiere servir estáticos sin DEBUG en la prueba.
