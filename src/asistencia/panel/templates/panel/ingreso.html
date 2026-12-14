@@ -1,0 +1,35 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Corregir fecha de ingreso{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Corregir fecha de ingreso</h1><p>{{ e.nombre_completo }}. Hoy su fecha de ingreso es el {{ e.fecha_alta|date:"d/m/Y" }}. Sirve para corregir una fecha mal capturada en el alta; un reingreso es una baja y un alta nueva. Antes de guardar se muestra qué cambia. Queda en su historial y en la bitácora.</p></div><a class="boton claro" href="{% url 'panel:empleado' e.pk %}">Volver sin guardar</a></div>
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% elif form.errors %}<p class="aviso" role="alert">Revisa los campos marcados.</p>{% endif %}
+{% if efecto %}
+<form class="caja" method="post" aria-labelledby="t-conf">
+  {% csrf_token %}
+  <h2 id="t-conf">¿Guardar esta fecha de ingreso?</h2>
+  <dl class="datos">
+    <div><dt>Fecha actual</dt><dd>{{ efecto.antes|date:"d/m/Y" }}</dd></div>
+    <div><dt>Fecha nueva</dt><dd>{{ efecto.despues|date:"d/m/Y" }}</dd></div>
+    <div><dt>Motivo</dt><dd>{{ motivo }}</dd></div>
+  </dl>
+  {% if efecto.hacia_atras %}
+  <p>Se agregan al cálculo <b>{{ efecto.dias }} día{{ efecto.dias|pluralize }}</b>, del {{ efecto.despues|date:"d/m/Y" }} al día anterior al {{ efecto.antes|date:"d/m/Y" }}, con el puesto <b>{{ puesto_texto }}</b> y {% if efecto.horario %}el horario <b>{{ efecto.horario.nombre }}</b>{% else %}<b>sin horario</b>{% endif %}, los mismos con que entró.</p>
+  {% if efecto.horario %}<p class="aviso">{% if efecto.dias_con_checadas %}Tiene checadas en {{ efecto.dias_con_checadas }} de esos días. {% else %}No tiene checadas en esos días. {% endif %}Los días que debía trabajar sin checadas saldrán como falta.</p>
+  {% else %}<p class="aviso">Entró sin horario: esos días quedarán sin calcular hasta que se le asigne uno.</p>{% endif %}
+  {% else %}
+  <p>Dejan de contar <b>{{ efecto.dias }} día{{ efecto.dias|pluralize }}</b>, del {{ efecto.antes|date:"d/m/Y" }} al día anterior al {{ efecto.despues|date:"d/m/Y" }}: ya no saldrán como falta. No tiene registros en esos días.</p>
+  {% endif %}
+  <p class="chico suave">Los reportes ya verificados que incluyan esos días tendrán que verificarse otra vez.</p>
+  <input type="hidden" name="version" value="{{ version }}">
+  {% for campo in form %}<input type="hidden" name="{{ campo.html_name }}" value="{{ campo.value|default_if_none:''|stringformat:'s' }}">{% endfor %}
+  <div class="acciones"><button class="boton claro" type="submit" name="paso" value="editar">Cambiar algo</button><button class="boton" type="submit" name="paso" value="guardar">Guardar fecha de ingreso</button></div>
+</form>
+{% else %}
+<form class="caja form" method="post" novalidate autocomplete="off">
+  {% csrf_token %}
+  {% include "panel/_campo_texto.html" with campo=form.fecha tipo="date" pista="Si la mueves hacia adelante, no debe tener checadas antes de la fecha nueva." %}
+  {% include "panel/_motivo.html" %}
+  <div class="acciones todo"><button class="boton" type="submit" name="paso" value="revisar">Revisar</button></div>
+</form>
+{% endif %}
+{% endblock %}

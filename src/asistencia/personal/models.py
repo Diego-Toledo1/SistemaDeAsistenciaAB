@@ -252,6 +252,8 @@ class TipoMovimiento(models.TextChoices):
     BAJA_DESHECHA = "BAJA_DESHECHA", "Baja deshecha"
     CAMBIO_PUESTO = "CAMBIO_PUESTO", "Cambio de puesto"
     CAMBIO_HORARIO = "CAMBIO_HORARIO", "Cambio de horario"
+    # D-155: la fecha es la de ingreso nueva; la anterior queda en la bitácora.
+    CAMBIO_INGRESO = "CAMBIO_INGRESO", "Corrección de fecha de ingreso"
     # P-019 (parte 7c): la fecha es el día de trabajo; vale la última del día.
     FALTA_MARCADA = "FALTA_MARCADA", "Falta marcada"
     FALTA_QUITADA = "FALTA_QUITADA", "Falta quitada"
@@ -265,6 +267,7 @@ CON_MOTIVO = (
     TipoMovimiento.BAJA_DESHECHA,
     TipoMovimiento.CAMBIO_PUESTO,
     TipoMovimiento.CAMBIO_HORARIO,
+    TipoMovimiento.CAMBIO_INGRESO,
     TipoMovimiento.FALTA_MARCADA,
     TipoMovimiento.FALTA_QUITADA,
     TipoMovimiento.FALTA_DESHECHA,

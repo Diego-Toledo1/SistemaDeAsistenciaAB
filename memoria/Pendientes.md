@@ -126,7 +126,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-12-07, respondidas; ver D-114, D-115 y P-019) Preguntas al usuario sobre la 7b y P-019: aviso inmediato (qué acciones y dónde), qué es "quitar falta" en el reporte, cuándo se marca una falta manual, registro de varios guardias a la vez, horario en el alta, y si "nombre completo" exige al menos nombre y dos apellidos. → [[P-019 Quitar falta y falta manual]]
 - [x] (2026-12-07, confirmado) "Quitar falta" hace que el día ya no cuente como falta. → [[P-019 Quitar falta y falta manual]]
 - [x] Importar empleados desde Excel (2026-12-10: hecha, D-150 y D-151). → [[P-022 Importar empleados desde Excel]]
-- [ ] Corregir la fecha de ingreso desde el panel (no está en la 7b1: mueve el historial de puesto y horario). → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] Corregir la fecha de ingreso desde el panel (2026-12-14, hecha con D-155; sin commit todavía). → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-12-07, hecho en la 7b2) 7b2: al cambiar de puesto a alguien sin historial (datos sembrados), crear primero su asignación desde el ingreso con el puesto anterior.
 - [x] (2026-12-07, hecho en la 7b2) 7b2: deshacer una baja revisa el nombre repetido con `_candado()` y `nombre_repetido` (D-118).
 - [x] (2026-12-09, `147f56f`) Subir la parte de Horarios. → [[P-018 Propuesta de paneles RH y supervisor]]
@@ -157,3 +157,5 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Probar la página 404 de "Salir" con DEBUG=False (hoy se apartan sus dos avisos de desarrollo); requiere servir estáticos sin DEBUG en la prueba.
 - [ ] (D-153) Revisar con el usuario los criterios de Resúmenes: lugar por puesto actual, comparación con los mismos días del periodo anterior, tope de 10 personas y 8 servicios. → [[P-008 Reporte mensual automático]]
 - [ ] Resúmenes con 1000 personas: estimado 3.5 s el mes completo; si molesta, guardar el resultado unos minutos. → [[P-008 Reporte mensual automático]]
+- [ ] Al final del proyecto: escribir en la guía las secciones de las operaciones que ya existían y tomar la captura del panel completo. → [[P-023 Guía del sistema]]
+- [ ] Revisar con el jefe: una fecha de ingreso anterior al 01/01/2026 (inicio de las reglas registradas) deja esos días "sin calcular". Decidir si se registran reglas desde antes o si se limita la fecha. → [[P-023 Guía del sistema]]

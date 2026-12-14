@@ -112,6 +112,7 @@ TIPOS_CAMBIO = (
     TipoMovimiento.BAJA_DESHECHA,
     TipoMovimiento.CAMBIO_PUESTO,
     TipoMovimiento.CAMBIO_HORARIO,
+    TipoMovimiento.CAMBIO_INGRESO,
 )
 
 

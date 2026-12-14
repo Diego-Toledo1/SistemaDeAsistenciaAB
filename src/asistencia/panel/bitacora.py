@@ -55,6 +55,7 @@ ACCIONES: Final[dict[str, tuple[str, str]]] = {
     "EMPLEADO_BAJA": ("personal", "Dio de baja a"),
     "EMPLEADO_BAJA_DESHECHA": ("personal", "Deshizo la baja de"),
     "EMPLEADO_PUESTO": ("personal", "Cambió de puesto a"),
+    "EMPLEADO_INGRESO": ("personal", "Corrigió la fecha de ingreso de"),
     "VACACIONES_REGISTRADAS": ("personal", "Registró vacaciones de"),
     "VACACIONES_CANCELADAS": ("personal", "Canceló vacaciones de"),
     "REGISTRO_MANUAL": ("asistencia", "Hizo un registro manual de"),

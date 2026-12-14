@@ -263,6 +263,11 @@ class MotivoForm(forms.Form):
     motivo = _Motivo()
 
 
+class IngresoForm(forms.Form):
+    fecha = _Fecha(label="Fecha de ingreso correcta", error_messages={"required": "pon la fecha."})
+    motivo = _Motivo()
+
+
 class PuestoForm(forms.Form):
     puesto = forms.TypedChoiceField(
         label="Puesto nuevo",

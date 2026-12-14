@@ -406,6 +406,26 @@ const QUIETA = () => document.getAnimations().every((a) => a.playState !== "runn
     ok("baja deshecha", (await p.locator(".avisos").innerText()).includes("Baja deshecha"));
     ok("vuelve a tener 'Dar de baja'", (await p.locator("a:has-text('Dar de baja')").count()) === 1);
     ok("ficha sin desborde 375 tras la 7b2", (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+
+    // D-155: corregir la fecha de ingreso hacia atrás, con revisión antes de guardar.
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Corregir fecha de ingreso')")]);
+    ok("ingreso: pantalla", (await p.locator("h1").innerText()) === "Corregir fecha de ingreso");
+    await p.fill("#id_fecha", hoy);
+    await p.fill("#id_motivo", "123");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Revisar')")]);
+    ok("ingreso: misma fecha marca error", (await p.locator("#id_fecha-e").count()) === 1);
+    ok("ingreso: motivo con números marca error", (await p.locator("#id_motivo-e").count()) === 1);
+    const antes = new Date(Date.parse(hoy + "T12:00:00Z") - 3 * 86400000).toISOString().slice(0, 10);
+    await p.fill("#id_fecha", antes);
+    await p.fill("#id_motivo", "Se capturó mal en la prueba");
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Revisar')")]);
+    ok("ingreso: revisión dice los días", (await p.locator("form.caja").innerText()).includes("3 días"));
+    ok("ingreso: revisión sin desborde 375", (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    await p.screenshot({ path: `${CAPTURAS}/panel-ingreso-375-light.png`, fullPage: true, animations: "disabled" });
+    await Promise.all([p.waitForNavigation(), p.locator("button:has-text('Guardar fecha de ingreso')").dblclick()]);
+    await p.waitForLoadState();
+    ok("ingreso guardado", (await p.locator(".ficha").innerText()).includes(antes.split("-").reverse().join("/")));
+    ok("ingreso: un solo movimiento", (await p.locator("section[aria-labelledby='t-mov'] li:has-text('Corrección de fecha de ingreso')").count()) === 1);
     await p.close();
   }
 

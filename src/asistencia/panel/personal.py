@@ -7,6 +7,7 @@ con CSRF.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from django.contrib import messages
@@ -21,7 +22,14 @@ from asistencia.dominio.identificacion import normalizar_nombre
 from asistencia.panel import presentacion as p
 from asistencia.panel.acceso import solo_administradores
 from asistencia.panel.acciones import _autor, _empleado, _texto_puesto
-from asistencia.panel.formularios import AltaForm, BajaForm, DatosForm, MotivoForm, PuestoForm
+from asistencia.panel.formularios import (
+    AltaForm,
+    BajaForm,
+    DatosForm,
+    IngresoForm,
+    MotivoForm,
+    PuestoForm,
+)
 from asistencia.panel.views import _pagina
 from asistencia.personal import empleados as servicio
 from asistencia.personal.models import Horario
@@ -267,3 +275,86 @@ def puesto(request: HttpRequest, pk: int) -> HttpResponse:
         error=error,
         actual=_texto_puesto(e.puesto),
     )
+
+
+@solo_administradores
+@require_http_methods(["GET", "POST"])
+def ingreso(request: HttpRequest, pk: int) -> HttpResponse:
+    """Corregir la fecha de ingreso (D-155): revisar lo que cambia y después guardar."""
+    e = _empleado(pk)
+    paso = request.POST.get("paso", "") if request.method == "POST" else ""
+    if paso in ("revisar", "guardar"):
+        form = IngresoForm(request.POST)
+    else:
+        # "Cambiar algo" vuelve al formulario con lo escrito, sin marcar errores.
+        form = IngresoForm(
+            initial={k: request.POST.get(k, "") for k in ("fecha", "motivo")} if paso else None
+        )
+    error, efecto, motivo = "", None, ""
+    if paso in ("revisar", "guardar") and not form.is_valid():
+        _errores_crudos(request, form)
+    elif paso in ("revisar", "guardar"):
+        d = form.cleaned_data
+        try:
+            if paso == "guardar":
+                esperada = _fecha_vista(request.POST.get("version", ""))
+                if esperada is None:
+                    # Sin la fecha que se vio al revisar no se sabe qué se confirmó.
+                    raise servicio.DatosInvalidos("La página estaba incompleta: revisa de nuevo.")
+                hecho = servicio.corregir_ingreso(
+                    e.pk,
+                    d["fecha"],
+                    d["motivo"],
+                    _autor(request),
+                    ip_cliente(request),
+                    esperada=esperada,
+                )
+                messages.success(
+                    request,
+                    f"Fecha de ingreso corregida: del {hecho.antes:%d/%m/%Y}"
+                    f" al {hecho.despues:%d/%m/%Y}.",
+                )
+                return _a_su_panel(e)
+            motivo, efecto = _revisar_ingreso(e, d["fecha"], d["motivo"])
+        except servicio.YaGuardado:
+            messages.info(request, "Esa fecha de ingreso ya estaba guardada.")
+            return _a_su_panel(e)
+        except servicio.DatosInvalidos as ex:
+            error = _error(form, ex)
+    return _pagina(
+        request,
+        "panel/ingreso.html",
+        SECCION,
+        e=e,
+        form=form,
+        error=error,
+        efecto=efecto,
+        motivo=motivo,
+        version=e.fecha_alta.isoformat(),
+        puesto_texto=_texto_puesto(efecto.puesto) if efecto else "",
+    )
+
+
+def _revisar_ingreso(e: Any, fecha: date, texto_motivo: str) -> tuple[str, Any]:
+    """Revisa fecha y motivo juntos: todos los errores en un solo envío."""
+    errores: dict[str, str] = {}
+    motivo, efecto = "", None
+    try:
+        motivo = servicio.revisar_motivo(texto_motivo)
+    except servicio.DatosInvalidos as ex:
+        errores.update(ex.errores)
+    try:
+        efecto = servicio.revisar_ingreso(e, fecha)
+    except servicio.DatosInvalidos as ex:
+        errores = {**ex.errores, **errores}
+    if errores:
+        campo, mensaje = next(iter(errores.items()))
+        raise servicio.DatosInvalidos(mensaje, campo, errores)
+    return motivo, efecto
+
+
+def _fecha_vista(valor: str) -> date | None:
+    try:
+        return date.fromisoformat(valor)
+    except ValueError:
+        return None

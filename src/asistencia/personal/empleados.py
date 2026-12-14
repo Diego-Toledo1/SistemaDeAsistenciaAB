@@ -29,6 +29,7 @@ from asistencia.dominio.identificacion import LONGITUD_MAXIMA, normalizar_nombre
 from asistencia.dominio.tiempo import fecha_local
 from asistencia.personal.models import (
     MOTIVO_MOVIMIENTO_MAXIMO,
+    ORDEN_HORARIO,
     AsignacionHorario,
     AsignacionPuesto,
     Empleado,
@@ -509,3 +510,159 @@ def cambiar_puesto(
         ip,
     )
     return e
+
+
+@dataclass(frozen=True, slots=True)
+class EfectoIngreso:
+    """Lo que cambia al corregir la fecha de ingreso (D-155), para mostrarlo antes de guardar.
+
+    ``dias``: los que se agregan al cálculo (hacia atrás) o se quitan (hacia adelante).
+    Hacia atrás, ``puesto`` y ``horario`` son los de su ingreso, que se extienden a
+    los días agregados (``horario`` ``None``: entró sin horario y quedan sin calcular).
+    """
+
+    antes: date
+    despues: date
+    dias: int
+    hacia_atras: bool
+    dias_con_checadas: int
+    puesto: Puesto
+    horario: Horario | None
+
+
+def _horario_en(e: Empleado, fecha: date) -> Horario | None:
+    a = (
+        AsignacionHorario.objects.filter(empleado=e, vigente_desde__lte=fecha)
+        .select_related("horario")
+        .order_by(*[f"-{c}" for c in ORDEN_HORARIO])
+        .first()
+    )
+    return None if a is None else a.horario
+
+
+def revisar_ingreso(e: Empleado, fecha: date) -> EfectoIngreso:
+    """Revisa la fecha de ingreso nueva sin guardar nada. ``DatosInvalidos`` si no se puede."""
+    from asistencia.personal.servicios import vigentes as vacaciones_vigentes
+    from asistencia.registros.calculo import ajustes_de_falta, dias_con_checadas
+
+    def no(mensaje: str) -> DatosInvalidos:
+        return DatosInvalidos(mensaje, "fecha")
+
+    if fecha == e.fecha_alta:
+        raise no("Esa ya es su fecha de ingreso.")
+    if not (date(2020, 1, 1) <= fecha <= hoy() + timedelta(days=DIAS_ADELANTE_ALTA)):
+        raise no(
+            "La fecha de ingreso debe ser desde 2020 y a lo más"
+            f" {DIAS_ADELANTE_ALTA} días adelante."
+        )
+    if e.fecha_baja is not None and fecha > e.fecha_baja:
+        raise no(f"Debe ser antes de su baja ({e.fecha_baja:%d/%m/%Y}).")
+    if e.fecha_nacimiento is not None and fecha <= e.fecha_nacimiento:
+        raise no("Debe ser después de su fecha de nacimiento.")
+    if fecha < e.fecha_alta:
+        hasta = e.fecha_alta - timedelta(days=1)
+        return EfectoIngreso(
+            e.fecha_alta,
+            fecha,
+            (e.fecha_alta - fecha).days,
+            True,
+            len(dias_con_checadas(e, fecha, hasta)),
+            puesto_en(e, e.fecha_alta),
+            _horario_en(e, e.fecha_alta),
+        )
+    # Hacia adelante: los días que dejan de contar no pueden tener nada que suponga
+    # que ya trabajaba. Las checadas no se borran (valor legal): se aclaran antes.
+    hasta = fecha - timedelta(days=1)
+    if dias := dias_con_checadas(e, e.fecha_alta, hasta):
+        raise no(
+            f"Tiene registros desde el {dias[0]:%d/%m/%Y}: la fecha de ingreso no puede ser"
+            " después. Si esas checadas son un error, anúlalas antes desde su historial."
+        )
+    if vacaciones_vigentes().filter(empleado=e, primer_dia__lt=fecha).exists():
+        raise no("Tiene vacaciones antes de esa fecha: cancélalas antes.")
+    if ajustes := sorted(f for _, f in ajustes_de_falta([e.pk], e.fecha_alta, hasta)):
+        raise no(
+            f"Tiene una falta marcada o quitada el {ajustes[0]:%d/%m/%Y}: deshaz ese ajuste antes."
+        )
+    for modelo, que in ((AsignacionPuesto, "puesto"), (AsignacionHorario, "horario")):
+        cambio = (
+            modelo.objects.filter(
+                empleado=e, vigente_desde__gt=e.fecha_alta, vigente_desde__lt=fecha
+            )
+            .order_by("vigente_desde")
+            .first()
+        )
+        if cambio is not None:
+            raise no(
+                f"Tiene un cambio de {que} desde el {cambio.vigente_desde:%d/%m/%Y}:"
+                " la fecha de ingreso debe ser ese día o antes."
+            )
+    return EfectoIngreso(
+        e.fecha_alta,
+        fecha,
+        (fecha - e.fecha_alta).days,
+        False,
+        0,
+        puesto_en(e, fecha),
+        _horario_en(e, fecha),
+    )
+
+
+@sensitive_variables()
+@transaction.atomic
+def corregir_ingreso(
+    pk: int,
+    fecha: date,
+    texto_motivo: str,
+    actor: User,
+    ip: str | None = None,
+    *,
+    esperada: date | None = None,
+) -> EfectoIngreso:
+    """Corrige una fecha de ingreso mal capturada (D-155). Hacia atrás agrega al historial
+    el puesto y el horario con que entró, desde la fecha nueva; no edita nada anterior.
+
+    ``esperada``: la fecha de ingreso que vio quien confirmó; si cambió en medio, no se
+    guarda (otro administrador la corrigió mientras se revisaba)."""
+    errores: dict[str, str] = {}
+    try:
+        motivo = revisar_motivo(texto_motivo)
+    except DatosInvalidos as ex:
+        errores.update(ex.errores)
+        motivo = ""
+    e = _con_candado(pk)
+    if e.fecha_alta == fecha and _reciente(e, TipoMovimiento.CAMBIO_INGRESO, actor, fecha):
+        raise YaGuardado(e)
+    if esperada is not None and e.fecha_alta != esperada:
+        raise DatosInvalidos(
+            f"La fecha de ingreso cambió mientras revisabas: ahora es el {e.fecha_alta:%d/%m/%Y}."
+            " Revisa de nuevo."
+        )
+    try:
+        efecto = revisar_ingreso(e, fecha)
+    except DatosInvalidos as ex:
+        errores = {**ex.errores, **errores}
+    if errores:
+        campo, mensaje = next(iter(errores.items()))
+        raise DatosInvalidos(mensaje, campo, errores)
+    if efecto.hacia_atras:
+        AsignacionPuesto.objects.create(
+            empleado=e, puesto=efecto.puesto, vigente_desde=fecha, autor=actor
+        )
+        if efecto.horario is not None:
+            AsignacionHorario.objects.create(
+                empleado=e, horario=efecto.horario, vigente_desde=fecha, autor=actor
+            )
+    e.fecha_alta = fecha
+    e.save(update_fields=["fecha_alta", "actualizado_en"])
+    MovimientoEmpleado.objects.create(
+        empleado=e, tipo=TipoMovimiento.CAMBIO_INGRESO, fecha=fecha, motivo=motivo, autor=actor
+    )
+    _bitacora(
+        "EMPLEADO_INGRESO",
+        e,
+        {"antes": efecto.antes.isoformat(), "despues": fecha.isoformat()},
+        actor,
+        ip,
+    )
+    return efecto

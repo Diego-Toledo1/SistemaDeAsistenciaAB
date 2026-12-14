@@ -28,20 +28,25 @@ donde: Claude Code (terminal, Linux / Omarchy)
 - Llave de reportes de desarrollo generada por el usuario en su `.env`; ya exporta y el archivo abrió con la contraseña del mes. Se le explicó la diferencia entre llave del servidor y contraseña del mes.
 - Resúmenes (P-008, D-153): sección nueva `/panel/resumenes/` (`panel/resumenes.py`, `resumenes.html`), enlace en el Inicio, menú, estilos de pestañas. Reutiliza `periodo_de`, `parte_cerrada`, `resumen_dia` (antes privada en `reportes/contenido.py`) y las gráficas del Inicio (`columnas` acepta `tope`). 28 pruebas nuevas (`test_panel_resumenes.py`) y bloque en `panel.cjs`.
 - Corregido tras ver las capturas: la pestaña Semana desde el mes de hoy llevaba a la semana del día 1; "Esta semana" se repetía con "Semana siguiente".
+- Corregir la fecha de ingreso desde el panel (D-155): servicio `corregir_ingreso` y `revisar_ingreso`, pantalla con revisión antes de guardar, movimiento `CAMBIO_INGRESO`, bitácora `EMPLEADO_INGRESO`, migración 0006 (solo restricciones). 37 pruebas nuevas.
+- Guía del sistema iniciada (P-023, D-156) con la sección 3.4.
 
 ## Verificaciones
 
 - Referencia antes de los cambios: 352 + 959, 0 fallos (8 min 28 s).
 - Con los cambios, dos corridas seguidas: 360 + 960, 0 fallos en ambas (6 min 42 s cada una). Hay más comprobaciones por los cierres agregados.
 - Con Resúmenes: pytest 1775 pasan; ruff y mypy limpios; navegador 360 + 1030. Tiempo medido con 120 personas: semana 0.16 s, mes completo 0.44 s.
+- Fecha de ingreso: pytest 1813 pasan; ruff y mypy limpios; navegador 360 + 1037, 0 fallos.
 
 ## Decisiones
 
 - D-153 y D-154: Resúmenes (diseño elegido por el usuario; aceptados de forma provisional; el diseño visual de gráficas, distribución y colores va al final).
+- D-155 (fecha de ingreso, opciones A) y D-156 (guía del sistema).
 - D-152: el usuario confirma la plantilla de importación por Excel; le gusta el panel en la demo.
 
 ## Peticiones tocadas
 
+- [[P-023 Guía del sistema]]: nueva.
 - [[P-022 Importar empleados desde Excel]]: plantilla confirmada por el usuario.
 
 ## Dónde se quedó

@@ -13,14 +13,17 @@ fase: Fase 2 completa en desarrollo; panel parte 7 completa; reportes 9a, 9b y 9
 - 2026-12-14: el usuario revisó el panel en la demo (le gusta) y confirmó la plantilla de importación (D-152). El usuario generó una `REPORTES_LLAVE` solo de desarrollo en su `.env` local y se recreó la demo: ya se puede exportar. Ojo: `docker restart` no relee el `.env`, hay que recrear el contenedor.
 - Importación de empleados por Excel (P-022, D-150, D-151) hecha y subida a GitHub: plantilla, análisis por renglón, creación de lugares y horarios avisando, confirmación todo o nada. Revisión independiente aplicada.
 - 2026-12-14: Resúmenes de la semana y del mes programados (P-008, D-153, ESPECIFICACION 7.4); el usuario los acepta de forma provisional, el diseño visual queda para el final (D-154). Texto de Reportes corregido. En GitHub.
-- 1775 pruebas pasan; navegador 360 + 1030 (2026-12-14); ruff y `mypy src tests` limpios.
+- 2026-12-14: **corregir la fecha de ingreso** desde el panel programado (D-155): hacia atrás extiende puesto y horario de su ingreso; hacia adelante bloqueado si hay registros antes. Migración `personal 0006` aplicada en la demo. **Sin commit todavía.**
+- 2026-12-14: empezó la **guía del sistema** (P-023, D-156) en `docs/Guia del sistema.md`: índice, captura final y lógica de cada operación; cada operación nueva escribe su sección antes de programarse.
+- 1813 pruebas pasan; navegador 360 + 1037 (2026-12-14); ruff y `mypy src tests` limpios.
 - Demo local en http://localhost:8000 (entrar por /administracion/login/), base **`asistencia_demo`** (usuarios `diego` y `demo`, 121 empleados ficticios). Recrearla siempre con: `docker rm -f asistencia-demo && docker compose run -d --name asistencia-demo -p 127.0.0.1:8000:8000 -e DB_NAME=asistencia_demo web`. Sin `-e DB_NAME` se conecta a la base de desarrollo `asistencia` (otro usuario, `admin_diego`).
 
 ## Próximo paso
-1. Pendiente de elegir con el usuario. Candidatos en [[Pendientes]]: criterios por revisar (Resúmenes, 7c, 9b, Horarios, Celulares), prueba de la 404 con DEBUG=False, corregir la fecha de ingreso desde el panel.
+1. Pendiente de elegir con el usuario. Candidatos en [[Pendientes]]: criterios por revisar (Resúmenes, 7c, 9b, Horarios, Celulares), prueba de la 404 con DEBUG=False. Al final: completar la guía con las operaciones que ya existían.
 2. Diseño visual (gráficas, distribución, colores) al final del proyecto (D-142, D-154).
 
 ## Espera respuesta o acción del usuario
+- Autorizar el commit de la corrección de fecha de ingreso y la guía.
 - Probar la importación con el Excel real de la empresa (en la demo, con datos ficticios o en un entorno seguro).
 - Abrir a mano las muestras cifradas en Excel y LibreOffice (contraseña de muestra en la conversación de la sesión S11, datos ficticios).
 - Autorización para instalar gitleaks (revisión de secretos en el historial).

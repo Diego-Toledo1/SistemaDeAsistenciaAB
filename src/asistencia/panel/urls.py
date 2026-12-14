@@ -31,6 +31,7 @@ urlpatterns: list[URLPattern] = [
     path("empleados/importar/confirmar/", importar.confirmar, name="importar_confirmar"),
     path("empleados/<int:pk>/datos/", personal.datos, name="datos"),
     path("empleados/<int:pk>/baja/", personal.baja, name="baja"),
+    path("empleados/<int:pk>/ingreso/", personal.ingreso, name="corregir_ingreso"),
     path("empleados/<int:pk>/deshacer-baja/", personal.deshacer_baja, name="deshacer_baja"),
     path("empleados/<int:pk>/puesto/", personal.puesto, name="cambiar_puesto"),
     path("asistencia/", views.asistencia, name="asistencia"),
