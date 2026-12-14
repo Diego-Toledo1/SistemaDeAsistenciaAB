@@ -126,7 +126,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [x] (2026-12-07, respondidas; ver D-114, D-115 y P-019) Preguntas al usuario sobre la 7b y P-019: aviso inmediato (qué acciones y dónde), qué es "quitar falta" en el reporte, cuándo se marca una falta manual, registro de varios guardias a la vez, horario en el alta, y si "nombre completo" exige al menos nombre y dos apellidos. → [[P-019 Quitar falta y falta manual]]
 - [x] (2026-12-07, confirmado) "Quitar falta" hace que el día ya no cuente como falta. → [[P-019 Quitar falta y falta manual]]
 - [x] Importar empleados desde Excel (2026-12-10: hecha, D-150 y D-151). → [[P-022 Importar empleados desde Excel]]
-- [x] Corregir la fecha de ingreso desde el panel (2026-12-14, hecha con D-155; sin commit todavía). → [[P-018 Propuesta de paneles RH y supervisor]]
+- [x] Corregir la fecha de ingreso desde el panel (2026-12-14, hecha con D-155; en GitHub). → [[P-018 Propuesta de paneles RH y supervisor]]
 - [x] (2026-12-07, hecho en la 7b2) 7b2: al cambiar de puesto a alguien sin historial (datos sembrados), crear primero su asignación desde el ingreso con el puesto anterior.
 - [x] (2026-12-07, hecho en la 7b2) 7b2: deshacer una baja revisa el nombre repetido con `_candado()` y `nombre_repetido` (D-118).
 - [x] (2026-12-09, `147f56f`) Subir la parte de Horarios. → [[P-018 Propuesta de paneles RH y supervisor]]
