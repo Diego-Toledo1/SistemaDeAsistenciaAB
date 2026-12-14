@@ -7,6 +7,8 @@ const EMPLEADO = process.env.EMPLEADO_PANEL;
 const FECHA = process.env.FECHA_PANEL;
 const PAGINAS = [
   ["inicio", "", "Hoy"],
+  ["resumenes", "resumenes/", "Resúmenes"],
+  ["resumenes-mes", "resumenes/?vista=mes", "Resúmenes"],
   ["empleados", "empleados/", "Empleados"],
   ["asistencia", "asistencia/", "Asistencia"],
   ["empleado", `empleados/${EMPLEADO}/`, "Amparo Panel Ficticia"],
@@ -130,6 +132,35 @@ const QUIETA = () => document.getAnimations().every((a) => a.playState !== "runn
     await p.goto(BASE);
     await Promise.all([p.waitForNavigation(), p.click(".leyenda a >> nth=0")]);
     ok("leyenda lleva a asistencia", p.url().includes("/asistencia/?estado="));
+    await p.close();
+  }
+
+  // Resúmenes (D-153): desde el Inicio, pestaña Mes, semana anterior, filtro y ficha.
+  {
+    const p = await nueva({ viewport: { width: 375, height: 740 } });
+    await p.goto(BASE);
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Ver resúmenes')")]);
+    ok("resúmenes: desde el inicio", (await p.locator("h1").innerText()) === "Resúmenes");
+    await Promise.all([p.waitForNavigation(), p.click(".pestanas a:has-text('Mes')")]);
+    ok("resúmenes: pestaña mes", (await p.locator(".pestanas a[aria-current]").innerText()) === "Mes");
+    await Promise.all([p.waitForNavigation(), p.click(".pestanas a:has-text('Semana')")]);
+    await Promise.all([p.waitForNavigation(), p.click("a:has-text('Semana anterior')")]);
+    ok("resúmenes: semana anterior completa", (await p.locator("section[aria-labelledby='t-periodo'] header").innerText()).includes("Periodo completo"));
+    // La siguiente ya es la de hoy: un solo botón para volver.
+    ok("resúmenes: ofrece volver", (await p.locator("a:has-text('Semana siguiente')").count()) === 1 && (await p.locator("a:has-text('Esta semana')").count()) === 0);
+    ok("resúmenes: números con comparación", (await p.locator(".datos.resumen dd .sub").count()) === 10);
+    ok("resúmenes: gráfica por día", (await p.locator("svg.col-svg[aria-label='Asistencia por día'] a").count()) >= 1);
+    ok("resúmenes sin desborde 375", (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    await p.screenshot({ path: `${CAPTURAS}/panel-resumenes-semana-anterior-375-light.png`, fullPage: true, animations: "disabled" });
+    const semana = await p.locator("#t-periodo").innerText();
+    await p.selectOption("#f-empresa", { label: "Empresa del panel" });
+    await Promise.all([p.waitForNavigation(), p.click("button:has-text('Filtrar')")]);
+    ok("resúmenes: el filtro conserva la semana", (await p.locator("#t-periodo").innerText()) === semana && /empresa=\d+/.test(p.url()));
+    const persona = p.locator("section[aria-labelledby='t-revisar'] a.nombre").first();
+    ok("resúmenes: personas a revisar", (await persona.count()) === 1);
+    const nombre = await persona.innerText();
+    await Promise.all([p.waitForNavigation(), persona.click()]);
+    ok("resúmenes: lleva a la ficha", (await p.locator("h1").innerText()) === nombre);
     await p.close();
   }
 

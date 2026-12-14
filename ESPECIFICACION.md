@@ -169,7 +169,7 @@ Zona → Ciudad → Servicio → Puesto → Empleado
 - [Decidido] Cada reporte es de **una sola empresa**, con su logo (D-079).
 - [Decidido] Un archivo **por zona, por ciudad y por servicio**: diario, semanal, mensual y anual (D-068). Por guardia: entrada, salida, comida sí o no y hora, incidencias con casilla sí o no.
 - [Decidido] La bitácora de administradores no aparece en los reportes de asistencia (D-058). Los reportes se construyen después de la primera etapa del panel (D-059).
-- [Decidido] Reporte **mensual automático** (se genera el día 1 con el mes anterior y queda "Pendiente de validación") + exportación manual.
+- [Decidido, D-146] ~~Reporte mensual automático~~: el sistema no genera ni guarda reportes. El mensual y el semanal son **solo visuales** en el panel (sección "Resúmenes", ver 7.4); descargar es manual, con verificación y cifrado, y cada empresa guarda sus archivos.
 - [Decidido] Contraseña **una por mes**, generada por el sistema.
   - [Decidido] El sistema la **guarda en el servidor**, cifrada con una llave que vive fuera de la base (variable de entorno), nunca en texto plano en la base ni en los logs (D-134). Riesgo aceptado: quien tome el servidor completo (base y llave) puede abrir los reportes.
 - [Decidido] Incluye la ubicación en texto, en un apartado de la plantilla (D-068; D-074; [Pendiente] confirmar que es la dirección del puesto).
@@ -224,7 +224,7 @@ D-134, D-143, D-144; los detalles marcados como criterio de Claude se pueden cam
   - El cifrado de Excel lo hace msoffcrypto-tool, que sus autores marcan como experimental. Lo cubren pruebas automáticas (cifrar, descifrar y comparar; algoritmo en el encabezado; contraseña incorrecta no abre). Falta abrirlo a mano en Excel y LibreOffice.
   - Esa librería arma la llave AES-256 del contenido con 128 bits al azar y el resto fijo. No es atacable en la práctica; lo más débil es la contraseña (unos 80 bits, con 100 000 vueltas de SHA-512).
   - Los archivos ya exportados con una contraseña que se perdió (ver 7.3) no se pueden abrir si nadie la guardó: el sistema no la puede recuperar.
-- Pendiente: plantilla y logos de la empresa; el reporte mensual automático (9d).
+- Pendiente: plantilla y logos de la empresa. (El reporte mensual automático, 9d, se cerró con D-146.)
 
 ### 7.3 Llave perdida a mitad de mes [Decidido por el usuario, D-145]
 
@@ -236,6 +236,16 @@ D-134, D-143, D-144; los detalles marcados como criterio de Claude se pueden cam
 - Se muestra la contraseña nueva en ese momento y queda en la bitácora `REPORTE_CONTRASENA_RESTABLECIDA`: quién, el mes, el número de reemplazo y si fue fuera del límite. Ni la contraseña nueva ni la del administrador.
 - Los archivos ya exportados ese mes siguen con la contraseña anterior; los nuevos llevan la nueva. Cada mes empieza con sus propios reemplazos.
 - Operación: todos los contenedores del sistema deben tener la misma llave. Si conviven dos con llaves distintas (por ejemplo, a media actualización en Coolify), cada uno vería que la llave no abre la contraseña del otro.
+
+### 7.4 Resúmenes de la semana y del mes [Decidido por el usuario, D-153]
+
+- Sección "Resúmenes" del menú, con enlace desde el Inicio. Solo lectura; no genera archivos.
+- Pestañas **Semana** (lunes a domingo) y **Mes**. Al entrar, la semana o el mes de hoy; botones al periodo anterior, al siguiente y al de hoy. Al cambiar de pestaña desde el periodo de hoy se va al otro periodo de hoy; desde uno pasado, al que contiene su primer día.
+- Solo cuentan días ya cerrados en el puesto de cada quien. Si todavía no cierra ningún día del periodo, lo dice y ofrece el anterior.
+- Por omisión, todo el personal; filtros de tipo, empresa, zona, ciudad y servicio. El lugar es el **puesto actual** de cada persona (como Asistencia): quien cambió de puesto cuenta todo el periodo en el actual; los reportes sí siguen el historial de puestos (criterio de Claude).
+- Números: asistencia (asistencias entre días que debían trabajar), personas, días que debían trabajar, asistencias, faltas, retardos, salidas faltantes, incidencias de comida, días de vacaciones y días sin calcular. Cada uno se compara con **los mismos días del periodo anterior** (del 1 al 13 contra del 1 al 13; un mes más corto se corta en su último día), en palabras: "3 más", "2 menos", "igual", "2.5 puntos menos" (criterio de Claude).
+- Gráficas por día (asistencia en porcentaje, faltas y retardos; cada columna lleva a Asistencia de ese día con los filtros), asistencia por zona y los 8 servicios con más faltas (cada barra filtra el resumen), y las **10 personas con más faltas y retardos** con enlace a su ficha.
+- Riesgo: el cálculo crece con el número de personas; medido 0.44 s con 120 personas para un mes completo más su comparación (se estima unos 3.5 s con 1000).
 
 ## 8. Conservación de documentos [Decidido]
 

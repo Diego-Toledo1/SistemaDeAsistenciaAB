@@ -14,6 +14,7 @@ from asistencia.panel import (
     personal,
     reglas,
     reportes,
+    resumenes,
     views,
 )
 
@@ -21,6 +22,7 @@ app_name = "panel"
 
 urlpatterns: list[URLPattern] = [
     path("", views.inicio, name="inicio"),
+    path("resumenes/", resumenes.resumenes, name="resumenes"),
     path("empleados/", views.empleados, name="empleados"),
     path("empleados/<int:pk>/", views.empleado, name="empleado"),
     path("empleados/alta/", personal.alta, name="alta"),

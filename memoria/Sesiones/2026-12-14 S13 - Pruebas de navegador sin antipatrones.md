@@ -5,7 +5,7 @@ fecha: "2026-12-14"
 donde: Claude Code (terminal, Linux / Omarchy)
 ---
 
-# S13: Pruebas de navegador sin antipatrones
+# S13: Pruebas de navegador sin antipatrones y Resúmenes
 
 ## Qué se hizo
 
@@ -24,13 +24,20 @@ donde: Claude Code (terminal, Linux / Omarchy)
   - Después de "Salir" ya no se descartan errores en bloque: se apartan solo los dos avisos exactos de la página 404 de desarrollo.
 - Demo levantada en http://localhost:8000 para que el usuario revise el panel.
 
+- Demo: el contenedor recreado apuntaba a la base de desarrollo (sin el usuario `diego`); se recreó con `-e DB_NAME=asistencia_demo`. Nada se borró.
+- Llave de reportes de desarrollo generada por el usuario en su `.env`; ya exporta y el archivo abrió con la contraseña del mes. Se le explicó la diferencia entre llave del servidor y contraseña del mes.
+- Resúmenes (P-008, D-153): sección nueva `/panel/resumenes/` (`panel/resumenes.py`, `resumenes.html`), enlace en el Inicio, menú, estilos de pestañas. Reutiliza `periodo_de`, `parte_cerrada`, `resumen_dia` (antes privada en `reportes/contenido.py`) y las gráficas del Inicio (`columnas` acepta `tope`). 28 pruebas nuevas (`test_panel_resumenes.py`) y bloque en `panel.cjs`.
+- Corregido tras ver las capturas: la pestaña Semana desde el mes de hoy llevaba a la semana del día 1; "Esta semana" se repetía con "Semana siguiente".
+
 ## Verificaciones
 
 - Referencia antes de los cambios: 352 + 959, 0 fallos (8 min 28 s).
 - Con los cambios, dos corridas seguidas: 360 + 960, 0 fallos en ambas (6 min 42 s cada una). Hay más comprobaciones por los cierres agregados.
+- Con Resúmenes: pytest 1775 pasan; ruff y mypy limpios; navegador 360 + 1030. Tiempo medido con 120 personas: semana 0.16 s, mes completo 0.44 s.
 
 ## Decisiones
 
+- D-153 y D-154: Resúmenes (diseño elegido por el usuario; aceptados de forma provisional; el diseño visual de gráficas, distribución y colores va al final).
 - D-152: el usuario confirma la plantilla de importación por Excel; le gusta el panel en la demo.
 
 ## Peticiones tocadas
@@ -40,6 +47,7 @@ donde: Claude Code (terminal, Linux / Omarchy)
 ## Dónde se quedó
 
 - Pruebas y memoria en commit y en GitHub (autorizado por el usuario).
+- Resúmenes, texto de Reportes corregido, especificación y memoria en commit y en GitHub (autorizado por el usuario).
 - El usuario no puede exportar en la demo: falta `REPORTES_LLAVE` en el `.env` local.
 
 ## Qué faltó
@@ -48,4 +56,4 @@ donde: Claude Code (terminal, Linux / Omarchy)
 
 ## Próxima sesión
 
-1. Resúmenes visuales mensual y semanal en el panel (D-146).
+1. Elegir con el usuario lo siguiente (ver [[Estado actual]]).

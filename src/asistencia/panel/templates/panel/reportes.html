@@ -1,7 +1,7 @@
 {% extends "panel/base.html" %}
 {% block titulo %}Reportes{% endblock %}
 {% block contenido %}
-<div class="cab"><div><h1>Reportes</h1><p>Elige la empresa, el lugar y el periodo para ver la vista previa del reporte. Cada reporte es de una sola empresa e incluye solo días que ya terminaron. Para exportarlo, primero se verifica. Exportar a Excel y PDF cifrados llega después.</p></div></div>
+<div class="cab"><div><h1>Reportes</h1><p>Elige la empresa, el lugar y el periodo para ver la vista previa del reporte. Cada reporte es de una sola empresa e incluye solo días que ya terminaron. Para exportarlo a Excel o PDF, primero se verifica; el archivo sale cifrado y se abre con la contraseña del mes, que se ve abajo.</p></div></div>
 {% if avisos %}<div class="avisos" role="status">{% for a in avisos %}<p class="aviso">{{ a }}</p>{% endfor %}</div>{% endif %}
 <form class="caja filtros" method="get" autocomplete="off" aria-label="Qué reporte ver">
   <div class="campo"><label for="r-empresa">Empresa</label><select id="r-empresa" name="empresa" required>

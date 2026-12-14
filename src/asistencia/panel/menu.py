@@ -18,6 +18,7 @@ class Seccion:
 
 MENU: tuple[Seccion, ...] = (
     Seccion("inicio", "Inicio", "panel:inicio"),
+    Seccion("resumenes", "Resúmenes", "panel:resumenes"),
     Seccion("empleados", "Empleados", "panel:empleados"),
     Seccion("asistencia", "Asistencia", "panel:asistencia"),
     Seccion("incidencias", "Incidencias", "panel:incidencias"),

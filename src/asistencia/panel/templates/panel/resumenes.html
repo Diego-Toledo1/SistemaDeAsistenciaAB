@@ -1,0 +1,55 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Resúmenes{% endblock %}
+{% block contenido %}
+<div class="cab"><div><h1>Resúmenes</h1><p>Cómo va la asistencia de la semana o del mes. Solo cuentan los días que ya terminaron, y cada número se compara con los mismos días del periodo anterior. Para descargar un reporte, ve a Reportes.</p></div></div>
+{% if aviso %}<p class="aviso" role="status">{{ aviso }}</p>{% endif %}
+<nav class="pestanas" aria-label="Periodo">{% for v, texto, href, actual in pestanas %}<a href="{{ href }}"{% if actual %} aria-current="page"{% endif %}>{{ texto }}</a>{% endfor %}</nav>
+<form class="caja filtros" method="get" autocomplete="off" aria-label="Filtrar el resumen">
+  <input type="hidden" name="vista" value="{{ vista }}">
+  <input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+  <div class="campo"><label for="f-tipo">Tipo</label><select id="f-tipo" name="tipo"><option value="">Todos</option>{% for v, t in opciones.tipos %}<option value="{{ v }}"{% if v == filtros.tipo %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  {% include "panel/_lugar.html" %}
+  <div class="acciones-filtro"><button class="boton" type="submit">Filtrar</button>{% if hay_filtros %}<a class="boton claro" href="{{ quitar_filtros }}">Quitar filtros</a>{% endif %}</div>
+</form>
+<section class="caja" aria-labelledby="t-periodo">
+  <header><h2 id="t-periodo">{{ titulo_periodo }}</h2>
+    {% if cubierto %}<span class="suave chico">{% if completo %}Periodo completo{% else %}Días terminados: {{ cubierto_texto }}{% endif %}. Comparado con {{ comparado_texto }}.</span>{% endif %}
+  </header>
+  <nav class="pie" aria-label="Otros periodos">
+    {% if anterior %}<a class="boton claro mini" href="{{ anterior }}">{% if vista == "mes" %}Mes anterior{% else %}Semana anterior{% endif %}</a>{% else %}<span></span>{% endif %}
+    <div>{% if actual_href %}<a class="boton claro mini" href="{{ actual_href }}">{% if vista == "mes" %}Este mes{% else %}Esta semana{% endif %}</a> {% endif %}{% if siguiente %}<a class="boton claro mini" href="{{ siguiente }}">{% if vista == "mes" %}Mes siguiente{% else %}Semana siguiente{% endif %}</a>{% endif %}</div>
+  </nav>
+  {% if cubierto %}
+  <dl class="datos resumen">{% for d in datos %}
+    <div><dt>{{ d.texto }}</dt><dd class="num">{{ d.valor }}<span class="sub">{{ d.comparacion }}</span></dd></div>{% endfor %}
+  </dl>
+  {% else %}<p class="suave">Todavía no termina ningún día de {% if vista == "mes" %}este mes{% else %}esta semana{% endif %}. Mira el periodo anterior.</p>{% endif %}
+</section>
+{% if cubierto %}
+<div class="dos iguales">
+  <section class="caja"><header><h2>Asistencia por día</h2><span class="suave chico">Porcentaje de quienes debían trabajar</span></header>
+    {% include "panel/_columnas.html" with columnas=asistencia_dia color="presente" titulo="Asistencia por día" %}</section>
+  <section class="caja"><header><h2>Faltas por día</h2></header>
+    {% include "panel/_columnas.html" with columnas=faltas_dia color="sin" titulo="Faltas por día" %}</section>
+  <section class="caja"><header><h2>Retardos por día</h2></header>
+    {% include "panel/_columnas.html" with columnas=retardos_dia color="comida" titulo="Retardos por día" %}</section>
+  <section class="caja"><header><h2>Asistencia por zona</h2></header>
+    {% include "panel/_barras.html" with barras=por_zona %}</section>
+</div>
+<div class="dos iguales">
+  <section class="caja"><header><h2>Servicios con más faltas</h2></header>
+    {% if por_servicio %}{% include "panel/_barras.html" with barras=por_servicio %}{% else %}<p class="suave">Sin faltas en el periodo.</p>{% endif %}</section>
+  <section class="caja" aria-labelledby="t-revisar"><header><h2 id="t-revisar">Personas a revisar</h2><span class="suave chico">Las {{ max_personas }} con más faltas y retardos</span></header>
+    {% if revisar %}<div class="tabla" tabindex="0" role="region" aria-label="Personas a revisar"><table class="apila">
+      <thead><tr><th scope="col">Nombre</th><th scope="col">Faltas</th><th scope="col">Retardos</th><th scope="col">Días que debía trabajar</th></tr></thead>
+      <tbody>{% for x in revisar %}<tr>
+        <td data-t="Nombre"><a class="nombre" href="{{ x.href }}">{{ x.empleado.nombre_completo }}</a><span class="sub">{{ x.empleado.puesto.nombre }}, {{ x.empleado.puesto.servicio.nombre }}</span></td>
+        <td data-t="Faltas" class="num">{{ x.faltas }}</td>
+        <td data-t="Retardos" class="num">{{ x.retardos }}</td>
+        <td data-t="Días que debía trabajar" class="num">{{ x.laborales }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="suave">Nadie tiene faltas ni retardos en el periodo.</p>{% endif %}</section>
+</div>
+{% endif %}
+{% include "panel/_nota_zona.html" with extra="El lugar es el puesto actual de cada persona: quien cambió de puesto cuenta todo el periodo en el actual. Los reportes sí siguen el historial de puestos." %}
+{% endblock %}

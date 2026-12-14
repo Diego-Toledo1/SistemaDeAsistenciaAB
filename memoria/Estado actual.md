@@ -2,7 +2,7 @@
 tipo: estado
 actualizado: 2026-12-14
 ultima_sesion: "[[2026-12-14 S13 - Pruebas de navegador sin antipatrones]]"
-fase: Fase 2 completa en desarrollo; panel parte 7 completa; reportes 9a, 9b y 9c hechos; importación por Excel hecha
+fase: Fase 2 completa en desarrollo; panel parte 7 completa; reportes 9a, 9b y 9c hechos; importación por Excel hecha; Resúmenes hechos
 ---
 
 # Estado actual
@@ -10,16 +10,17 @@ fase: Fase 2 completa en desarrollo; panel parte 7 completa; reportes 9a, 9b y 9
 ## Dónde nos quedamos
 - 2026-12-14: al final el usuario **no migró a Windows**; se sigue trabajando en Linux (Omarchy). La guía [[Restaurar en otra computadora]] y el `.gitattributes` se conservan por si acaso.
 - 2026-12-14: pruebas de navegador sin esperas fijas, sin colores exactos y sin descartar errores en bloque; dos corridas seguidas con 360 + 960 y 0 fallos. En GitHub.
-- 2026-12-14: el usuario revisó el panel en la demo (le gusta) y confirmó la plantilla de importación (D-152). No puede exportar en la demo porque el `.env` local no tiene `REPORTES_LLAVE`.
+- 2026-12-14: el usuario revisó el panel en la demo (le gusta) y confirmó la plantilla de importación (D-152). El usuario generó una `REPORTES_LLAVE` solo de desarrollo en su `.env` local y se recreó la demo: ya se puede exportar. Ojo: `docker restart` no relee el `.env`, hay que recrear el contenedor.
 - Importación de empleados por Excel (P-022, D-150, D-151) hecha y subida a GitHub: plantilla, análisis por renglón, creación de lugares y horarios avisando, confirmación todo o nada. Revisión independiente aplicada.
-- 1748 pruebas pasan (2026-12-12); navegador 360 + 960 (2026-12-14); ruff y `mypy src tests` limpios.
-- Demo local en http://localhost:8000 (entrar por /administracion/login/), con la imagen nueva.
+- 2026-12-14: Resúmenes de la semana y del mes programados (P-008, D-153, ESPECIFICACION 7.4); el usuario los acepta de forma provisional, el diseño visual queda para el final (D-154). Texto de Reportes corregido. En GitHub.
+- 1775 pruebas pasan; navegador 360 + 1030 (2026-12-14); ruff y `mypy src tests` limpios.
+- Demo local en http://localhost:8000 (entrar por /administracion/login/), base **`asistencia_demo`** (usuarios `diego` y `demo`, 121 empleados ficticios). Recrearla siempre con: `docker rm -f asistencia-demo && docker compose run -d --name asistencia-demo -p 127.0.0.1:8000:8000 -e DB_NAME=asistencia_demo web`. Sin `-e DB_NAME` se conecta a la base de desarrollo `asistencia` (otro usuario, `admin_diego`).
 
 ## Próximo paso
-1. Resúmenes visuales mensual y semanal en el panel (D-146).
+1. Pendiente de elegir con el usuario. Candidatos en [[Pendientes]]: criterios por revisar (Resúmenes, 7c, 9b, Horarios, Celulares), prueba de la 404 con DEBUG=False, corregir la fecha de ingreso desde el panel.
+2. Diseño visual (gráficas, distribución, colores) al final del proyecto (D-142, D-154).
 
 ## Espera respuesta o acción del usuario
-- Para exportar en la demo: poner una `REPORTES_LLAVE` de desarrollo en el `.env` local (la genera el usuario o la genera Claude sin mostrarla) y reiniciar la demo.
 - Probar la importación con el Excel real de la empresa (en la demo, con datos ficticios o en un entorno seguro).
 - Abrir a mano las muestras cifradas en Excel y LibreOffice (contraseña de muestra en la conversación de la sesión S11, datos ficticios).
 - Autorización para instalar gitleaks (revisión de secretos en el historial).

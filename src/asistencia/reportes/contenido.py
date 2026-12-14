@@ -140,7 +140,7 @@ class Resumen:
         )
 
 
-def _resumen_dia(d: DiaEmpleado) -> Resumen:
+def resumen_dia(d: DiaEmpleado) -> Resumen:
     r = d.resultado
     if r is None:
         return Resumen(sin_calcular=1)
@@ -515,7 +515,7 @@ def armar(
             if puesto_id not in puestos or not e.activo_en(d.fecha):
                 continue
             ultimo_puesto = puestos[puesto_id]
-            resumen = _resumen_dia(d)
+            resumen = resumen_dia(d)
             persona.resumen += resumen
             if (anomalia := _anomalia(d)) is not None:
                 persona.anomalias.append(anomalia)

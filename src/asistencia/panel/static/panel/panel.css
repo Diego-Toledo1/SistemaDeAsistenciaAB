@@ -206,3 +206,9 @@ details.version { border-top: 1px solid var(--linea); padding: 10px 0; } details
 .caja.exportar { display: grid; gap: 12px; } .caja.exportar h2, .caja.exportar p { margin: 0; }
 .restablecer { display: grid; gap: 8px; max-width: 60ch; } .restablecer p { margin: 0; }
 .form-restablecer { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; } .form-restablecer label { flex-basis: 100%; font-weight: 600; } .form-restablecer input { min-width: 16rem; }
+/* Resúmenes (D-153): pestañas Semana | Mes y números con su comparación. */
+.pestanas { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--hundido); border: 1px solid var(--linea); justify-self: start; }
+.pestanas a { min-height: 40px; display: inline-flex; align-items: center; padding: 6px 20px; border-radius: 10px; text-decoration: none; color: var(--suave); font-weight: 600; }
+.pestanas a[aria-current] { background: var(--papel); color: var(--tinta); box-shadow: var(--sombra); }
+.pestanas a:focus-visible { outline: 3px solid var(--accion); outline-offset: 2px; }
+.datos.resumen { margin-top: 0; padding-top: 0; border-top: 0; gap: 14px 36px; }

@@ -385,11 +385,14 @@ class Columna:
     texto: str
 
 
-def columnas(datos: list[tuple[date, int, str]], que: str) -> list[Columna]:
-    """Una columna por día: ``(fecha, valor, enlace)``."""
+def columnas(
+    datos: list[tuple[date, int, str]], que: str, tope: int | None = None
+) -> list[Columna]:
+    """Una columna por día: ``(fecha, valor, enlace)``. ``tope``: el valor de la columna
+    más alta (por omisión, el mayor de los datos; 100 para porcentajes)."""
     if not datos:
         return []
-    tope = max(v for _, v, _ in datos) or 1
+    tope = tope or max(v for _, v, _ in datos) or 1
     paso = 100 / len(datos)
     hueco = min(1.5, paso * 0.2)
     return [
