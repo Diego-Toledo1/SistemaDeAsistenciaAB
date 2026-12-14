@@ -37,6 +37,7 @@ ESTADOS: dict[str, tuple[str, str]] = {
     EstadoMomento.FALTA: ("Falta", "sin"),
     EstadoMomento.FALTA_QUITADA: ("Falta quitada", "linea"),
     EstadoMomento.SALIDA_FALTANTE: ("Salida faltante", "sin"),
+    EstadoMomento.POR_INGRESO: ("Asistencia por corrección de ingreso", "termino"),
     EstadoMomento.NO_APLICA: ("Fuera de su periodo", "linea"),
     ERROR: ("No se pudo calcular", "error"),
 }
@@ -238,6 +239,8 @@ def sin_marca(r: ResultadoDia | None, tipo: TipoChecada | None = None) -> str:
         return "Sin calcular"
     if r.vacaciones and not r.checadas:
         return "Vacaciones"
+    if r.por_ingreso and r.falta is None:
+        return "Según horario"
     if r.situacion is SituacionDia.DESCANSO:
         return "Descanso"
     # Si ya pasó su hora y la tolerancia, a la entrada no se le dice "aún no".

@@ -14,7 +14,7 @@
   </dl>
   {% if efecto.hacia_atras %}
   <p>Se agregan al cálculo <b>{{ efecto.dias }} día{{ efecto.dias|pluralize }}</b>, del {{ efecto.despues|date:"d/m/Y" }} al día anterior al {{ efecto.antes|date:"d/m/Y" }}, con el puesto <b>{{ puesto_texto }}</b> y {% if efecto.horario %}el horario <b>{{ efecto.horario.nombre }}</b>{% else %}<b>sin horario</b>{% endif %}, los mismos con que entró.</p>
-  {% if efecto.horario %}<p class="aviso">{% if efecto.dias_con_checadas %}Tiene checadas en {{ efecto.dias_con_checadas }} de esos días. {% else %}No tiene checadas en esos días. {% endif %}Los días que debía trabajar sin checadas saldrán como falta.</p>
+  {% if efecto.horario %}<p class="aviso">{% if efecto.dias_con_checadas %}Tiene checadas en {{ efecto.dias_con_checadas }} de esos días. {% else %}No tiene checadas en esos días. {% endif %}Los días que debía trabajar sin checadas contarán como asistencia completa según su horario, con su comida normal ("Asistencia por corrección de ingreso"). Los que tienen checadas se calculan con ellas.</p>
   {% else %}<p class="aviso">Entró sin horario: esos días quedarán sin calcular hasta que se le asigne uno.</p>{% endif %}
   {% else %}
   <p>Dejan de contar <b>{{ efecto.dias }} día{{ efecto.dias|pluralize }}</b>, del {{ efecto.antes|date:"d/m/Y" }} al día anterior al {{ efecto.despues|date:"d/m/Y" }}: ya no saldrán como falta. No tiene registros en esos días.</p>

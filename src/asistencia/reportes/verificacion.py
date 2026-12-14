@@ -58,6 +58,7 @@ CORRECCIONES: Final = frozenset(
         "VACACIONES_CANCELADAS",
         "EMPLEADO_HORARIO",
         "EMPLEADO_PUESTO",
+        "EMPLEADO_INGRESO",
         "EMPLEADO_DATOS",
         "EMPLEADO_BAJA",
         "EMPLEADO_BAJA_DESHECHA",

@@ -656,7 +656,12 @@ def corregir_ingreso(
     e.fecha_alta = fecha
     e.save(update_fields=["fecha_alta", "actualizado_en"])
     MovimientoEmpleado.objects.create(
-        empleado=e, tipo=TipoMovimiento.CAMBIO_INGRESO, fecha=fecha, motivo=motivo, autor=actor
+        empleado=e,
+        tipo=TipoMovimiento.CAMBIO_INGRESO,
+        fecha=fecha,
+        fecha_anterior=efecto.antes,
+        motivo=motivo,
+        autor=actor,
     )
     _bitacora(
         "EMPLEADO_INGRESO",

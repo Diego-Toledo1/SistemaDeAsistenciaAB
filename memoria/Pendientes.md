@@ -159,3 +159,4 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Resúmenes con 1000 personas: estimado 3.5 s el mes completo; si molesta, guardar el resultado unos minutos. → [[P-008 Reporte mensual automático]]
 - [ ] Al final del proyecto: escribir en la guía las secciones de las operaciones que ya existían y tomar la captura del panel completo. → [[P-023 Guía del sistema]]
 - [ ] Revisar con el jefe: una fecha de ingreso anterior al 01/01/2026 (inicio de las reglas registradas) deja esos días "sin calcular". Decidir si se registran reglas desde antes o si se limita la fecha. → [[P-023 Guía del sistema]]
+- [ ] Al arrancar con datos reales: en la importación, la fecha de ingreso de cada persona debe ser la del día en que empieza a usarse el sistema (no su antigüedad en la empresa), o el sistema le contará los días anteriores. Confirmar con el usuario antes de importar. → [[P-022 Importar empleados desde Excel]]

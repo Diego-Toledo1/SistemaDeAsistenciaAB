@@ -125,6 +125,9 @@ class ResultadoDia:
     esperado: bool = False
     # Ajuste de un administrador que sí cambió el día (``None``: lo que dice el sistema).
     falta: AjusteFalta | None = None
+    # D-157: día agregado al mover hacia atrás la fecha de ingreso, sin checadas:
+    # cuenta como asistencia completa según su horario.
+    por_ingreso: bool = False
 
     def hora(self, tipo: TipoChecada) -> datetime | None:
         return next((c.instante for c in self.checadas if c.tipo is tipo), None)
@@ -133,7 +136,7 @@ class ResultadoDia:
     def asistio(self) -> bool:
         if self.falta is AjusteFalta.MARCADA:
             return False
-        return self.hora(TipoChecada.ENTRADA) is not None
+        return self.por_ingreso or self.hora(TipoChecada.ENTRADA) is not None
 
 
 def _minutos(inicio: datetime, zona_inicio: ZoneInfo, fin: datetime, zona_fin: ZoneInfo) -> int:
@@ -360,6 +363,19 @@ def admite_ajuste_falta(r: ResultadoDia) -> bool:
     )
 
 
+def aplicar_asistencia_por_ingreso(r: ResultadoDia) -> ResultadoDia:
+    """Día agregado por una corrección de la fecha de ingreso hacia atrás (D-157).
+
+    Si debía trabajarlo, ya terminó y no tiene ninguna checada, cuenta como
+    asistencia completa según su horario: sin falta ni otras incidencias. No se
+    inventan checadas; el día queda marcado (``por_ingreso``) para decir de dónde
+    sale. Con alguna checada, se calcula con ellas como cualquier día.
+    """
+    if r.situacion is not SituacionDia.CERRADO or not r.dia_laboral or r.vacaciones or r.checadas:
+        return r
+    return replace(r, incidencias=frozenset(), esperado=True, por_ingreso=True)
+
+
 def aplicar_ajuste_falta(r: ResultadoDia, ajuste: AjusteFalta | None) -> ResultadoDia:
     """Aplica la decisión del administrador sobre el resultado que calculó el sistema.
 
@@ -434,6 +450,7 @@ class EstadoMomento(StrEnum):
     FALTA = "FALTA"
     FALTA_QUITADA = "FALTA_QUITADA"  # P-019: un administrador quitó la falta
     SALIDA_FALTANTE = "SALIDA_FALTANTE"
+    POR_INGRESO = "POR_INGRESO"  # D-157: asistencia por corrección de ingreso
 
 
 def estado_momento(r: ResultadoDia) -> EstadoMomento:
@@ -449,6 +466,8 @@ def estado_momento(r: ResultadoDia) -> EstadoMomento:
         return EstadoMomento.FALTA
     if r.falta is AjusteFalta.QUITADA:
         return EstadoMomento.FALTA_QUITADA
+    if r.por_ingreso:
+        return EstadoMomento.POR_INGRESO
     cerrado = r.situacion is SituacionDia.CERRADO
     if not r.asistio:  # sin entrada, aunque haya otras checadas
         if cerrado:

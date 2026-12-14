@@ -292,6 +292,9 @@ class MovimientoEmpleado(SoloInsercion):
     tipo = models.CharField(max_length=20, choices=TipoMovimiento.choices)
     # La fecha en que vale (ingreso, baja, cambio de puesto); vacía en un cambio de datos.
     fecha = models.DateField(null=True, blank=True)
+    # Solo en una corrección de ingreso: la fecha que tenía antes. Hacia atrás, los
+    # días de ``fecha`` al anterior a ``fecha_anterior`` son "por corrección" (D-157).
+    fecha_anterior = models.DateField(null=True, blank=True)
     motivo = models.CharField(max_length=MOTIVO_MOVIMIENTO_MAXIMO, blank=True)
     # Qué campos cambiaron, sin sus valores.
     campos = models.JSONField(default=list, blank=True)

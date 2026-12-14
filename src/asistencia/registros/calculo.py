@@ -33,6 +33,7 @@ from asistencia.dominio.evaluacion import (
     HorarioInvalido,
     ResultadoDia,
     aplicar_ajuste_falta,
+    aplicar_asistencia_por_ingreso,
     estado_momento,
     evaluar_dia,
     fuera_del_periodo,
@@ -166,6 +167,23 @@ def ajustes_de_falta(
     return {k: v for k, v in vigentes.items() if v is not None}
 
 
+def dias_por_ingreso(ids: Iterable[int], desde: date, hasta: date) -> set[tuple[int, date]]:
+    """(empleado, día) agregados por correcciones de ingreso hacia atrás (D-157), en el
+    periodo. Una consulta. Los anteriores al ingreso actual no se evalúan como trabajo."""
+    salida: set[tuple[int, date]] = set()
+    for empleado_id, inicio, anterior in MovimientoEmpleado.objects.filter(
+        empleado_id__in=list(ids),
+        tipo=TipoMovimiento.CAMBIO_INGRESO,
+        fecha__lte=hasta,
+        fecha_anterior__gt=desde,
+    ).values_list("empleado_id", "fecha", "fecha_anterior"):
+        dia = max(inicio, desde)
+        while dia < anterior and dia <= hasta:
+            salida.add((empleado_id, dia))
+            dia += timedelta(days=1)
+    return salida
+
+
 def checadas_vigentes(empleado: Empleado, fecha: date) -> list[ChecadaDia]:
     """Checadas que valen hoy en ``fecha`` (ya con correcciones), sin evaluar el día.
 
@@ -218,6 +236,7 @@ def evaluar_periodo(
         vacaciones[v.empleado_id].append((v.primer_dia, v.ultimo_dia))
     reglas = _ReglasPorFecha(ConfiguracionReglas.objects.order_by(*ORDEN_REGLAS))
     ajustes = ajustes_de_falta(ids, desde, hasta)
+    por_ingreso = dias_por_ingreso(ids, desde, hasta)
     puestos: dict[int, list[tuple[date, str]]] = defaultdict(list)
     for p in (
         AsignacionPuesto.objects.filter(empleado_id__in=ids, vigente_desde__lte=hasta)
@@ -247,6 +266,7 @@ def evaluar_periodo(
                     reglas,
                     ahora,
                     ajustes.get((e.pk, fecha)),
+                    (e.pk, fecha) in por_ingreso,
                 )
             )
             fecha += timedelta(days=1)
@@ -303,6 +323,7 @@ def _evaluar(
     reglas: _ReglasPorFecha,
     ahora: datetime,
     ajuste: AjusteFalta | None = None,
+    por_ingreso: bool = False,
 ) -> DiaEmpleado:
     def error(texto: str) -> DiaEmpleado:
         return DiaEmpleado(e.pk, fecha, None, None, texto)
@@ -332,5 +353,7 @@ def _evaluar(
         )
     except ChecadaRepetida:
         return error(CHECADAS_REPETIDAS)
+    if por_ingreso:
+        r = aplicar_asistencia_por_ingreso(r)
     r = aplicar_ajuste_falta(r, ajuste)
     return DiaEmpleado(e.pk, fecha, r, estado_momento(r))

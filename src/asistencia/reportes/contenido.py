@@ -379,6 +379,8 @@ def _dia(
     comer, volver = m.get(TipoChecada.SALIDA_COMIDA), m.get(TipoChecada.REGRESO_COMIDA)
     if comer is None and volver is not None:
         comida = f"Sin salida a comer; regreso a las {hora(TipoChecada.REGRESO_COMIDA)}"
+    elif comer is None and r is not None and r.por_ingreso and r.falta is None:
+        comida = "Sí, según horario"
     elif comer is None:
         # Sin calcular, descanso o vacaciones: no se sabe o no aplica; no es un "No".
         sin = p.sin_marca(r)
@@ -423,6 +425,11 @@ def _observaciones(
         )
     if any(c.corregida for c in r.checadas):
         salida.append("Lleva horas corregidas o registradas por un administrador.")
+    if r.por_ingreso and r.falta is None:
+        salida.append(
+            "Asistencia por corrección de la fecha de ingreso, sin checadas"
+            " (registrada por un administrador)."
+        )
     return tuple(salida)
 
 

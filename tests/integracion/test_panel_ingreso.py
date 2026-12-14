@@ -14,7 +14,8 @@ from django.test import Client
 from asistencia.auditoria.models import Bitacora
 from asistencia.catalogos.models import Puesto
 from asistencia.dispositivos.models import Dispositivo
-from asistencia.dominio.evaluacion import SituacionDia
+from asistencia.dominio.evaluacion import EstadoMomento, SituacionDia
+from asistencia.dominio.periodos import TipoPeriodo, periodo_de
 from asistencia.personal import empleados as servicio
 from asistencia.personal.models import (
     AsignacionHorario,
@@ -26,6 +27,7 @@ from asistencia.personal.models import (
 )
 from asistencia.registros.calculo import evaluar_periodo
 from asistencia.registros.models import Checada
+from asistencia.reportes import contenido as c
 from tests.integracion.utiles import cliente_verificado
 
 pytestmark = [pytest.mark.django_db, pytest.mark.integracion]
@@ -134,7 +136,7 @@ def test_revisar_no_guarda_y_dice_que_cambia(cliente: Client, con_historial: Emp
     r = _enviar(cliente, con_historial, ATRAS, paso="revisar")
     html = r.content.decode()
     assert r.status_code == 200 and "¿Guardar esta fecha de ingreso?" in html
-    assert "10 días" in html and "Matutino" in html and "saldrán como falta" in html
+    assert "10 días" in html and "Matutino" in html and "contarán como asistencia" in html
     _sin_cambios(con_historial)
 
 
@@ -154,6 +156,7 @@ def test_hacia_atras_extiende_puesto_y_horario(
     assert {a.horario_id for a in horarios} == {horario.pk}
     m = MovimientoEmpleado.objects.get(tipo="CAMBIO_INGRESO")
     assert (m.fecha, m.motivo, m.autor) == (ATRAS, "Entró el lunes 22", jefe)
+    assert m.fecha_anterior == ALTA
     b = Bitacora.objects.get(accion="EMPLEADO_INGRESO")
     assert b.detalle == {"antes": "2026-01-01", "despues": "2025-12-22"}
     assert "lunes" not in str(b.detalle)
@@ -178,6 +181,58 @@ def test_los_dias_agregados_se_calculan(
     assert dia.error is None and dia.resultado is not None
     assert dia.resultado.situacion == SituacionDia.CERRADO and dia.resultado.esperado
     assert not dia.resultado.checadas
+    # D-157: sin checadas, asistencia por corrección de ingreso; nunca falta.
+    assert dia.resultado.por_ingreso and dia.resultado.asistio
+    assert not dia.resultado.incidencias
+    assert dia.estado == EstadoMomento.POR_INGRESO
+    # El domingo sigue siendo descanso.
+    domingo = evaluar_periodo([e], date(2026, 3, 1), date(2026, 3, 1))[e.pk][0]
+    assert domingo.estado == EstadoMomento.DESCANSO
+    # El día del ingreso anterior en adelante se calcula como siempre: falta.
+    alta_dia = evaluar_periodo([e], alta, alta)[e.pk][0]
+    assert alta_dia.estado == EstadoMomento.FALTA
+    ficha = cliente.get(f"/panel/empleados/{e.pk}/?mes=2026-02").content.decode()
+    assert "Por corrección de ingreso" in ficha and ">Falta<" not in ficha
+
+
+def test_reporte_dice_de_donde_sale_la_asistencia(
+    cliente: Client, empleado: Empleado, horario: Horario
+) -> None:
+    alta, lunes = date(2026, 3, 2), date(2026, 2, 23)
+    empleado.fecha_alta = alta
+    empleado.save()
+    AsignacionPuesto.objects.create(empleado=empleado, puesto=empleado.puesto, vigente_desde=alta)
+    AsignacionHorario.objects.create(empleado=empleado, horario=horario, vigente_desde=alta)
+    _enviar(cliente, empleado, lunes, version=alta.isoformat())
+    alcance = c.alcance_de(c.Nivel.SERVICIO, empleado.puesto.servicio_id)
+    assert alcance is not None
+    ahora = datetime(2026, 3, 10, 12, tzinfo=ZoneInfo("America/Mexico_City"))
+    reporte = c.armar(empleado.empresa, alcance, periodo_de(TipoPeriodo.SEMANAL, lunes), ahora)
+    dia = next(d for d in reporte.personas[0].dias if d.fecha == lunes)
+    assert (dia.entrada, dia.comida, dia.salida) == (
+        "Según horario",
+        "Sí, según horario",
+        "Según horario",
+    )
+    assert not dia.con_incidencias
+    assert any("corrección de la fecha de ingreso" in o for o in dia.observaciones)
+    assert reporte.resumen.faltas == 0 and reporte.resumen.asistencias == 6
+
+
+def test_hacia_adelante_despues_de_atras_solo_quedan_los_activos(
+    cliente: Client, empleado: Empleado, horario: Horario
+) -> None:
+    alta = date(2026, 3, 2)
+    empleado.fecha_alta = alta
+    empleado.save()
+    AsignacionPuesto.objects.create(empleado=empleado, puesto=empleado.puesto, vigente_desde=alta)
+    AsignacionHorario.objects.create(empleado=empleado, horario=horario, vigente_desde=alta)
+    _enviar(cliente, empleado, date(2026, 2, 16), version=alta.isoformat())
+    _enviar(cliente, empleado, date(2026, 2, 23), version="2026-02-16")
+    e = Empleado.objects.select_related("puesto").get(pk=empleado.pk)
+    estados = [d.estado for d in evaluar_periodo([e], date(2026, 2, 16), date(2026, 2, 28))[e.pk]]
+    assert estados[:7] == [EstadoMomento.NO_APLICA] * 7
+    assert estados[7:] == [EstadoMomento.POR_INGRESO] * 6
 
 
 def test_checadas_antes_del_ingreso_pasan_a_contar(

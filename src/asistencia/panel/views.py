@@ -611,6 +611,8 @@ def _celda(f: date, d: DiaEmpleado | None, vacaciones: bool) -> Celda:
             texto, color = "Vacaciones", "vac"
         elif d.estado is EstadoMomento.FALTA_QUITADA:
             texto, color = "Falta quitada", "linea"
+        elif d.estado is EstadoMomento.POR_INGRESO:
+            texto, color = "Por corrección de ingreso", "termino"
         elif r is not None and r.situacion is SituacionDia.EN_CURSO:
             texto, color = p.estado(q.valor_estado(d))
         else:

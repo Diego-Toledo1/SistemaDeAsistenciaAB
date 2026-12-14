@@ -30,6 +30,7 @@ donde: Claude Code (terminal, Linux / Omarchy)
 - Corregido tras ver las capturas: la pestaña Semana desde el mes de hoy llevaba a la semana del día 1; "Esta semana" se repetía con "Semana siguiente".
 - Corregir la fecha de ingreso desde el panel (D-155): servicio `corregir_ingreso` y `revisar_ingreso`, pantalla con revisión antes de guardar, movimiento `CAMBIO_INGRESO`, bitácora `EMPLEADO_INGRESO`, migración 0006 (solo restricciones). 37 pruebas nuevas.
 - Guía del sistema iniciada (P-023, D-156) con la sección 3.4.
+- D-157: asistencia por corrección de ingreso (dominio `por_ingreso`, estado `POR_INGRESO`, reporte "Según horario", migración 0007 `fecha_anterior`). Guía 3.4 actualizada. 8 pruebas nuevas.
 
 ## Verificaciones
 
@@ -37,11 +38,12 @@ donde: Claude Code (terminal, Linux / Omarchy)
 - Con los cambios, dos corridas seguidas: 360 + 960, 0 fallos en ambas (6 min 42 s cada una). Hay más comprobaciones por los cierres agregados.
 - Con Resúmenes: pytest 1775 pasan; ruff y mypy limpios; navegador 360 + 1030. Tiempo medido con 120 personas: semana 0.16 s, mes completo 0.44 s.
 - Fecha de ingreso: pytest 1813 pasan; ruff y mypy limpios; navegador 360 + 1037, 0 fallos.
+- D-157: pytest 1821 pasan; ruff y mypy limpios; navegador 360 + 1037, 0 fallos.
 
 ## Decisiones
 
 - D-153 y D-154: Resúmenes (diseño elegido por el usuario; aceptados de forma provisional; el diseño visual de gráficas, distribución y colores va al final).
-- D-155 (fecha de ingreso, opciones A) y D-156 (guía del sistema).
+- D-155 (fecha de ingreso, opciones A), D-156 (guía del sistema), D-157 (asistencia por corrección de ingreso) y D-158 (todos los casos documentados en Obsidian).
 - D-152: el usuario confirma la plantilla de importación por Excel; le gusta el panel en la demo.
 
 ## Peticiones tocadas

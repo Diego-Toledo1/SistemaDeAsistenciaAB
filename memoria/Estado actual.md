@@ -15,7 +15,8 @@ fase: Fase 2 completa en desarrollo; panel parte 7 completa; reportes 9a, 9b y 9
 - 2026-12-14: Resúmenes de la semana y del mes programados (P-008, D-153, ESPECIFICACION 7.4); el usuario los acepta de forma provisional, el diseño visual queda para el final (D-154). Texto de Reportes corregido. En GitHub.
 - 2026-12-14: **corregir la fecha de ingreso** desde el panel programado (D-155): hacia atrás extiende puesto y horario de su ingreso; hacia adelante bloqueado si hay registros antes. Migración `personal 0006` aplicada en la demo. En GitHub (commit d311e80).
 - 2026-12-14: empezó la **guía del sistema** (P-023, D-156) en `docs/Guia del sistema.md`: índice, captura final y lógica de cada operación; cada operación nueva escribe su sección antes de programarse.
-- 1813 pruebas pasan; navegador 360 + 1037 (2026-12-14); ruff y `mypy src tests` limpios.
+- 2026-12-14: regla cambiada por el usuario (D-157): los días agregados al mover el ingreso hacia atrás cuentan como "Asistencia por corrección de ingreso" (asistencia completa según horario, comida normal, sin crear checadas). Migración `personal 0007` aplicada en la demo. En GitHub. La corrección que el usuario hizo en la demo antes del cambio (persona 76) no guarda la fecha anterior: para verla bien, rehacerla.
+- 1821 pruebas pasan; navegador 360 + 1037 (2026-12-14); ruff y `mypy src tests` limpios.
 - Demo local en http://localhost:8000 (entrar por /administracion/login/), base **`asistencia_demo`** (usuarios `diego` y `demo`, 121 empleados ficticios). Recrearla siempre con: `docker rm -f asistencia-demo && docker compose run -d --name asistencia-demo -p 127.0.0.1:8000:8000 -e DB_NAME=asistencia_demo web`. Sin `-e DB_NAME` se conecta a la base de desarrollo `asistencia` (otro usuario, `admin_diego`).
 
 ## Próximo paso
@@ -23,6 +24,7 @@ fase: Fase 2 completa en desarrollo; panel parte 7 completa; reportes 9a, 9b y 9
 2. Diseño visual (gráficas, distribución, colores) al final del proyecto (D-142, D-154).
 
 ## Espera respuesta o acción del usuario
+- Confirmar qué fecha de ingreso llevará cada persona en la importación real (ver Pendientes).
 - Probar la importación con el Excel real de la empresa (en la demo, con datos ficticios o en un entorno seguro).
 - Abrir a mano las muestras cifradas en Excel y LibreOffice (contraseña de muestra en la conversación de la sesión S11, datos ficticios).
 - Autorización para instalar gitleaks (revisión de secretos en el historial).

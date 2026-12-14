@@ -43,6 +43,8 @@ La **fecha de ingreso** es el primer día en que el sistema espera que la person
 
 Esta operación corrige una fecha de ingreso **mal capturada** en el alta. Ejemplo: Rosa entró el 3 de noviembre y quedó registrada el 10.
 
+Es para casos específicos. En la operación normal, el día que el sistema empieza a usarse se da de alta a todo el personal de las tres empresas con esa fecha de ingreso, y desde ahí el sistema empieza a contar sus registros. Si después hace falta corregir la fecha de alguien, se usa esta operación.
+
 No sirve para un reingreso: si alguien se fue y regresa, eso es una baja y un alta nueva.
 
 ### Cómo se hace
@@ -58,14 +60,19 @@ No sirve para un reingreso: si alguien se fue y regresa, eso es una baja y un al
 
 - Los días del 3 al 9 empiezan a contar. Para calcular cada día el sistema necesita saber en qué puesto estaba (por su zona horaria) y qué horario tenía (a qué hora debía llegar).
 - El sistema **extiende hacia atrás el puesto y el horario con los que entró**: agrega al historial "desde el 3: el mismo puesto y el mismo horario que tenía el 10". No edita lo anterior; solo agrega.
-- Esos días se calculan normal: si checó, cuenta su asistencia; si no checó y debía trabajar, sale **falta**. Antes de guardar, la pantalla avisa cuántos días se agregan y en cuántos hay checadas.
+- Los días que debía trabajar y **no tienen checadas** cuentan como **"Asistencia por corrección de ingreso"**: asistencia completa según su horario, con su hora de comida normal, sin retardo ni otras incidencias. No se inventan checadas (tienen valor legal): el día dice de dónde sale la asistencia. Lo único que queda registrado es la corrección de la fecha de ingreso (D-157).
+- Los días que **sí tienen checadas** se calculan con ellas, como cualquier día.
+- Los días de descanso siguen siendo descanso.
+- En el reporte, esos días dicen "Según horario" en entrada, comida y salida, y en observaciones: "Asistencia por corrección de la fecha de ingreso, sin checadas".
+- Si después un administrador marca falta en uno de esos días, vale la falta marcada.
+- Antes de guardar, la pantalla avisa cuántos días se agregan y en cuántos hay checadas.
 - Si la persona no tenía horario al ingresar, los días agregados también quedan sin horario ("sin calcular") y la pantalla lo dice.
 - Checadas que ya existían en esos días (antes marcadas como "fuera de su periodo") pasan a contar normalmente.
 - Las reglas de negocio (tolerancia, días laborales) valen desde una fecha. Si la fecha nueva queda antes de las primeras reglas registradas (hoy, el 1 de enero de 2026), esos días salen "sin calcular" hasta que haya reglas para ellos.
 
 **Si la fecha se mueve hacia adelante** (del 3 al 10 de noviembre):
 
-- Los días del 3 al 9 dejan de contar: ya no salen como falta.
+- Los días del 3 al 9 dejan de contar: ya no salen ni como asistencia ni como falta.
 - Solo se permite si en esos días **no hay registros** de la persona (ver abajo). El puesto y el horario siguen siendo los de su historial.
 
 **En los dos casos**, los reportes ya verificados que incluían esos días piden verificarse otra vez, porque su contenido cambió (la verificación se ata al contenido).
@@ -80,7 +87,7 @@ No sirve para un reingreso: si alguien se fue y regresa, eso es una baja y un al
 
 ### Qué queda registrado
 
-- En el **historial de la persona** (su ficha y "Cambios recientes" del Inicio): "Corrección de fecha de ingreso", la fecha nueva, el motivo, quién y cuándo.
+- En el **historial de la persona** (su ficha y "Cambios recientes" del Inicio): "Corrección de fecha de ingreso", la fecha nueva y la anterior, el motivo, quién y cuándo. De ese registro sale qué días cuentan como "Asistencia por corrección de ingreso".
 - En la **Bitácora**: quién corrigió la fecha de ingreso de quién, con la fecha anterior y la nueva (sin el motivo, que puede traer datos personales).
 - Si se movió hacia atrás, las asignaciones de puesto y horario agregadas, con su autor.
 - Un doble clic en "Guardar" guarda una sola corrección.
