@@ -19,6 +19,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from asistencia.comun.ip import ip_cliente
 from asistencia.dominio.evaluacion import Incidencia
 from asistencia.panel import consultas as q
+from asistencia.panel import empresa as empresa_panel
 from asistencia.panel import presentacion as p
 from asistencia.panel.acceso import solo_administradores
 from asistencia.panel.acciones import _autor, _leer_fecha_dia
@@ -90,7 +91,7 @@ def lista(request: HttpRequest) -> HttpResponse:
     ahora = timezone.now()
     hoy = q.hoy_panel(ahora)
     maximo = q.hoy_mas_adelantado(ahora)
-    f = q.leer_filtros(request.GET)
+    f = q.leer_filtros(request.GET, empresa=empresa_panel.actual_id(request))
     desde, hasta, aviso = _rango(request.GET, hoy, maximo)
     incidencia = request.GET.get("incidencia", "")
     incidencia = incidencia if incidencia in p.INCIDENCIAS else ""

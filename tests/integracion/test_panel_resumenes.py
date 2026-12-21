@@ -237,8 +237,11 @@ def test_filtro_por_empresa_y_lugar(
     datos.empleado("Carmen Otra Ficticia", empresa=otra, puesto=puesto)
     todo = cliente.get(RUTA).content.decode()
     assert _dato(todo, "Personas")[0] == "3"
-    por_empresa = cliente.get(RUTA, {"empresa": escenario["angela"].empresa_id}).content.decode()
+    cliente.post("/panel/empresa/", {"empresa": escenario["angela"].empresa_id})  # D-161
+    por_empresa = cliente.get(RUTA).content.decode()
     assert _dato(por_empresa, "Personas")[0] == "2" and "Carmen Otra" not in por_empresa
+    assert "Quitar filtros" not in por_empresa  # la empresa no se quita desde la página
+    cliente.post("/panel/empresa/", {"empresa": "todas"})
     por_zona = cliente.get(RUTA, {"zona": zona.pk}).content.decode()
     assert _dato(por_zona, "Personas")[0] == "1" and "Carmen Otra" in por_zona
     # Los filtros se conservan al cambiar de semana o de vista.

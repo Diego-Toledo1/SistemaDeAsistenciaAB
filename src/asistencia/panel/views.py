@@ -18,6 +18,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
+from asistencia.catalogos.models import Empresa
 from asistencia.dominio.evaluacion import (
     AjusteFalta,
     EstadoMomento,
@@ -31,6 +32,7 @@ from asistencia.dominio.evaluacion import (
 from asistencia.dominio.jornada import TipoChecada
 from asistencia.dominio.tiempo import fecha_local
 from asistencia.panel import consultas as q
+from asistencia.panel import empresa as empresa_panel
 from asistencia.panel import presentacion as p
 from asistencia.panel.acceso import solo_administradores
 from asistencia.panel.datos_incidencias import (
@@ -62,19 +64,24 @@ _INCIDENCIAS_INICIO = [i for i in Incidencia if i is not Incidencia.FALTA]
 
 def _pagina(request: HttpRequest, plantilla: str, seccion: str, **contexto: Any) -> HttpResponse:
     ahora = timezone.now().astimezone(_ZONA_PANEL)
+    empresa = empresa_panel.actual(request)
     return render(
         request,
         plantilla,
         {
             "menu": MENU,
             "seccion": seccion,
+            # Selector de empresa de la barra de arriba (D-161).
+            "empresa_panel": empresa,
+            "empresas_panel": list(Empresa.objects.filter(activa=True)),
+            "empresa_todas": empresa_panel.TODAS,
             "ahora": ahora,
             "ahora_texto": f"{p.fecha_larga(ahora.date())}, {p.hora_12(ahora)}",
             **contexto,
             # En el menú de cada página (D-101); el Inicio ya la trae.
             "mensajes_sin_atender": contexto["mensajes_sin_atender"]
             if "mensajes_sin_atender" in contexto
-            else mensajes_sin_atender(),
+            else mensajes_sin_atender(empresa.pk if empresa else None),
         },
     )
 
@@ -117,7 +124,7 @@ TIPOS_CAMBIO = (
 
 
 def cambios_recientes(
-    ahora: datetime, tipos: Sequence[str] = TIPOS_CAMBIO
+    ahora: datetime, tipos: Sequence[str] = TIPOS_CAMBIO, empresa: int | None = None
 ) -> tuple[list[MovimientoEmpleado], int]:
     """Los más recientes de ``tipos`` y cuántos hubo en esos días.
 
@@ -127,13 +134,18 @@ def cambios_recientes(
     qs = MovimientoEmpleado.objects.filter(
         tipo__in=tipos, creada_en__gte=ahora - timedelta(days=DIAS_CAMBIOS)
     )
+    if empresa:
+        qs = qs.filter(empleado__empresa_id=empresa)
     lista = list(qs.select_related("empleado", "autor").order_by("-creada_en")[:MAX_CAMBIOS])
     return lista, qs.count() if len(lista) == MAX_CAMBIOS else len(lista)
 
 
-def mensajes_sin_atender() -> int:
-    """La misma cuenta que la lista de Mensajes sin filtros."""
-    return MensajeDuda.objects.filter(atencion__isnull=True).count()
+def mensajes_sin_atender(empresa: int | None = None) -> int:
+    """La misma cuenta que la lista de Mensajes sin filtros, de la empresa elegida."""
+    qs = MensajeDuda.objects.filter(atencion__isnull=True)
+    if empresa:
+        qs = qs.filter(empleado__empresa_id=empresa)
+    return qs.count()
 
 
 def _url(ruta: str, /, **params: Any) -> str:
@@ -260,9 +272,12 @@ def _resultados(dias: list[DiaEmpleado]) -> list[ResultadoDia]:
 def inicio(request: HttpRequest) -> HttpResponse:
     ahora = timezone.now()
     hoy = q.hoy_panel(ahora)
+    empresa = empresa_panel.actual_id(request)
+    # Solo la empresa del selector de arriba (D-161); sin elegir, todas.
+    base = q.base().filter(empresa_id=empresa) if empresa else q.base()
     # Un día de margen a cada lado: el día de cada puesto puede no ser el del centro.
     empleados = list(
-        q.activos_entre(q.base(), hoy - timedelta(days=DIAS_HISTORIAL + 1), hoy + timedelta(days=1))
+        q.activos_entre(base, hoy - timedelta(days=DIAS_HISTORIAL + 1), hoy + timedelta(days=1))
     )
     por_id = {e.pk: e for e in empleados}
 
@@ -321,7 +336,7 @@ def inicio(request: HttpRequest) -> HttpResponse:
     por_revisar = sum(
         r.revision is None
         for r in renglones(
-            empleados_del_periodo(q.base(), rev_desde, rev_hasta), rev_desde, rev_hasta, ahora
+            empleados_del_periodo(base, rev_desde, rev_hasta), rev_desde, rev_hasta, ahora
         )
     )
     servicios = {e.puesto.servicio_id: e.puesto.servicio for e in empleados}
@@ -335,9 +350,9 @@ def inicio(request: HttpRequest) -> HttpResponse:
         else:
             zonas.setdefault(z.pk, [])
     sin_calcular = conteo[p.ERROR]
-    sin_atender = mensajes_sin_atender()
-    cambios, total_cambios = cambios_recientes(ahora)
-    cambios_falta, total_falta = cambios_recientes(ahora, AJUSTES_FALTA)
+    sin_atender = mensajes_sin_atender(empresa)
+    cambios, total_cambios = cambios_recientes(ahora, empresa=empresa)
+    cambios_falta, total_falta = cambios_recientes(ahora, AJUSTES_FALTA, empresa)
     atencion = [
         (
             sin_atender,
@@ -454,7 +469,7 @@ def inicio(request: HttpRequest) -> HttpResponse:
 @require_GET
 def empleados(request: HttpRequest) -> HttpResponse:
     ahora = timezone.now()
-    f = q.leer_filtros(request.GET)
+    f = q.leer_filtros(request.GET, empresa=empresa_panel.actual_id(request))
     lista = list(q.filtrar(q.base(), f))
     pagina, resto = _paginar(request, lista)
     visibles: list[Empleado] = list(pagina.object_list)
@@ -479,7 +494,7 @@ def empleados(request: HttpRequest) -> HttpResponse:
 def asistencia(request: HttpRequest) -> HttpResponse:
     ahora = timezone.now()
     hoy = q.hoy_panel(ahora)
-    f = q.leer_filtros(request.GET)
+    f = q.leer_filtros(request.GET, empresa=empresa_panel.actual_id(request))
     maximo = q.hoy_mas_adelantado(ahora)
     fecha, aviso = q.leer_fecha(request.GET.get("fecha"), maximo)
     estado = request.GET.get("estado", "")

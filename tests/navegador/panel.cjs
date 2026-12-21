@@ -153,9 +153,20 @@ const QUIETA = () => document.getAnimations().every((a) => a.playState !== "runn
     ok("resúmenes sin desborde 375", (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
     await p.screenshot({ path: `${CAPTURAS}/panel-resumenes-semana-anterior-375-light.png`, fullPage: true, animations: "disabled" });
     const semana = await p.locator("#t-periodo").innerText();
-    await p.selectOption("#f-empresa", { label: "Empresa del panel" });
+    await p.selectOption("#f-tipo", { label: "Guardia" });
     await Promise.all([p.waitForNavigation(), p.click("button:has-text('Filtrar')")]);
-    ok("resúmenes: el filtro conserva la semana", (await p.locator("#t-periodo").innerText()) === semana && /empresa=\d+/.test(p.url()));
+    ok("resúmenes: el filtro conserva la semana", (await p.locator("#t-periodo").innerText()) === semana && /tipo=GUARDIA/.test(p.url()));
+    // Selector de empresa de la barra de arriba (D-161): vuelve a la misma pantalla y lo dice.
+    const conFiltro = p.url();
+    await p.selectOption("#empresa-panel", { label: "Empresa del panel" });
+    await Promise.all([p.waitForNavigation(), p.click(".empresa-panel button")]);
+    ok("empresa: vuelve a la misma pantalla", p.url() === conFiltro);
+    ok("empresa: se ve en la barra lateral", (await p.locator(".marca small").textContent()).trim() === "Empresa del panel");
+    ok("empresa: sin desborde 375", (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    await p.screenshot({ path: `${CAPTURAS}/panel-empresa-375-light.png`, fullPage: false, animations: "disabled" });
+    await p.selectOption("#empresa-panel", { label: "Todas las empresas" });
+    await Promise.all([p.waitForNavigation(), p.click(".empresa-panel button")]);
+    ok("empresa: todas", (await p.locator(".marca small").textContent()).trim() === "Todas las empresas");
     const persona = p.locator("section[aria-labelledby='t-revisar'] a.nombre").first();
     ok("resúmenes: personas a revisar", (await persona.count()) === 1);
     const nombre = await persona.innerText();

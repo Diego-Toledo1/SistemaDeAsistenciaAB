@@ -6,6 +6,7 @@ from asistencia.panel import (
     bitacora,
     catalogos,
     celulares,
+    empresa,
     faltas,
     horarios,
     importar,
@@ -22,6 +23,7 @@ app_name = "panel"
 
 urlpatterns: list[URLPattern] = [
     path("", views.inicio, name="inicio"),
+    path("empresa/", empresa.elegir, name="empresa"),
     path("resumenes/", resumenes.resumenes, name="resumenes"),
     path("empleados/", views.empleados, name="empleados"),
     path("empleados/<int:pk>/", views.empleado, name="empleado"),

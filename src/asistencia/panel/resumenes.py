@@ -27,6 +27,7 @@ from django.views.decorators.http import require_GET
 from asistencia.dominio.evaluacion import EstadoMomento, Incidencia
 from asistencia.dominio.periodos import Periodo, TipoPeriodo, parte_cerrada, periodo_de
 from asistencia.panel import consultas as q
+from asistencia.panel import empresa as empresa_panel
 from asistencia.panel import presentacion as p
 from asistencia.panel.acceso import solo_administradores
 from asistencia.panel.views import _pagina, _url
@@ -178,7 +179,7 @@ def resumenes(request: HttpRequest) -> HttpResponse:
     ahora = timezone.now()
     hoy = q.hoy_panel(ahora)
     pedido = leer_pedido(request.GET, hoy, q.hoy_mas_adelantado(ahora))
-    filtros = q.leer_filtros(request.GET)
+    filtros = q.leer_filtros(request.GET, empresa=empresa_panel.actual_id(request))
     filtros_url = {k: v for k, v in filtros.como_query().items() if k != "nombre"}
     per = pedido.periodo
     antes_completo = periodo_de(per.tipo, per.desde - timedelta(days=1))

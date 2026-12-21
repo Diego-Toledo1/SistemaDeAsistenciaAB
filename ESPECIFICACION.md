@@ -1,6 +1,6 @@
 # Registro de asistencia para personal de A&B Servicios de Seguridad Privada y Limpieza
 
-Documento vivo de especificación. Estado: **borrador v0.24 (2026-12-10)**. Historial de cambios: `memoria/Decisiones.md`.
+Documento vivo de especificación. Estado: **borrador v0.25 (2026-12-21)**. Historial de cambios: `memoria/Decisiones.md`.
 Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 
 > **Importante:** el proyecto está en cambio constante. **Nada es oficial hasta que lo apruebe el jefe de la empresa.** "Decidido" significa acordado para avanzar, no aprobado. El diseño debe permitir cambiar reglas sin rehacer el sistema.
@@ -111,6 +111,8 @@ Zona → Ciudad → Servicio → Puesto → Empleado
 
 - Lista de **todos** los guardias y del personal de limpieza.
 - Filtros: nombre, zona, día, mes (y empresa, ciudad, servicio y puesto).
+- [Decidido por el usuario, D-161] **Selector de empresa** en la barra de arriba de todo el panel: una de las tres empresas o "Todas las empresas" (al entrar). Se guarda en la sesión de cada administrador y filtra Inicio, Resúmenes, Empleados, Asistencia, Incidencias, Mensajes y la cuenta de mensajes del menú; en Reportes viene preseleccionada. Sustituye el filtro "Empresa" de cada pantalla. No filtra Catálogos, Horarios, Celulares, Reglas, Bitácora ni Administradores. Solo empresas activas; no va a la bitácora. Detalle: `docs/Guia del sistema.md`, 1.1.
+- [Decidido por el usuario, D-162] Diseño visual (P-021): barra lateral azul (#1e2b4a) con el sello "A&B", base blanca y gris con modo claro y oscuro, colores de estado apagados, cajas sin sombra. La distribución no cambia.
 - [Decidido] Los 4 administradores pueden hacer todo. Todas sus acciones quedan en la bitácora (quién, qué y cuándo), con filtros (D-058).
 - [Decidido] Se usa en computadora, tableta y celular (D-060).
 - [Decidido, parte 3 del panel] El panel está en `/panel/` y usa el mismo acceso que el admin de Django: usuario, contraseña, segundo factor y contraseña propia tras la temporal. A quien no es administrador (o no ha puesto su contraseña) el panel le responde "no encontrado", sin revelar la ruta del admin (D-089). Un administrador que ya puso su contraseña y le falta el segundo factor o cambiar la temporal pasa por ese paso y, al entrar con el código de la app, regresa a la página del panel que había pedido (solo rutas del panel). Si entra con un código de respaldo sigue a configurar la app y no regresa al panel. Las secciones que aún no existen aparecen en el menú como "Próximamente", sin enlace. Modo automático, claro u oscuro, guardado en el navegador.

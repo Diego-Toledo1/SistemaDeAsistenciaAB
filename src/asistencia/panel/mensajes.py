@@ -22,6 +22,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from asistencia.comun.ip import ip_cliente
 from asistencia.panel import consultas as q
+from asistencia.panel import empresa as empresa_panel
 from asistencia.panel import presentacion as p
 from asistencia.panel.acceso import solo_administradores
 from asistencia.panel.acciones import _autor
@@ -86,7 +87,7 @@ def _periodo(datos: QueryDict, maximo: date) -> tuple[date | None, date | None, 
 @require_GET
 def lista(request: HttpRequest) -> HttpResponse:
     maximo = q.hoy_mas_adelantado(timezone.now())
-    f = q.leer_filtros(request.GET)
+    f = q.leer_filtros(request.GET, empresa=empresa_panel.actual_id(request))
     desde, hasta, aviso = _periodo(request.GET, maximo)
     estado = request.GET.get("estado", "")
     estado = estado if estado in ESTADOS else ""

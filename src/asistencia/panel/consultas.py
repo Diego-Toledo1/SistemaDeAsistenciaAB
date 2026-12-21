@@ -42,11 +42,15 @@ class Filtros:
     servicio: int | None = None
 
     def como_query(self) -> dict[str, str]:
-        """Solo los filtros puestos, para armar enlaces."""
+        """Solo los filtros puestos, para armar enlaces.
+
+        La empresa no va: la pone el selector de arriba, guardado en la sesión
+        (D-161), y no se quita con "Quitar filtros".
+        """
         return {
             f.name: str(getattr(self, f.name))
             for f in fields(self)
-            if getattr(self, f.name) not in ("", None)
+            if f.name != "empresa" and getattr(self, f.name) not in ("", None)
         }
 
     @property
@@ -58,12 +62,14 @@ def _id(valor: str | None) -> int | None:
     return int(valor) if valor and _ID.match(valor) else None
 
 
-def leer_filtros(datos: Mapping[str, str]) -> Filtros:
+def leer_filtros(datos: Mapping[str, str], *, empresa: int | None) -> Filtros:
+    """Filtros de la página; la empresa es la del selector de arriba (D-161), nunca
+    la de la dirección."""
     tipo = datos.get("tipo", "")
     return Filtros(
         nombre=" ".join(datos.get("nombre", "").split())[:LONGITUD_MAXIMA],
         tipo=tipo if tipo in TipoEmpleado.values else "",
-        empresa=_id(datos.get("empresa")),
+        empresa=empresa,
         zona=_id(datos.get("zona")),
         ciudad=_id(datos.get("ciudad")),
         servicio=_id(datos.get("servicio")),

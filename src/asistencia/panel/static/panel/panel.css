@@ -1,27 +1,28 @@
-/* Panel del administrador. Tomado del diseño aprobado (diseno/panel-administrador.html, D-083).
-   Blanco y grises con modo claro y oscuro (D-069); el color solo habla de asistencia. */
+/* Panel del administrador. Distribución del diseño aprobado (diseno/panel-administrador.html, D-083).
+   Base blanca y gris con modo claro y oscuro (D-069); identidad en la barra lateral azul (P-021).
+   El color del contenido solo habla de asistencia. */
 :root {
   color-scheme: light;
-  --fondo: #f1f2f4; --papel: #ffffff; --hundido: #f6f7f8; --linea: #e0e3e7; --borde: #868d97;
-  --tinta: #24282e; --suave: #5b626c; --accion: #30353d; --sobre-accion: #ffffff;
-  --presente: #257de0; --comida: #f2a600; --termino: #00b894; --sin: #ec4647; --espera: #b9bfc7; --vac: #6a4ce2;
-  --pulso: rgba(48, 53, 61, .28); --sombra: 0 1px 2px rgba(36, 40, 46, .05), 0 6px 18px rgba(36, 40, 46, .05);
+  --fondo: #f2f3f5; --papel: #ffffff; --hundido: #f5f6f8; --linea: #e2e5ea; --borde: #858c98;
+  --tinta: #1f2430; --suave: #5a6170; --accion: #1e2b4a; --sobre-accion: #ffffff;
+  --presente: #3d63b8; --comida: #c68a1a; --termino: #2e8b6a; --sin: #c53d45; --espera: #b6bcc6; --vac: #7b66c2;
+  --pulso: rgba(30, 43, 74, .26); --sombra: 0 1px 2px rgba(31, 36, 48, .04);
   --foco: #1757ac; --letra: "Adwaita Sans", "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
 }
 :root[data-modo="oscuro"] {
   color-scheme: dark;
-  --fondo: #191b1f; --papel: #24272c; --hundido: #2b2f35; --linea: #3a3f46; --borde: #8a919b;
-  --tinta: #eceef1; --suave: #aeb5be; --accion: #e3e6ea; --sobre-accion: #1d2024;
-  --presente: #338ced; --comida: #d28e05; --termino: #00a888; --sin: #eb6263; --espera: #666d77; --vac: #9887ef;
-  --pulso: rgba(227, 230, 234, .3); --sombra: 0 1px 2px rgba(0, 0, 0, .25), 0 6px 18px rgba(0, 0, 0, .18); --foco: #84b9f3;
+  --fondo: #15181d; --papel: #1e2229; --hundido: #252a32; --linea: #343a44; --borde: #8a919c;
+  --tinta: #e9ecf1; --suave: #aab2be; --accion: #dfe5f1; --sobre-accion: #18203a;
+  --presente: #6f92dd; --comida: #d9a03c; --termino: #4db08b; --sin: #e0676e; --espera: #626a76; --vac: #a291e0;
+  --pulso: rgba(223, 229, 241, .28); --sombra: 0 1px 2px rgba(0, 0, 0, .3); --foco: #84b9f3;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-modo="claro"]) {
     color-scheme: dark;
-    --fondo: #191b1f; --papel: #24272c; --hundido: #2b2f35; --linea: #3a3f46; --borde: #8a919b;
-    --tinta: #eceef1; --suave: #aeb5be; --accion: #e3e6ea; --sobre-accion: #1d2024;
-    --presente: #338ced; --comida: #d28e05; --termino: #00a888; --sin: #eb6263; --espera: #666d77; --vac: #9887ef;
-    --pulso: rgba(227, 230, 234, .3); --sombra: 0 1px 2px rgba(0, 0, 0, .25), 0 6px 18px rgba(0, 0, 0, .18); --foco: #84b9f3;
+    --fondo: #15181d; --papel: #1e2229; --hundido: #252a32; --linea: #343a44; --borde: #8a919c;
+    --tinta: #e9ecf1; --suave: #aab2be; --accion: #dfe5f1; --sobre-accion: #18203a;
+    --presente: #6f92dd; --comida: #d9a03c; --termino: #4db08b; --sin: #e0676e; --espera: #626a76; --vac: #a291e0;
+    --pulso: rgba(223, 229, 241, .28); --sombra: 0 1px 2px rgba(0, 0, 0, .3); --foco: #84b9f3;
   }
 }
 * { box-sizing: border-box; }
@@ -212,3 +213,107 @@ details.version { border-top: 1px solid var(--linea); padding: 10px 0; } details
 .pestanas a[aria-current] { background: var(--papel); color: var(--tinta); box-shadow: var(--sombra); }
 .pestanas a:focus-visible { outline: 3px solid var(--accion); outline-offset: 2px; }
 .datos.resumen { margin-top: 0; padding-top: 0; border-top: 0; gap: 14px 36px; }
+
+/* Diseño visual (P-021, 2026-12-21). Una sola pieza con carácter: la barra lateral en azul
+   de uniforme con el sello de la empresa. Lo demás, sobrio: bordes finos, sin sombras
+   pesadas, números grandes y gráficas en tonos apagados que no compiten con el texto. */
+:root { --marca: #1e2b4a; --marca-tinta: #c5cde0; --marca-viva: #ffffff; --marca-linea: rgba(255, 255, 255, .12); --marca-acento: #e2475a; }
+:root[data-modo="oscuro"] { --marca: #111a2e; --marca-linea: rgba(255, 255, 255, .09); }
+@media (prefers-color-scheme: dark) { :root:not([data-modo="claro"]) { --marca: #111a2e; --marca-linea: rgba(255, 255, 255, .09); } }
+
+body { font-size: 15.5px; letter-spacing: -.003em; }
+h1 { font-size: 28px; font-weight: 700; letter-spacing: -.015em; }
+h2 { font-size: 16.5px; font-weight: 650; letter-spacing: -.005em; }
+
+/* Barra lateral */
+.lado { background: var(--marca); border-right: 0; color: var(--marca-tinta); padding: 22px 12px; }
+.marca { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 12px; align-items: center; color: var(--marca-viva); font-size: 17px; padding: 0 10px 22px; margin-bottom: 10px; border-bottom: 1px solid var(--marca-linea); }
+.marca small { color: var(--marca-tinta); font-size: 13px; }
+.sello { grid-row: span 2; width: 44px; height: 48px; display: grid; place-items: center; font-size: 13.5px; font-weight: 800; letter-spacing: .02em; color: var(--marca); background: var(--marca-viva); clip-path: polygon(50% 0, 100% 14%, 100% 58%, 50% 100%, 0 58%, 0 14%); padding-bottom: 6px; }
+.lado a { color: var(--marca-tinta); border-radius: 8px; min-height: 40px; position: relative; }
+.lado a:hover { background: rgba(255, 255, 255, .07); color: var(--marca-viva); }
+.lado a[aria-current] { background: rgba(255, 255, 255, .1); color: var(--marca-viva); font-weight: 600; }
+.lado a[aria-current]::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 4px; border-radius: 0 3px 3px 0; background: var(--marca-acento); }
+.lado li.corte { border-top-color: var(--marca-linea); }
+.lado .cuenta { background: #c8102e; color: #fff; font-weight: 600; }
+.lado a:focus-visible { outline-color: #9cc3ff; }
+.lado .pronto { color: var(--marca-tinta); }
+
+/* Barra superior */
+.alto { background: color-mix(in srgb, var(--fondo) 94%, transparent); padding: 12px 28px; }
+.quien::before { content: "Sesión: "; }
+
+/* Cajas: borde fino, sin sombra flotante; la jerarquía la dan los títulos y los números. */
+.caja { border-radius: 12px; box-shadow: var(--sombra); padding: 20px 22px; }
+.caja > header { margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--linea); }
+.dos, main { gap: 20px; }
+.boton { border-radius: 10px; min-height: 42px; }
+.boton.claro { border-color: var(--linea); background: var(--papel); box-shadow: 0 1px 0 var(--linea); }
+.boton.claro:hover { border-color: var(--borde); }
+input:not([type=checkbox]), select, textarea { border-radius: 10px; border-color: color-mix(in srgb, var(--borde) 55%, var(--linea)); }
+input:not([type=checkbox]):hover, select:hover, textarea:hover { border-color: var(--borde); }
+
+/* Números del Inicio y de Resúmenes */
+.leyenda b, .atencion b { font-weight: 700; letter-spacing: -.02em; }
+.leyenda b { font-size: 30px; }
+.tira-svg { height: 22px; }
+.tira-svg rect { rx: 4px; }
+.datos.resumen { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0; border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; margin-top: 14px; }
+.datos.resumen > div { padding: 12px 14px; border-right: 1px solid var(--linea); border-bottom: 1px solid var(--linea); margin: 0 -1px -1px 0; }
+.datos.resumen dt { font-size: 13.5px; }
+.datos.resumen dd { font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+.datos.resumen dd .sub { font-size: 13px; font-weight: 500; letter-spacing: 0; }
+
+/* Gráficas: columnas delgadas con un tono apagado; al pasar el cursor, el color completo. */
+.col-svg { height: 160px; background-image: linear-gradient(to top, var(--linea) 1px, transparent 1px); background-size: 100% 25%; background-position: 0 100%; margin-top: 8px; }
+.col-svg rect:not(.hit) { rx: 3px; fill-opacity: .82; }
+.col-svg a:hover rect:not(.hit), .col-svg a:focus-visible rect:not(.hit) { fill-opacity: 1; filter: none; }
+.ejes { font-size: 12px; }
+.pista-svg { height: 12px; border-radius: 6px; }
+.pista-svg rect { rx: 6px; }
+.barras { gap: 6px; }
+.barras .fila { min-height: 34px; padding: 0 6px; margin: 0 -6px; }
+.barras .fila.cero { color: var(--suave); }
+.barras .fila.cero b { font-weight: 500; }
+
+/* Tablas */
+th { font-size: 13px; text-transform: none; color: var(--suave); border-bottom: 1px solid var(--linea); }
+td { padding: 10px; }
+tbody tr:first-child td { border-top: 0; }
+td .acciones-fila { gap: 6px; }
+.jornada { height: 12px; }
+
+/* Calendario del empleado: el día se lee por el color de la orilla y el texto. */
+.dia { border-radius: 8px; background: var(--papel); border: 1px solid var(--linea); border-top: 4px solid var(--c, var(--linea)); }
+
+.aviso { border-left: 4px solid var(--accion); border-radius: 8px; }
+.pestanas { border-radius: 10px; } .pestanas a { border-radius: 8px; }
+.tipo-cambio, .inactivo { border-radius: 6px; background: var(--hundido); }
+
+@media (max-width: 860px) { .lado { box-shadow: 0 0 40px rgba(0, 0, 0, .3); } }
+@media (max-width: 640px) {
+  .datos.resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .datos.resumen dd { font-size: 21px; }
+  .alto .quien::before { content: none; }
+}
+@media (forced-colors: active) { .sello { forced-color-adjust: none; } .lado a[aria-current]::before { background: Highlight; } }
+@media (min-width: 861px) { .marco { background: linear-gradient(to right, var(--marca) 232px, transparent 232px); } }
+/* Tablas de días: horas y botones en una línea, la barra de la jornada más corta. */
+@media (min-width: 641px) {
+  td[data-t="Entrada"], td[data-t="Salida"], td .boton.mini { white-space: nowrap; }
+  td[data-t="Acciones"] .acciones-fila { flex-wrap: nowrap; }
+  td[data-t="Jornada"] { width: 12%; } td .jornada { min-width: 110px; } td[data-t="Fecha"] { min-width: 120px; }
+}
+/* Selector de empresa (D-161): a la izquierda de la barra de arriba, siempre a la vista. */
+.empresa-panel { display: flex; align-items: center; gap: 8px; margin: 0; min-width: 0; }
+.empresa-panel label { font-size: 14px; font-weight: 600; }
+.empresa-panel select { max-width: 15rem; font-weight: 600; }
+.alto .der { min-width: 0; }
+@media (max-width: 640px) {
+  .alto { flex-wrap: wrap; }
+  .empresa-panel { order: 3; flex-basis: 100%; }
+  .empresa-panel select { flex: 1; max-width: none; min-width: 0; width: auto; }
+  .empresa-panel button { flex: none; }
+  .empresa-panel label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .alto .quien { display: none; }
+}

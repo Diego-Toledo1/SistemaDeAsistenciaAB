@@ -13,6 +13,7 @@ Cada sección sigue el mismo orden:
 ## Índice
 
 1. [Captura del panel completo](#1-captura-del-panel-completo)
+   - 1.1 [Elegir la empresa](#11-elegir-la-empresa)
 2. Inicio y Resúmenes *(por escribir)*
 3. Empleados
    - 3.1 Dar de alta *(por escribir)*
@@ -32,6 +33,41 @@ Cada sección sigue el mismo orden:
 ## 1. Captura del panel completo
 
 *(Se toma al final, con el diseño visual terminado: D-142.)*
+
+---
+
+## 1.1 Elegir la empresa
+
+### Para qué sirve
+
+El sistema atiende a tres empresas (A&B, Shalom y Zabdi) y cada persona pertenece a una. El selector de empresa permite trabajar con una sola a la vez, o con las tres juntas, sin repetir el filtro en cada pantalla.
+
+### Cómo se hace
+
+1. En la barra de arriba de cualquier pantalla del panel, en "Empresa", elige una de las tres o "Todas las empresas".
+2. Oprime "Cambiar". La pantalla se vuelve a abrir ya con esa empresa.
+3. El nombre de la empresa elegida aparece también en la barra lateral, bajo "Asistencia A&B".
+
+### Lógica del sistema
+
+- La elección se guarda en la sesión del administrador: se conserva al cambiar de sección y termina al salir. Cada administrador tiene la suya; no afecta a los demás.
+- Al entrar al panel, la elección es "Todas las empresas".
+- Con una empresa elegida, se filtran: Inicio (personal del momento, atención inmediata, cambios recientes, gráficas, mensajes sin atender), Resúmenes, Empleados, Asistencia, Incidencias y Mensajes. El número de mensajes sin atender del menú también es el de esa empresa.
+- En Reportes, la empresa elegida viene seleccionada; se puede cambiar ahí, porque cada reporte es de una sola empresa.
+- No se filtran Catálogos, Horarios, Celulares y Reglas, porque los lugares, horarios y celulares son compartidos por las tres empresas (D-078), ni Bitácora y Administradores.
+- Registro manual y la ficha de cada persona no se filtran: se llega a la persona por su nombre o desde una lista ya filtrada.
+- El filtro "Empresa" que tenían por separado Empleados, Asistencia, Incidencias, Mensajes y Resúmenes desaparece: el selector de arriba lo sustituye.
+
+### Qué no permite y por qué
+
+- Solo se puede elegir una empresa activa. Si una empresa se desactiva mientras está elegida, el panel vuelve a "Todas las empresas".
+- Un valor alterado (un número que no existe, letras, una empresa inactiva) no se guarda y se avisa: "Esa empresa no se puede elegir".
+- Después de cambiar, el panel regresa a la misma pantalla del panel; nunca a una dirección de otro sitio.
+- El cambio solo se hace con el botón (con la protección contra envíos desde otros sitios); abrir una dirección no cambia la empresa.
+
+### Qué queda registrado
+
+Nada en la bitácora: elegir empresa es una forma de ver, no cambia datos (igual que un filtro).
 
 ---
 

@@ -5,7 +5,7 @@
 {% if avisos %}<div class="avisos" role="status">{% for a in avisos %}<p class="aviso">{{ a }}</p>{% endfor %}</div>{% endif %}
 <form class="caja filtros" method="get" autocomplete="off" aria-label="Qué reporte ver">
   <div class="campo"><label for="r-empresa">Empresa</label><select id="r-empresa" name="empresa" required>
-    <option value="">Elige una</option>{% for o in empresas %}<option value="{{ o.pk }}"{% if pedido.empresa == o.pk|stringformat:"d" %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}
+    <option value="">Elige una</option>{% for o in empresas %}<option value="{{ o.pk }}"{% if pedido.empresa == o.pk|stringformat:"d" or not pedido.empresa and empresa_panel and o.pk == empresa_panel.pk %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}
   </select></div>
   <div class="campo"><label for="r-lugar">Lugar</label><select id="r-lugar" name="lugar" required>
     <option value="">Elige uno</option>{% for grupo, lista in lugares %}<optgroup label="{{ grupo }}">{% for v, t in lista %}<option value="{{ v }}"{% if pedido.lugar == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</optgroup>{% endfor %}

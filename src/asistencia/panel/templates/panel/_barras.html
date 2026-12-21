@@ -1,5 +1,5 @@
 {% load l10n %}<div class="barras">{% for b in barras %}
-  {% if b.href %}<a class="fila" href="{{ b.href }}">{% else %}<div class="fila">{% endif %}
+  {% if b.href %}<a class="fila{% if not b.ancho %} cero{% endif %}" href="{{ b.href }}">{% else %}<div class="fila{% if not b.ancho %} cero{% endif %}">{% endif %}
     <span>{{ b.nombre }}</span>
     <svg class="pista-svg" aria-hidden="true" focusable="false"><rect class="c-{{ b.color }}" width="{{ b.ancho|unlocalize }}%" height="100%" rx="8"/></svg>
     <b>{{ b.texto }}</b>

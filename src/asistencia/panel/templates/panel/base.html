@@ -14,7 +14,7 @@
 <a class="saltar" href="#contenido">Ir al contenido</a>
 <div class="marco">
   <nav class="lado" id="lado" aria-label="Secciones">
-    <div class="marca">Asistencia A&amp;B<small>Panel administrativo</small></div>
+    <div class="marca"><span class="sello" aria-hidden="true">A&amp;B</span><span>Asistencia A&amp;B</span><small>{% if empresa_panel %}{{ empresa_panel.nombre }}{% else %}Todas las empresas{% endif %}</small></div>
     <ul>
       {% for s in menu %}
       <li{% if s.nuevo_grupo %} class="corte"{% endif %}>
@@ -31,8 +31,18 @@
   <div class="columna">
     <header class="alto">
       <button class="boton claro mini menu-movil" id="abrir" type="button" aria-expanded="false" aria-controls="lado">Menú</button>
-      <span class="quien">{{ request.user.get_username }}</span>
+      <form class="empresa-panel" method="post" action="{% url 'panel:empresa' %}">
+        {% csrf_token %}
+        <input type="hidden" name="siguiente" value="{{ request.get_full_path }}">
+        <label for="empresa-panel">Empresa</label>
+        <select id="empresa-panel" name="empresa" class="mini-select">
+          <option value="{{ empresa_todas }}">Todas las empresas</option>
+          {% for o in empresas_panel %}<option value="{{ o.pk }}"{% if empresa_panel and o.pk == empresa_panel.pk %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}
+        </select>
+        <button class="boton mini" type="submit">Cambiar</button>
+      </form>
       <div class="der">
+        <span class="quien">{{ request.user.get_username }}</span>
         <label class="vo" for="modo">Apariencia</label>
         <select id="modo" class="mini-select">
           <option value="auto">Automático</option>

@@ -14,9 +14,12 @@ donde: Claude Code
 - README: línea de estado actualizada y enlace al traspaso.
 - Pruebas de Python: 1821 pasan (2026-12-21, 84 s). Navegador no se volvió a correr.
 
+- Ampliación de P-024 pedida (dos presentaciones, 3 alternativas de despliegue, secciones de memoria para otra IA, DevSecOps). Antes, el diseño visual: propuesta aplicada en local y mostrada; sin commit hasta su visto bueno.
+- Diseño visual aprobado (D-162). Selector de empresa en la barra de arriba (P-025, D-161), con guía, especificación y pruebas: 1850 de Python y navegador 360 + 1041, sin fallos.
+
 ## Decisiones
 
-- D-159 Traspaso. → [[P-024 Traspaso del proyecto]]
+- D-159 Traspaso. D-160 memoria en GitHub. D-161 selector de empresa. D-162 diseño visual. → [[P-024 Traspaso del proyecto]]
 
 ## Peticiones tocadas
 

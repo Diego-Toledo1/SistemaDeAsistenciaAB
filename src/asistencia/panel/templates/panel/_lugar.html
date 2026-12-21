@@ -1,6 +1,4 @@
-<div class="campo"><label for="f-empresa">Empresa</label><select id="f-empresa" name="empresa">
-  <option value="">Todas</option>{% for o in opciones.empresas %}<option value="{{ o.pk }}"{% if o.pk == filtros.empresa %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}
-</select></div>
+{# La empresa no va aquí: la elige el selector de la barra de arriba (D-161). #}
 <div class="campo"><label for="f-zona">Zona</label><select id="f-zona" name="zona">
   <option value="">Todas</option>{% for o in opciones.zonas %}<option value="{{ o.pk }}"{% if o.pk == filtros.zona %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}
 </select></div>

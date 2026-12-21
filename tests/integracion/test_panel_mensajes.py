@@ -174,8 +174,10 @@ def test_filtros_y_cuentas(
     html = ver(nombre="beto")
     assert "La de Beto" in html and "Ana" not in html.split("Lista de mensajes")[1]
     assert "1 sin atender y 0 atendidos" in html
-    html = ver(empresa=str(otra_empresa.pk))
+    cliente.post("/panel/empresa/", {"empresa": otra_empresa.pk})  # selector de arriba (D-161)
+    html = ver()
     assert "La de Beto" in html and "Segunda de Ana" not in html
+    cliente.post("/panel/empresa/", {"empresa": "todas"})
     html = ver(desde="2026-11-19", hasta="2026-11-21")
     assert "Segunda de Ana" in html and "La de Beto" not in html
     html = ver(desde="2026-11-21", hasta="2026-11-19")  # al revés

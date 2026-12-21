@@ -316,3 +316,5 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
 
 - **D-159** Traspaso (usuario, 2026-12-21): el proyecto pasa a otra persona. Contexto en `docs/TRASPASO.md`, plan de despliegue en `docs/DESPLIEGUE.md` y presentación en `docs/presentacion/Guia de traspaso.html`, todo en GitHub. `memoria/` sigue en el repositorio como historial (ya estaba versionada); si el usuario prefiere sacarla de GitHub, se decide aparte. → [[P-024 Traspaso del proyecto]]
 - **D-160** `memoria/` se queda en GitHub (usuario, 2026-12-21): resuelve la pregunta abierta de D-159. → [[P-024 Traspaso del proyecto]]
+- **D-161** Selector de empresa (usuario, 2026-12-21): fijo en la barra de arriba, con "Todas las empresas", guardado en la sesión; sustituye el filtro "Empresa" de cada pantalla. Registro manual y la ficha no se filtran (se llega por nombre). → [[P-025 Selector de empresa]]
+- **D-162** Diseño visual aprobado por el usuario (2026-12-21): barra lateral azul con sello A&B, colores de estado apagados, cajas sin sombra; la distribución se conserva. Precisa D-069 (el contenido sigue en blanco y gris). → [[P-021 Diseño visual profesional al final]]

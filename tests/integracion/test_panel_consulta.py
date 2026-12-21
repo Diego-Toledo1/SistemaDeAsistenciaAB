@@ -291,14 +291,19 @@ def test_filtros_de_empleados_por_lugar_y_tipo(
         ({"zona": otra_zona.pk}, "Dos Alla"),
         ({"ciudad": otra_ciudad.pk}, "Dos Alla"),
         ({"servicio": otro_servicio.pk}, "Dos Alla"),
-        ({"empresa": otra_empresa.pk}, "Dos Alla"),
-        ({"empresa": empresa.pk}, "Uno Aqui"),
         ({"tipo": "LIMPIEZA"}, "Dos Alla"),
         ({"tipo": "GUARDIA"}, "Uno Aqui"),
     ]
     for filtro, nombre in casos:
         filas = _filas(cliente.get("/panel/empleados/", filtro).content.decode())
         assert len(filas) == 1 and nombre in filas[0], filtro
+    # La empresa la pone el selector de arriba (D-161); en la dirección no cuenta.
+    filas = _filas(cliente.get("/panel/empleados/", {"empresa": otra_empresa.pk}).content.decode())
+    assert len(filas) == 2
+    for elegida, nombre in ((otra_empresa, "Dos Alla"), (empresa, "Uno Aqui")):
+        cliente.post("/panel/empresa/", {"empresa": elegida.pk})
+        filas = _filas(cliente.get("/panel/empleados/").content.decode())
+        assert len(filas) == 1 and nombre in filas[0], elegida.nombre
 
 
 def test_paginacion_conserva_los_filtros(cliente: Client, datos: Datos) -> None:
