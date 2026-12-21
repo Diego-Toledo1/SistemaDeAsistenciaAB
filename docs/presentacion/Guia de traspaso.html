@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de asistencia A&amp;B: guía de traspaso</title>
+<style>
+  :root {
+    --tinta: #16181d;
+    --texto: #2b2f36;
+    --suave: #5d6470;
+    --linea: #d9dce1;
+    --fondo: #f4f5f7;
+    --hoja: #ffffff;
+    --acento: #c8102e;
+    --acento-suave: #fbe9ec;
+    --ok: #1f7a4d;
+    --ok-suave: #e6f4ec;
+    --aviso: #8a5a00;
+    --aviso-suave: #fdf3dc;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto);
+    font: 18px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .deck { height: 100%; display: grid; place-items: center; padding: 2vmin; }
+  .slide { display: none; width: min(1200px, 100%); aspect-ratio: 16 / 9; max-height: 100%;
+    background: var(--hoja); border: 1px solid var(--linea); border-radius: 10px;
+    padding: 48px 60px 56px; position: relative; overflow: hidden; flex-direction: column; }
+  .slide.activa { display: flex; }
+  .slide::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--acento); }
+  .seccion { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--acento); font-weight: 700; margin: 0 0 6px; }
+  h1 { font-size: 44px; line-height: 1.1; margin: 0 0 16px; color: var(--tinta); }
+  h2 { font-size: 32px; line-height: 1.15; margin: 0 0 22px; color: var(--tinta); }
+  h3 { font-size: 19px; margin: 0 0 8px; color: var(--tinta); }
+  p { margin: 0 0 12px; }
+  ul { margin: 0; padding-left: 22px; }
+  li { margin: 0 0 8px; }
+  li::marker { color: var(--acento); }
+  code { font-family: var(--mono); font-size: .88em; background: var(--fondo); padding: 1px 6px; border-radius: 4px; }
+  pre { font-family: var(--mono); font-size: 14.5px; line-height: 1.5; background: var(--tinta); color: #e9ebef;
+    padding: 18px 22px; border-radius: 8px; margin: 0; overflow: auto; }
+  pre .c { color: #8e96a3; }
+  .cuerpo { flex: 1; min-height: 0; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .tarjeta { border: 1px solid var(--linea); border-radius: 8px; padding: 16px 18px; background: var(--hoja); }
+  .tarjeta p, .tarjeta li { font-size: 16px; }
+  .tarjeta.ok { background: var(--ok-suave); border-color: #b9dcc8; }
+  .tarjeta.aviso { background: var(--aviso-suave); border-color: #eed49a; }
+  .tarjeta.alto { background: var(--acento-suave); border-color: #f0bcc5; }
+  .etq { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    padding: 2px 8px; border-radius: 4px; margin-bottom: 8px; }
+  .etq.ok { background: var(--ok); color: #fff; }
+  .etq.aviso { background: var(--aviso); color: #fff; }
+  .etq.alto { background: var(--acento); color: #fff; }
+  table { border-collapse: collapse; width: 100%; font-size: 15.5px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  th { color: var(--suave); font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; }
+  .nota { position: absolute; left: 60px; right: 60px; bottom: 20px; font-size: 13px; color: var(--suave);
+    display: flex; justify-content: space-between; }
+  .flujo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 22px; }
+  .estado { border: 2px solid var(--tinta); border-radius: 8px; padding: 10px 14px; font-weight: 700; font-size: 15px; background: var(--hoja); }
+  .estado.fin { background: var(--tinta); color: #fff; }
+  .flecha { color: var(--acento); font-size: 13px; font-weight: 700; text-align: center; line-height: 1.2; }
+  .flecha::after { content: " \2192"; }
+  .pasos { counter-reset: p; list-style: none; padding: 0; }
+  .pasos li { counter-increment: p; position: relative; padding-left: 44px; margin-bottom: 14px; }
+  .pasos li::before { content: counter(p); position: absolute; left: 0; top: -2px; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--acento); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 15px; }
+  .grande { font-size: 22px; }
+  .portada { justify-content: center; }
+  .portada h1 { font-size: 56px; }
+  .portada .sub { font-size: 22px; color: var(--suave); }
+  .menu-panel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .menu-panel .tarjeta h3 { font-size: 16px; color: var(--acento); text-transform: uppercase; letter-spacing: .06em; }
+  .diagrama { font-family: var(--mono); font-size: 13.5px; line-height: 1.35; background: var(--fondo); border: 1px solid var(--linea);
+    border-radius: 8px; padding: 16px 18px; white-space: pre; margin: 0; overflow: auto; color: var(--tinta); }
+  .barra { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: var(--linea); }
+  .barra i { display: block; height: 100%; background: var(--acento); transition: width .2s; }
+  .ayuda { position: fixed; right: 14px; bottom: 12px; font-size: 12px; color: var(--suave); }
+  @media (prefers-reduced-motion: reduce) { .barra i { transition: none; } }
+  @media print {
+    html, body { background: #fff; }
+    .deck { display: block; padding: 0; }
+    .slide { display: flex !important; page-break-after: always; break-after: page; border: 0; border-radius: 0; width: 100%; }
+    .barra, .ayuda { display: none; }
+    @page { size: 13.333in 7.5in; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide activa portada">
+  <p class="seccion">Guía de traspaso</p>
+  <h1>Registro de asistencia A&amp;B</h1>
+  <p class="sub">Qué es, cómo opera, en qué estado queda y qué sigue.</p>
+  <p class="sub" style="font-size:17px;margin-top:28px">Corte al 2026-12-21. Documentos de apoyo en el repositorio: <code>docs/TRASPASO.md</code>, <code>docs/DESPLIEGUE.md</code>, <code>ESPECIFICACION.md</code>.</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <p class="seccion">Contexto</p>
+  <h2>Qué resuelve</h2>
+  <div class="cuerpo cols">
+    <div>
+      <p class="grande">Registrar entrada, comida y salida de guardias y personal de limpieza, y entregar reportes mensuales confiables y cifrados.</p>
+      <ul>
+        <li>Tres empresas: <strong>A&amp;B</strong>, <strong>Shalom</strong> y <strong>Zabdi</strong>.</li>
+        <li>Unas 500 personas hoy; más de 1,000 el próximo año.</li>
+        <li>Varios estados de México, con distintas zonas horarias.</li>
+        <li>Acceso solo por VPN: nada queda visible en internet.</li>
+      </ul>
+    </div>
+    <div class="tarjeta alto">
+      <span class="etq alto">Regla número uno</span>
+      <p><strong>Nada es oficial hasta que lo apruebe el jefe de la empresa.</strong></p>
+      <p>"Decidido" en la especificación significa "acordado para avanzar". Por eso las reglas de negocio son configurables desde el panel y no están fijas en el código.</p>
+    </div>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, secciones 1 y 5</span><span>2</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <p class="seccion">Contexto</p>
+  <h2>Quién lo usa</h2>
+  <div class="cuerpo cols">
+    <div class="tarjeta">
+      <h3>Empleado (guardia o limpieza)</h3>
+      <ul>
+        <li>Usa un <strong>celular de la empresa</strong>, fijo en su puesto y compartido por varias personas.</li>
+        <li>Escribe su nombre completo y oprime <strong>un solo botón grande</strong>.</li>
+        <li>Sin contraseña ni PIN (pendiente de decidir).</li>
+        <li>En su mayoría gente mayor: <strong>la interfaz prioriza que no se pueda equivocar</strong>. No hay listas de nombres para que no toque a otra persona.</li>
+      </ul>
+    </div>
+    <div class="tarjeta">
+      <h3>Administrador (4 personas)</h3>
+      <ul>
+        <li>Panel web en <code>/panel/</code>, en computadora, tableta o celular.</li>
+        <li>Entra con usuario, contraseña y <strong>segundo factor</strong> (app de códigos).</li>
+        <li>Los cuatro pueden hacer todo; cada acción queda en la <strong>bitácora</strong>.</li>
+        <li>No hay supervisores (D-061).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, secciones 1, 2 y 6</span><span>3</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <p class="seccion">Principios</p>
+  <h2>Cinco reglas que el sistema no rompe</h2>
+  <ol class="pasos cuerpo">
+    <li><strong>Los registros no se editan ni se borran.</strong> Checadas, correcciones, vacaciones, reglas, historiales y bitácora son de solo inserción. Lo impiden Django, un trigger de PostgreSQL y los permisos del rol de la base.</li>
+    <li><strong>Toda corrección se guarda aparte</strong>, con autor, fecha y motivo. El original siempre se conserva.</li>
+    <li><strong>La hora la pone el servidor</strong>, nunca el celular. Cada día se cuenta en la zona horaria del puesto y cierra a su medianoche.</li>
+    <li><strong>Las reglas de negocio son configurables</strong> y versionadas por fecha: cambiar una regla no recalcula los días anteriores.</li>
+    <li><strong>Ningún secreto ni dato real en el código o en git.</strong> En desarrollo solo se usan datos inventados.</li>
+  </ol>
+  <div class="nota"><span>ESPECIFICACION.md, sección 9; README.md, "Reglas de diseño"</span><span>4</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <p class="seccion">Cómo opera: el empleado</p>
+  <h2>La jornada en el celular</h2>
+  <div class="flujo">
+    <span class="estado">Sin entrada</span><span class="flecha">Entrada</span>
+    <span class="estado">Trabajando</span><span class="flecha">Salir a comer</span>
+    <span class="estado">En comida</span><span class="flecha">Regresar</span>
+    <span class="estado">Trabajando</span><span class="flecha">Salida</span>
+    <span class="estado fin">Jornada terminada</span>
+  </div>
+  <div class="cuerpo cols">
+    <ul>
+      <li>El botón cambia solo: siempre muestra lo único que toca. El servidor rechaza cualquier otra checada.</li>
+      <li>La salida se marca <strong>después</strong> de regresar de comer (D-025).</li>
+      <li>Entre dos checadas de la misma persona pasan al menos 5 minutos (configurable).</li>
+      <li>Tras cada registro: confirmación grande con la hora, sonido y vibración; luego vuelve a pedir nombre.</li>
+    </ul>
+    <ul>
+      <li>Jornada de 8 h con 1 h de comida dentro. Solo turnos de día.</li>
+      <li>Comida de menos o de más de 60 min, o sin comida: queda como <strong>incidencia</strong> (sin tolerancia).</li>
+      <li>Retardo después de 15 min de tolerancia. Descanso: domingo.</li>
+      <li>Puede checar en otro puesto: se registra con la incidencia "fuera de su puesto".</li>
+    </ul>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, secciones 3 y 4</span><span>5</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <p class="seccion">Cómo opera: el empleado</p>
+  <h2>El celular del puesto</h2>
+  <div class="cuerpo cols3">
+    <div class="tarjeta">
+      <h3>Activación</h3>
+      <p>El administrador genera un código en Panel &gt; Celulares (un solo uso, vence en 15 min). En el celular, con la VPN, se abre <code>/celular/</code>, se escribe el código y se instala como app.</p>
+    </div>
+    <div class="tarjeta">
+      <h3>Nombre escrito</h3>
+      <p>No importan mayúsculas, acentos ni el orden de las palabras. Si no coincide, no se registra nada. Muchos intentos fallidos bloquean el celular unos minutos.</p>
+    </div>
+    <div class="tarjeta">
+      <h3>"Tengo una duda"</h3>
+      <p>Después de la entrada, la persona puede enviar un mensaje corto (3 al día, configurable). Llega a Panel &gt; Mensajes y se atiende llamando desde la empresa.</p>
+    </div>
+    <div class="tarjeta">
+      <h3>Suspender y revocar</h3>
+      <p>Suspendido: muestra un aviso y no registra; vuelve solo al reactivarlo. Revocado: para siempre (robo o pérdida).</p>
+    </div>
+    <div class="tarjeta">
+      <h3>Sin señal</h3>
+      <p>Muestra "Sin conexión". El celular nunca guarda nombres ni checadas: solo las páginas de aviso.</p>
+    </div>
+    <div class="tarjeta">
+      <h3>Ubicación</h3>
+      <p>Se guarda con la checada si hay permiso. Antes de usarla con personal real falta el aviso de privacidad.</p>
+    </div>
+  </div>
+  <div class="nota"><span>README.md, "Preparar un celular"; ESPECIFICACION.md, sección 2</span><span>6</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <p class="seccion">Cómo opera: el administrador</p>
+  <h2>Mapa del panel</h2>
+  <div class="cuerpo menu-panel">
+    <div class="tarjeta">
+      <h3>Día a día</h3>
+      <ul>
+        <li><strong>Inicio:</strong> presentes, en comida, retardos, faltas y lo que requiere atención.</li>
+        <li><strong>Asistencia:</strong> la jornada de todos en un día.</li>
+        <li><strong>Incidencias</strong> y <strong>Mensajes</strong>.</li>
+        <li><strong>Resúmenes:</strong> semana y mes con gráficas.</li>
+      </ul>
+    </div>
+    <div class="tarjeta">
+      <h3>Personas</h3>
+      <ul>
+        <li><strong>Empleados:</strong> alta, importar Excel, lista con filtros.</li>
+        <li><strong>Panel del empleado:</strong> calendario, historial, vacaciones, baja, cambio de puesto u horario, corregir ingreso.</li>
+        <li><strong>Registro manual:</strong> una hora que no se checó.</li>
+      </ul>
+    </div>
+    <div class="tarjeta">
+      <h3>Configuración</h3>
+      <ul>
+        <li><strong>Reportes</strong>, <strong>Horarios</strong>, <strong>Catálogos</strong> (empresas y lugares).</li>
+        <li><strong>Celulares</strong> y <strong>Reglas</strong>.</li>
+        <li><strong>Bitácora</strong> y <strong>Administradores</strong>.</li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin-top:16px">El admin de Django (ruta propia, <code>DJANGO_ADMIN_RUTA</code>) solo sirve para <strong>entrar</strong>; todo se hace en <code>/panel/</code>.</p>
+  <div class="nota"><span>src/asistencia/panel/menu.py; ESPECIFICACION.md, sección 6</span><span>7</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <p class="seccion">Cómo opera: el administrador</p>
+  <h2>Corregir sin borrar</h2>
+  <div class="cuerpo">
+    <table>
+      <thead><tr><th>Situación</th><th>Qué se hace</th><th>Qué queda guardado</th></tr></thead>
+      <tbody>
+        <tr><td>Una checada con hora equivocada</td><td>Ajustar su hora o anularla, con motivo</td><td>Original intacta + corrección con autor y motivo</td></tr>
+        <tr><td>Alguien olvidó checar</td><td>Registro manual (misma secuencia que el celular)</td><td>Registro marcado como manual</td></tr>
+        <tr><td>Falta justificada o no detectada</td><td>Quitar falta o marcar falta</td><td>Ajuste con fecha y hora; sale en el reporte</td></tr>
+        <tr><td>Vacaciones</td><td>Registrar primer y último día; cancelar</td><td>La cancelación no borra el registro</td></tr>
+        <tr><td>Cambio de puesto u horario</td><td>Desde una fecha</td><td>Historial; los días anteriores no cambian</td></tr>
+        <tr><td>Fecha de ingreso mal capturada</td><td>Corregir ingreso (hacia atrás o adelante)</td><td>Días agregados como "asistencia por corrección" (D-157)</td></tr>
+        <tr><td>Baja</td><td>Último día y motivo; se puede deshacer</td><td>Ambas acciones en historial y bitácora</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:14px">Todas las acciones piden confirmación y resisten el doble envío (guardan una sola vez).</p>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, sección 6; docs/Guia del sistema.md</span><span>8</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <p class="seccion">Cómo opera: reportes</p>
+  <h2>De la vista previa al archivo cifrado</h2>
+  <ol class="pasos cuerpo">
+    <li><strong>Vista previa</strong> en Panel &gt; Reportes: una empresa, un lugar (zona, ciudad o servicio) y un periodo (diario, semanal, mensual, anual). Solo días ya cerrados.</li>
+    <li><strong>Verificación obligatoria:</strong> recorrer el reporte hasta el final, al menos 60 segundos contados por el servidor y todas las anomalías marcadas como revisadas.</li>
+    <li><strong>Confirmación:</strong> "¿Está seguro de que el formato es correcto?". Queda en la bitácora quién, cuándo y cuánto tiempo.</li>
+    <li><strong>Descarga</strong> en Excel o PDF con AES-256 y la <strong>contraseña del mes</strong>, que genera el sistema y se ve con "Mostrar contraseña" (cada consulta queda registrada).</li>
+  </ol>
+  <div class="tarjeta aviso">
+    <span class="etq aviso">Operación</span>
+    <p>La contraseña mensual se guarda cifrada con <code>REPORTES_LLAVE</code>, que vive fuera de la base. Si la llave se pierde, se pide una contraseña nueva del mes (ESPECIFICACION 7.3). El sistema no guarda los archivos: cada empresa guarda los suyos.</p>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, sección 7</span><span>9</span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <p class="seccion">Seguridad</p>
+  <h2>Capas de protección</h2>
+  <div class="cuerpo cols">
+    <ul>
+      <li><strong>Red:</strong> solo por VPN WireGuard; desde internet solo el puerto de WireGuard.</li>
+      <li><strong>Celular:</strong> activación con código de un solo uso; se suspende o revoca.</li>
+      <li><strong>Administradores:</strong> contraseña con Argon2, segundo factor TOTP cifrado en la base, códigos de respaldo, límites de intentos.</li>
+      <li><strong>Base de datos:</strong> rol de la app sin permiso de modificar ni borrar registros.</li>
+    </ul>
+    <ul>
+      <li><strong>Navegador:</strong> CSP estricta, cookies seguras <code>SameSite=Strict</code>, sin caché, HSTS.</li>
+      <li><strong>Reportes:</strong> se arman y cifran en memoria; nunca se escribe el archivo sin cifrar.</li>
+      <li><strong>Bitácora</strong> de todas las acciones de los administradores.</li>
+      <li><strong>Riesgos que quedan:</strong> la revisión final de seguridad y el escaneo de secretos no se han hecho; el cifrado de Excel usa una librería marcada como experimental.</li>
+    </ul>
+  </div>
+  <div class="nota"><span>README.md; ESPECIFICACION.md, secciones 7.2 y 10</span><span>10</span></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <p class="seccion">Técnico</p>
+  <h2>Arquitectura y código</h2>
+  <div class="cuerpo cols">
+    <div>
+      <ul>
+        <li><strong>Django 5.2</strong> + <strong>PostgreSQL 17</strong>, Python 3.13, dependencias con <code>uv</code>.</li>
+        <li>Plantillas de Django con CSS y JS propios; sin frameworks ni recursos externos.</li>
+        <li>El celular es una <strong>PWA</strong> instalable.</li>
+        <li>Excel: xlsxwriter + msoffcrypto-tool. PDF: reportlab + pypdf.</li>
+        <li>Docker Compose en desarrollo.</li>
+        <li>Reglas de negocio en <code>dominio/</code>, Python puro, probadas sin base de datos.</li>
+      </ul>
+    </div>
+    <pre>src/config/          settings y URLs
+src/asistencia/
+  dominio/           reglas en Python puro
+  celular/           pantallas del empleado, PWA
+  panel/             panel del administrador
+  reportes/          armado, verificación, cifrado
+  registros/         checadas, correcciones
+  personal/          empleados e historiales
+  catalogos/         empresas y lugares
+  configuracion/     reglas versionadas
+  dispositivos/      celulares y códigos
+  seguridad/         acceso y comandos
+  auditoria/         bitácora
+tests/               dominio, integración, navegador</pre>
+  </div>
+  <div class="nota"><span>docs/TRASPASO.md, sección 4</span><span>11</span></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <p class="seccion">Despliegue</p>
+  <h2>Infraestructura acordada</h2>
+  <div class="cuerpo cols">
+<pre class="diagrama">Celulares     Computadoras    Dell oficina
+(WireGuard)   (WireGuard)     (respaldos)
+     \             |             /
+      +---- túnel WireGuard ----+
+                   |
+   internet: solo UDP de WireGuard
+                   |
++---------- VPS Vultr ------------+
+| wg-easy   Coolify (HTTPS)       |
+| Django    PostgreSQL 17         |
+| todo escucha solo en la VPN     |
++---------------------------------+</pre>
+    <ul>
+      <li>VPS en <strong>Vultr</strong> (lo contrata la empresa), Ubuntu 24.04, propuesta de 4 vCPU y 8 GB.</li>
+      <li><strong>Coolify</strong> despliega, renueva certificados y respalda.</li>
+      <li><strong>wg-easy</strong>: un QR por dispositivo; "VPN siempre activa" en los celulares.</li>
+      <li>El <strong>Dell PowerEdge</strong> de la oficina recibe los respaldos nocturnos.</li>
+      <li>Hace falta un <strong>dominio</strong> con certificado válido: la PWA exige HTTPS.</li>
+    </ul>
+  </div>
+  <div class="nota"><span>docs/DESPLIEGUE.md, sección 1</span><span>12</span></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <p class="seccion">Estado</p>
+  <h2>Lo que está hecho</h2>
+  <div class="cuerpo cols">
+    <div class="tarjeta ok">
+      <span class="etq ok">Hecho en desarrollo</span>
+      <ul>
+        <li>Celular del puesto completo (activación, checadas, dudas, PWA).</li>
+        <li>Acceso de administradores con segundo factor.</li>
+        <li>Las 14 secciones del panel.</li>
+        <li>Correcciones, registro manual, faltas, vacaciones, bajas, historiales.</li>
+        <li>Importación de empleados por Excel.</li>
+        <li>Reportes con verificación y exportación cifrada.</li>
+      </ul>
+    </div>
+    <div class="tarjeta">
+      <h3>Calidad</h3>
+      <ul>
+        <li>1821 pruebas de Python pasan (dominio e integración con PostgreSQL; corridas el 2026-12-21).</li>
+        <li>Pruebas de navegador del celular y del panel, sin esperas fijas (última corrida: 2026-12-14).</li>
+        <li><code>ruff</code> y <code>mypy</code> sin errores.</li>
+        <li>158 decisiones registradas con su motivo en <code>memoria/Decisiones.md</code>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="nota"><span>docs/TRASPASO.md, sección 3</span><span>13</span></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <p class="seccion">Estado</p>
+  <h2>Lo que falta para producción</h2>
+  <div class="cuerpo cols">
+    <div class="tarjeta alto">
+      <span class="etq alto">Programación pendiente</span>
+      <ul>
+        <li>Servidor WSGI (gunicorn) y arranque de la imagen de producción.</li>
+        <li>Servir archivos estáticos sin <code>DEBUG</code>.</li>
+        <li>Compose de producción para Coolify.</li>
+        <li>Respaldos automáticos y una restauración probada.</li>
+        <li>Tarea diaria <code>limpiar_seguridad</code>.</li>
+      </ul>
+    </div>
+    <div class="tarjeta aviso">
+      <span class="etq aviso">Infraestructura y pruebas</span>
+      <ul>
+        <li>Contratar el VPS; montar WireGuard, Coolify y el dominio.</li>
+        <li>Prueba en un Android real con HTTPS y con personas mayores.</li>
+        <li>Revisión final de ciberseguridad y escaneo de secretos.</li>
+        <li>Abrir a mano los reportes cifrados en Excel y LibreOffice.</li>
+        <li>Aviso de privacidad, catálogos reales, logos y plantilla de reportes.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="nota"><span>docs/DESPLIEGUE.md, secciones 3 y 5</span><span>14</span></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <p class="seccion">Estado</p>
+  <h2>Reglas que espera la empresa</h2>
+  <div class="cuerpo">
+    <table>
+      <thead><tr><th>Pregunta</th><th>Valor provisional hoy</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Turnos de noche, de 12 o 24 horas; descansos distintos del domingo</strong></td><td>No soportados: solo turnos de día de 8 h. Es lo más importante por resolver para guardias.</td></tr>
+        <tr><td>Cuántos retardos equivalen a una falta</td><td>Ninguna equivalencia</td></tr>
+        <tr><td>Días festivos</td><td>Se capturan en Reglas y cuentan como descanso</td></tr>
+        <tr><td>PIN del empleado</td><td>Sin PIN</td></tr>
+        <tr><td>Homónimos</td><td>Desempate por puesto; si persiste, "Pide ayuda"</td></tr>
+        <tr><td>Salida sin haber comido</td><td>No se permite</td></tr>
+        <tr><td>Tope de vacaciones</td><td>Sin tope</td></tr>
+        <tr><td>Qué hacer al vencer el plazo de conservación</td><td>Sin definir</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="nota"><span>memoria/Pendientes.md; ESPECIFICACION.md, sección 11</span><span>15</span></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <p class="seccion">Primer día</p>
+  <h2>Levantar el proyecto en local</h2>
+  <div class="cuerpo">
+<pre><span class="c"># Requisitos: Docker con Compose y uv</span>
+git clone https://github.com/Diego-Toledo1/SistemaDeAsistenciaAB.git
+cd SistemaDeAsistenciaAB
+cp .env.example .env          <span class="c"># cambiar todos los "cambia-esto"</span>
+uv sync
+
+docker compose run --rm manage manage.py migrate
+docker compose run --rm manage -m pytest                          <span class="c"># todas las pruebas</span>
+docker compose run --rm manage manage.py sembrar_prueba --empleados 64 --dias 30
+docker compose run --rm manage manage.py crear_administrador &lt;usuario&gt;
+docker compose up web                                              <span class="c"># http://127.0.0.1:8000</span>
+
+<span class="c"># Entrar: /administracion/login/  ->  configurar la app de códigos  ->  /panel/</span>
+<span class="c"># Celular: Panel > Celulares > Generar código, y abrir /celular/ en otra ventana</span></pre>
+    <p style="margin-top:14px"><code>docker restart</code> no relee el <code>.env</code>: recrear el contenedor. Para exportar reportes hace falta <code>REPORTES_LLAVE</code> en el <code>.env</code>.</p>
+  </div>
+  <div class="nota"><span>README.md; docs/TRASPASO.md, sección 6</span><span>16</span></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <p class="seccion">Primer día</p>
+  <h2>Dónde buscar cada cosa</h2>
+  <div class="cuerpo">
+    <table>
+      <thead><tr><th>Documento</th><th>Para qué</th></tr></thead>
+      <tbody>
+        <tr><td><code>ESPECIFICACION.md</code></td><td>Comportamiento vigente. Fuente de verdad: si cambias el comportamiento, actualízala.</td></tr>
+        <tr><td><code>docs/TRASPASO.md</code></td><td>Este traspaso, por escrito.</td></tr>
+        <tr><td><code>docs/DESPLIEGUE.md</code></td><td>Infraestructura, variables, llaves y lista de verificación.</td></tr>
+        <tr><td><code>README.md</code></td><td>Comandos, administradores, recuperación de acceso, incidentes.</td></tr>
+        <tr><td><code>memoria/Decisiones.md</code></td><td>Por qué cada regla es así (D-001 a D-158).</td></tr>
+        <tr><td><code>memoria/Peticiones/</code></td><td>Cada requisito con el historial de cómo cambió.</td></tr>
+        <tr><td><code>memoria/Pendientes.md</code></td><td>Lista completa y fechada de lo abierto.</td></tr>
+        <tr><td><code>docs/Guia del sistema.md</code></td><td>Guía funcional por operación (en construcción).</td></tr>
+        <tr><td><code>CLAUDE.md</code>, <code>.claude/skills/</code></td><td>Instrucciones para trabajar con Claude Code en el repositorio.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="nota"><span>docs/TRASPASO.md, sección 5</span><span>17</span></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <p class="seccion">Forma de trabajo</p>
+  <h2>Cómo se ha construido cada cambio</h2>
+  <ol class="pasos cuerpo">
+    <li>El requisito se anota como petición y el acuerdo como decisión numerada.</li>
+    <li>Antes de programar una operación se escribe su sección en la guía: para qué, cómo, lógica, qué bloquea, qué registra.</li>
+    <li>Se programa con pruebas que incluyen anomalías: doble envío, números en lugar de letras, formatos raros.</li>
+    <li>Pruebas de navegador sin esperas fijas y comprobando la intención, no valores exactos.</li>
+    <li>Revisión independiente y commit pequeño con su número de decisión.</li>
+    <li>Se muestra en la demo; queda provisional hasta la aprobación del jefe.</li>
+  </ol>
+  <div class="nota"><span>docs/TRASPASO.md, sección 7</span><span>18</span></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <p class="seccion">Cierre</p>
+  <h2>¿Está completa la aplicación?</h2>
+  <div class="cols" style="align-items:start">
+    <div class="tarjeta ok">
+      <span class="etq ok">Sí, en funciones</span>
+      <p class="grande">Todo lo especificado para el celular, el panel y los reportes está programado y probado en desarrollo con datos inventados.</p>
+    </div>
+    <div class="tarjeta alto">
+      <span class="etq alto">No, para usarse</span>
+      <p class="grande">No se ha desplegado, faltan piezas de producción (servidor, estáticos, respaldos), la prueba en celulares reales y la aprobación del jefe. Los turnos de noche y de 24 horas no están soportados.</p>
+    </div>
+  </div>
+  <h3 style="margin-top:28px">Orden sugerido para continuar</h3>
+  <ol>
+    <li>Resolver con la empresa los turnos y las reglas pendientes.</li>
+    <li>Construir las piezas de producción y desplegar en un VPS de prueba.</li>
+    <li>Piloto en un puesto con celulares reales, luego cargar datos reales.</li>
+  </ol>
+  <div class="nota"><span>Corte al 2026-12-21</span><span>19</span></div>
+</section>
+
+</main>
+<div class="barra" aria-hidden="true"><i id="progreso"></i></div>
+<div class="ayuda">Flechas o clic para avanzar. Ctrl+P para imprimir en PDF.</div>
+<script>
+  (function () {
+    var slides = document.querySelectorAll('.slide');
+    var barra = document.getElementById('progreso');
+    var i = 0;
+    function mostrar(n) {
+      i = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach(function (s, k) { s.classList.toggle('activa', k === i); });
+      barra.style.width = ((i + 1) / slides.length * 100) + '%';
+      history.replaceState(null, '', '#' + (i + 1));
+    }
+    document.addEventListener('keydown', function (e) {
+      if (['ArrowRight', 'PageDown', ' '].indexOf(e.key) >= 0) { e.preventDefault(); mostrar(i + 1); }
+      else if (['ArrowLeft', 'PageUp'].indexOf(e.key) >= 0) { e.preventDefault(); mostrar(i - 1); }
+      else if (e.key === 'Home') { mostrar(0); }
+      else if (e.key === 'End') { mostrar(slides.length - 1); }
+    });
+    document.getElementById('deck').addEventListener('click', function (e) {
+      if (window.getSelection().toString()) return;
+      mostrar(e.clientX < window.innerWidth / 3 ? i - 1 : i + 1);
+    });
+    var inicio = parseInt(location.hash.slice(1), 10);
+    mostrar(isNaN(inicio) ? 0 : inicio - 1);
+  })();
+</script>
+</body>
+</html>

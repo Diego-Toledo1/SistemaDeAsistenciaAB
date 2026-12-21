@@ -2,7 +2,9 @@
 
 Sistema de asistencia para guardias y personal de limpieza. Especificación: `ESPECIFICACION.md`. Memoria del proyecto (Obsidian): `memoria/`.
 
-Estado: **Fase 2** (celular del puesto) completa en desarrollo, sin desplegar: activación de celulares, checadas, pantallas del empleado, instalación como aplicación y acceso de administradores con segundo factor. El panel del administrador es la siguiente fase. Solo datos inventados mientras esté en desarrollo (D-052).
+Estado (2026-12-21): celular del puesto, panel del administrador y reportes cifrados **completos en desarrollo, sin desplegar**. Solo datos inventados mientras esté en desarrollo (D-052).
+
+**Si vas a continuar el proyecto, empieza por `docs/TRASPASO.md`**, la presentación `docs/presentacion/Guia de traspaso.html` (ábrela en el navegador) y el plan de despliegue `docs/DESPLIEGUE.md`.
 
 ## Estructura
 
