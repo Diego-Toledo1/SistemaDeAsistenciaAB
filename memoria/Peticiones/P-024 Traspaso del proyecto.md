@@ -19,3 +19,4 @@ aprobado_jefe: false
 ## Historial
 
 - **2026-12-21** Petición original: "ya no voy a trabajar en este proyecto, necesito que el contexto de despliegue y el contexto del proyecto esté en GitHub, lo de Obsidian solo lo tenemos en local para que tú no pierdas el contexto, pero requiero que ya lo trabaje otra persona y necesito una guía tipo presentación [...] dime, ¿la app está completa?".
+- **2026-12-21** Decisión del usuario: `memoria/` se queda en GitHub, como historial para quien continúe. Pidió además el avance en porcentaje, explicado de forma sencilla.

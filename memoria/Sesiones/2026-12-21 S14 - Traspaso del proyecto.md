@@ -29,7 +29,7 @@ donde: Claude Code
 
 ## Qué faltó
 
-- Preguntar al usuario si `memoria/` debe seguir en GitHub (hoy está versionada).
+- (Resuelto el mismo día, D-160) `memoria/` se queda en GitHub.
 
 ## Próxima sesión
 

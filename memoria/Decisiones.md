@@ -315,3 +315,4 @@ Registro cronológico. Las decisiones nuevas van **al final**. Si una decisión 
 ## 2026-12-21
 
 - **D-159** Traspaso (usuario, 2026-12-21): el proyecto pasa a otra persona. Contexto en `docs/TRASPASO.md`, plan de despliegue en `docs/DESPLIEGUE.md` y presentación en `docs/presentacion/Guia de traspaso.html`, todo en GitHub. `memoria/` sigue en el repositorio como historial (ya estaba versionada); si el usuario prefiere sacarla de GitHub, se decide aparte. → [[P-024 Traspaso del proyecto]]
+- **D-160** `memoria/` se queda en GitHub (usuario, 2026-12-21): resuelve la pregunta abierta de D-159. → [[P-024 Traspaso del proyecto]]
