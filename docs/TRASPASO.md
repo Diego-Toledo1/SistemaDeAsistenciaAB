@@ -2,7 +2,15 @@
 
 Documento de entrega para la persona que continúa el proyecto. Fecha de corte: **2026-12-21**.
 
-Léelo junto con la presentación `docs/presentacion/Guia de traspaso.html` (ábrela en el navegador; flechas para avanzar) y con el plan de despliegue `docs/DESPLIEGUE.md`.
+Léelo junto con:
+
+- `docs/presentacion/1 Como usar la app.html`: presentación de uso, con capturas (celular y panel). Para enseñar el sistema a quien lo va a operar.
+- `docs/presentacion/2 Lo que falta y despliegue.html`: presentación técnica. Avance en porcentaje, lo que falta, las 3 alternativas de despliegue y cómo se trabaja.
+- `docs/DESPLIEGUE.md`: plan de despliegue, alternativas y lista de verificación.
+- `docs/DEVSECOPS.md`: integración continua, secretos, mantenimiento y responsabilidades.
+- `memoria/Para quien continúe.md`: preguntas abiertas y recordatorios. Los asistentes de IA la leen al empezar cada sesión (`CLAUDE.md`, `AGENTS.md`).
+
+Las presentaciones se abren en el navegador. Se avanza con las flechas y se imprimen a PDF con Ctrl+P.
 
 ---
 
@@ -27,6 +35,25 @@ Sistema web para registrar la asistencia (entrada, salida a comer, regreso y sal
 
 ## 3. Estado al 2026-12-21
 
+### Avance en porcentaje
+
+Es una **estimación** del trabajo, no una medición exacta. **Avance general: alrededor de 70%.** El sistema ya hace su trabajo, pero todavía no está en ningún servidor y la empresa no ha aprobado sus reglas.
+
+| Parte | Avance | Qué falta, en palabras sencillas |
+|---|---|---|
+| 1. Lo que la app hace | **90%** | El celular, el panel y los reportes funcionan. Faltan los **turnos de noche, de 12 y de 24 horas** (hoy solo turnos de día) y la foto del empleado. |
+| 2. Pruebas automáticas | **100%** | 1850 pruebas pasan. Desde el 2026-12-21, GitHub las corre en cada cambio. |
+| 3. Reglas de la empresa | **0% aprobado** | Hay valores provisionales, pero la empresa no ha aprobado nada (turnos, retardos que hacen una falta, festivos, PIN). |
+| 4. Preparar el programa para el servidor | **40%** | La seguridad está lista. Faltan el programa que lo mantiene encendido (gunicorn), la entrega de estilos y botones sin modo de desarrollo y los respaldos automáticos. |
+| 5. Servidor y VPN | **0%** | No hay VPS contratado ni VPN montada. Las 3 alternativas están escritas para que la empresa elija (`DESPLIEGUE.md`, 1.1). |
+| 6. Pruebas en la vida real | **0%** | No se ha probado en un Android real ni con personas mayores. Tampoco se han abierto a mano los reportes cifrados. |
+| 7. Datos reales | **0%** | Faltan los lugares reales, logos, plantilla del reporte y aviso de privacidad. |
+| 8. Diseño visual del panel | **90%** | Rediseño aprobado por el usuario el 2026-12-21. Faltan los logos reales de cada empresa. |
+| 9. Documentación y traspaso | **90%** | Traspaso, despliegue, DevSecOps y dos presentaciones listos. La guía paso a paso (`Guia del sistema.md`) cubre solo las operaciones más recientes. |
+| 10. Revisión automática y seguridad del proceso | **60%** | Integración continua, Dependabot y reglas de contribución listas. Falta proteger `main` en GitHub, el monitoreo del servidor y una revisión de seguridad contra un servidor de prueba. |
+
+Lo que más pesa, en orden: (1) los turnos de noche y de 24 horas, que primero decide la empresa; (2) las piezas de producción y el servidor; (3) un piloto en un solo puesto con celulares reales.
+
 ### Hecho (en desarrollo, con pruebas)
 
 | Módulo | Qué hace |
@@ -38,7 +65,9 @@ Sistema web para registrar la asistencia (entrada, salida a comer, regreso y sal
 | Panel: configuración | Horarios, Catálogos (empresas, zonas, ciudades, servicios, puestos), Celulares (generar código, suspender, reactivar, revocar), Reglas, Bitácora, Administradores. |
 | Reportes | Vista previa diaria, semanal, mensual y anual por empresa y lugar; verificación obligatoria antes de exportar (recorrido, 60 s, anomalías revisadas); Excel y PDF cifrados con AES-256 y contraseña mensual. |
 
-Calidad: 1821 pruebas de Python pasan (corridas el 2026-12-21). Última corrida registrada de las pruebas de navegador (2026-12-14): 360 + 1037 comprobaciones sin fallos; `ruff` y `mypy` limpios en esa fecha. Ver la sección 6 para volver a correrlas.
+Calidad (corridas el 2026-12-21): 1850 pruebas de Python pasan; pruebas de navegador con 360 comprobaciones del celular y 1041 del panel, sin fallos; `ruff`, `mypy` y `pip-audit` limpios. La integración continua de GitHub repite todo menos las pruebas de navegador en cada cambio (`docs/DEVSECOPS.md`).
+
+Selector de empresa (2026-12-21, D-161): arriba de todo el panel se elige A&B, Shalom, Zabdi o todas; filtra las pantallas de consulta y la cuenta de mensajes del menú.
 
 ### No hecho
 
@@ -58,9 +87,9 @@ Calidad: 1821 pruebas de Python pasan (corridas el 2026-12-21). Última corrida 
 
 **Otros pendientes:**
 
-- Diseño visual del panel (colores, gráficas, distribución): el usuario pidió mejorarlo; hay un diagnóstico presentado, sin aprobar (P-021).
-- Guía funcional `docs/Guia del sistema.md`: solo tiene la sección "Corregir la fecha de ingreso"; faltan las demás operaciones.
-- Revisión final de ciberseguridad con las skills de `.claude/skills/` (solo contra el servidor local) y escaneo de secretos con gitleaks.
+- Guía funcional `docs/Guia del sistema.md`: tiene "Elegir la empresa" y "Corregir la fecha de ingreso"; faltan las demás operaciones.
+- Revisión final de ciberseguridad con las skills de `.claude/skills/` (solo contra un servidor local o de prueba). El escaneo de secretos con gitleaks ya lo corre la integración continua.
+- Proteger `main` y transferir el repositorio a la empresa (`docs/DEVSECOPS.md`, 3).
 - Abrir a mano un Excel y un PDF cifrados en Excel y LibreOffice.
 - Rendimiento: Inicio tarda 1.7 s con 1,000 empleados; Resúmenes se estima en 3.5 s. Si molesta, guardar el resultado unos minutos.
 
@@ -105,10 +134,15 @@ Base de datos con tres cuentas: superusuario del contenedor (solo inicializa), *
 | `README.md` | Cómo preparar el entorno, comandos, crear y recuperar administradores, incidentes. |
 | `docs/DESPLIEGUE.md` | Plan de infraestructura, variables, llaves y lista de verificación para producción. |
 | `docs/Guia del sistema.md` | Guía funcional por operación (en construcción). |
-| `docs/presentacion/Guia de traspaso.html` | Presentación de traspaso. |
-| `memoria/` | Historial del proyecto: `Decisiones.md` (D-001 a D-158, por qué es así cada regla), `Peticiones/` (cada requisito con su historial de cambios), `Pendientes.md`, `Sesiones/`. Es un vault de Obsidian, pero son Markdown normales. |
+| `docs/presentacion/1 Como usar la app.html` | Presentación de uso, con capturas. |
+| `docs/presentacion/2 Lo que falta y despliegue.html` | Presentación técnica: avance, pendientes, alternativas de despliegue. |
+| `docs/DEVSECOPS.md` | Integración continua, secretos, mantenimiento, responsabilidades. |
+| `CONTRIBUTING.md`, `SECURITY.md` | Cómo hacer un cambio; cómo avisar de un problema de seguridad. |
+| `.github/` | Integración continua (`workflows/ci.yml`), Dependabot y plantilla de pull request. |
+| `memoria/Para quien continúe.md` | Preguntas abiertas y recordatorios para el nuevo responsable. |
+| `memoria/` | Historial del proyecto: `Decisiones.md` (D-001 a D-164, por qué es así cada regla), `Peticiones/` (cada requisito con su historial de cambios), `Pendientes.md`, `Sesiones/`. Es un vault de Obsidian, pero son Markdown normales. |
 | `diseno/` | Diseño aprobado de las pantallas del empleado. |
-| `CLAUDE.md` y `.claude/skills/` | Instrucciones y skills para trabajar con Claude Code en este repositorio (buenas prácticas, memoria, revisión de seguridad). |
+| `CLAUDE.md`, `AGENTS.md` y `.claude/skills/` | Instrucciones para asistentes de IA (Claude Code y otros) y skills de Claude Code (buenas prácticas, memoria, revisión de seguridad). |
 
 Para entender **por qué** una regla es como es, busca su número de decisión: `grep -n "D-145" memoria/Decisiones.md`.
 
@@ -137,6 +171,8 @@ Notas:
 - Para exportar reportes en desarrollo hace falta una `REPORTES_LLAVE` en el `.env` (cómo generarla: `.env.example`).
 - Las checadas son de solo inserción: para empezar de cero, usa otra base (`-e DB_NAME=otra`).
 - No uses `transaction=True` en pytest-django: el `TRUNCATE` choca con los triggers.
+- Pruebas de navegador: `tests/navegador/correr.sh` (necesita Node.js; crea y borra su propia base).
+- Antes de subir: las mismas revisiones que la integración continua (`docs/DEVSECOPS.md`, sección 2).
 
 ## 7. Forma de trabajo que se ha seguido
 
@@ -144,5 +180,5 @@ Notas:
 2. Antes de programar una operación, se escribe su sección en `docs/Guia del sistema.md` (para qué, cómo, lógica, qué bloquea, qué registra).
 3. Se programa con pruebas, incluyendo anomalías de captura: doble envío, números en lugar de letras, formatos raros, registros que no corresponden.
 4. Pruebas de navegador sin esperas fijas, que comprueban la intención (no valores exactos de color) y sin descartar errores en bloque.
-5. Revisión independiente del cambio y commit pequeño con su número de decisión.
+5. Revisión independiente del cambio y commit pequeño con su número de decisión. Desde el 2026-12-21, además, la integración continua en verde (`CONTRIBUTING.md`).
 6. Se le muestra al usuario en la demo y se espera su visto bueno; las reglas quedan provisionales hasta el jefe.

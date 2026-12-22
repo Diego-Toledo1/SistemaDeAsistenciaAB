@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de asistencia A&amp;B: cómo usar el sistema</title>
+<style>
+  :root {
+    --tinta: #16181d;
+    --texto: #2b2f36;
+    --suave: #5d6470;
+    --linea: #d9dce1;
+    --fondo: #e9ecf0;
+    --hoja: #ffffff;
+    --marca: #1e2b4a;
+    --marca-suave: #e8ecf5;
+    --acento: #c8102e;
+    --acento-suave: #fbe9ec;
+    --ok: #1f7a4d;
+    --ok-suave: #e6f4ec;
+    --aviso: #8a5a00;
+    --aviso-suave: #fdf3dc;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto);
+    font: 18px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .deck { height: 100%; display: grid; place-items: center; padding: 2vmin; }
+  .slide { display: none; width: min(1200px, 100%); aspect-ratio: 16 / 9; max-height: 100%;
+    background: var(--hoja); border: 1px solid var(--linea); border-radius: 10px;
+    padding: 44px 60px 56px 76px; position: relative; overflow: hidden; flex-direction: column; }
+  .slide.activa { display: flex; }
+  .slide::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: var(--marca); }
+  .slide::after { content: ""; position: absolute; left: 14px; top: 0; height: 64px; width: 4px; background: var(--acento); }
+  .seccion { font-size: 15px; color: var(--acento); font-weight: 700; margin: 0 0 4px; }
+  h1 { font-size: 46px; line-height: 1.08; margin: 0 0 16px; color: var(--tinta); letter-spacing: -0.01em; }
+  h2 { font-size: 31px; line-height: 1.15; margin: 0 0 20px; color: var(--tinta); letter-spacing: -0.005em; }
+  h3 { font-size: 18px; margin: 0 0 8px; color: var(--tinta); }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0; padding-left: 22px; }
+  li { margin: 0 0 7px; }
+  li::marker { color: var(--acento); }
+  code { font-family: var(--mono); font-size: .86em; background: var(--fondo); padding: 1px 6px; border-radius: 4px; }
+  pre { font-family: var(--mono); font-size: 14px; line-height: 1.5; background: var(--tinta); color: #e9ebef;
+    padding: 16px 20px; border-radius: 8px; margin: 0; overflow: auto; }
+  pre .c { color: #8e96a3; }
+  .cuerpo { flex: 1; min-height: 0; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: start; }
+  .tarjeta { border: 1px solid var(--linea); border-radius: 8px; padding: 14px 18px; background: var(--hoja); }
+  .tarjeta p, .tarjeta li { font-size: 16px; }
+  .tarjeta.ok { background: var(--ok-suave); border-color: #b9dcc8; }
+  .tarjeta.aviso { background: var(--aviso-suave); border-color: #eed49a; }
+  .tarjeta.alto { background: var(--acento-suave); border-color: #f0bcc5; }
+  .tarjeta.marca { background: var(--marca-suave); border-color: #c6cfe2; }
+  .etq { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 4px; margin-bottom: 8px; color: #fff; background: var(--marca); }
+  .etq.ok { background: var(--ok); }
+  .etq.aviso { background: var(--aviso); }
+  .etq.alto { background: var(--acento); }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  th { color: var(--suave); font-size: 13px; font-weight: 600; }
+  .nota { position: absolute; left: 76px; right: 60px; bottom: 18px; font-size: 13px; color: var(--suave);
+    display: flex; justify-content: space-between; }
+  .flujo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 20px; }
+  .estado { border: 2px solid var(--tinta); border-radius: 8px; padding: 9px 13px; font-weight: 700; font-size: 15px; background: var(--hoja); }
+  .estado.fin { background: var(--tinta); color: #fff; }
+  .flecha { color: var(--acento); font-size: 13px; font-weight: 700; text-align: center; line-height: 1.2; }
+  .flecha::after { content: " \2192"; }
+  .pasos { counter-reset: p; list-style: none; padding: 0; }
+  .pasos li { counter-increment: p; position: relative; padding-left: 42px; margin-bottom: 12px; }
+  .pasos li::before { content: counter(p); position: absolute; left: 0; top: -1px; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--marca); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+  .grande { font-size: 22px; }
+  .portada { justify-content: center; padding-left: 110px; }
+  .portada h1 { font-size: 58px; max-width: 900px; }
+  .portada .sub { font-size: 22px; color: var(--suave); max-width: 820px; }
+  .portada .pie { font-size: 16px; color: var(--suave); margin-top: 26px; }
+  .sello { width: 74px; height: 84px; background: var(--marca); color: #fff; font-weight: 800; font-size: 22px;
+    display: grid; place-items: center; clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); margin-bottom: 26px; padding-bottom: 12px; }
+  .captura { display: grid; grid-template-columns: 1.55fr 1fr; gap: 26px; align-items: start; }
+  .captura img, .marco-img { width: 100%; height: auto; border: 1px solid var(--linea); border-radius: 8px; display: block; }
+  .captura ul li, .captura p { font-size: 16.5px; }
+  .telefonos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: start; }
+  .telefonos figure { margin: 0; text-align: center; }
+  .telefonos img { height: 340px; width: auto; max-width: 100%; border: 1px solid var(--linea); border-radius: 14px; }
+  figcaption { font-size: 15px; color: var(--texto); margin-top: 8px; }
+  figcaption b { display: block; color: var(--tinta); }
+  .avance td { vertical-align: middle; padding: 5px 10px; }
+  .avance .area { width: 38%; font-weight: 600; color: var(--tinta); }
+  .avance .pista { width: 34%; }
+  .avance .pista span { display: block; height: 12px; background: #eceef2; border-radius: 4px; overflow: hidden; }
+  .avance .pista i { display: block; height: 100%; background: var(--marca); border-radius: 0 4px 4px 0; }
+  .avance .valor { width: 60px; font-weight: 700; color: var(--tinta); text-align: right; font-variant-numeric: tabular-nums; }
+  .avance .falta { color: var(--suave); font-size: 14px; }
+  .diagrama { font-family: var(--mono); font-size: 13px; line-height: 1.35; background: #f4f5f7; border: 1px solid var(--linea);
+    border-radius: 8px; padding: 14px 16px; white-space: pre; margin: 0 0 14px; overflow: auto; color: var(--tinta); }
+  .recomendada { outline: 3px solid var(--marca); outline-offset: -1px; }
+  .barra { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: var(--linea); }
+  .barra i { display: block; height: 100%; background: var(--acento); transition: width .2s; }
+  .ayuda { position: fixed; right: 14px; bottom: 12px; font-size: 12px; color: var(--suave); }
+  @media (prefers-reduced-motion: reduce) { .barra i { transition: none; } }
+  @media print {
+    html, body { background: #fff; }
+    .deck { display: block; padding: 0; }
+    .slide { display: flex !important; page-break-after: always; break-after: page; border: 0; border-radius: 0; width: 100%; }
+    .barra, .ayuda { display: none; }
+    @page { size: 13.333in 7.5in; margin: 0; }
+  }
+  .vo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide activa portada">
+  <div class="sello" aria-hidden="true">A&amp;B</div>
+  <p class="seccion">Presentación 1 de 2</p>
+  <h1>Cómo usar el sistema de asistencia</h1>
+  <p class="sub">El celular del puesto para el personal y el panel para los administradores, paso a paso y con capturas.</p>
+  <p class="pie">Corte al 2026-12-21. Las capturas usan datos inventados. Detalle de cada operación: <code>docs/Guia del sistema.md</code> y <code>ESPECIFICACION.md</code>.</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <p class="seccion">El sistema en una vista</p>
+  <h2>Dos partes, dos tipos de usuario</h2>
+  <div class="cuerpo cols">
+    <div class="tarjeta">
+      <span class="etq alto">Celular del puesto</span>
+      <h3>Para guardias y personal de limpieza</h3>
+      <ul>
+        <li>Un celular de la empresa, fijo en cada puesto y compartido.</li>
+        <li>La persona escribe su nombre completo y oprime <strong>un solo botón grande</strong>.</li>
+        <li>Registra entrada, salida a comer, regreso y salida. La hora la pone el servidor.</li>
+        <li>Pensado para gente mayor: no hay listas de nombres ni opciones que confundan.</li>
+      </ul>
+    </div>
+    <div class="tarjeta">
+      <span class="etq">Panel</span>
+      <h3>Para los 4 administradores</h3>
+      <ul>
+        <li>En <code>/panel/</code>, desde computadora, tableta o celular.</li>
+        <li>Usuario, contraseña y código de la app del teléfono (segundo factor).</li>
+        <li>Consulta, corrige, prepara celulares y exporta reportes cifrados.</li>
+        <li>Todo lo que hace un administrador queda en la <strong>bitácora</strong>.</li>
+      </ul>
+    </div>
+  </div>
+  <p>Las tres empresas (A&amp;B, Shalom y Zabdi) comparten el sistema. Solo se entra por la VPN de la empresa.</p>
+  <div class="nota"><span>ESPECIFICACION.md, secciones 1, 2 y 6</span><span>2</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <p class="seccion">Celular del puesto</p>
+  <h2>La jornada: el botón cambia solo</h2>
+  <div class="flujo">
+    <span class="estado">Sin entrada</span><span class="flecha">Registrar entrada</span>
+    <span class="estado">Trabajando</span><span class="flecha">Salir a comer</span>
+    <span class="estado">En comida</span><span class="flecha">Regresar de comer</span>
+    <span class="estado">Trabajando</span><span class="flecha">Registrar salida</span>
+    <span class="estado fin">Jornada terminada</span>
+  </div>
+  <div class="cuerpo cols">
+    <ul>
+      <li>Siempre muestra lo único que toca. El servidor rechaza cualquier otro registro.</li>
+      <li>La salida se marca <strong>después</strong> de regresar de comer.</li>
+      <li>Entre dos registros de la misma persona pasan al menos 5 minutos.</li>
+      <li>Después de cada registro: la hora en grande, sonido y vibración. Luego vuelve a pedir el nombre.</li>
+    </ul>
+    <div class="tarjeta aviso">
+      <span class="etq aviso">Reglas provisionales</span>
+      <p>Jornada de 8 h con 1 h de comida. Retardo después de 15 min. Descanso el domingo. Comida corta, larga o sin marcar queda como incidencia.</p>
+      <p>Se cambian en Panel &gt; Reglas. Ninguna está aprobada por la empresa.</p>
+    </div>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, secciones 3 y 4</span><span>3</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <p class="seccion">Celular del puesto</p>
+  <h2>Registrar en tres toques</h2>
+  <div class="cuerpo telefonos">
+    <figure><img src="img/celular-1-nombre.webp" alt="Pantalla del celular que pide escribir el nombre completo, con el botón Continuar"><figcaption><b>1. Escribe su nombre</b>No importan mayúsculas, acentos ni el orden de las palabras.</figcaption></figure>
+    <figure><img src="img/celular-2-confirmar.webp" alt="Pantalla con el nombre encontrado, el botón No soy yo y el botón grande Registrar entrada"><figcaption><b>2. Confirma que es él o ella</b>Si no es, "No soy yo". Se cierra sola a los 30 s.</figcaption></figure>
+    <figure><img src="img/celular-3-confirmado.webp" alt="Pantalla roja con Entrada registrada y la hora en grande"><figcaption><b>3. Ve la hora registrada</b>Y el celular queda listo para la siguiente persona.</figcaption></figure>
+  </div>
+  <div class="nota"><span>Capturas con datos inventados</span><span>4</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <p class="seccion">Celular del puesto</p>
+  <h2>Cuando algo sale distinto</h2>
+  <div class="cuerpo telefonos">
+    <figure><img src="img/celular-7-homonimo.webp" alt="Pantalla para dos personas con el mismo nombre"><figcaption><b>Dos personas con el mismo nombre</b>Se distingue por su puesto; si no alcanza, "Pide ayuda".</figcaption></figure>
+    <figure><img src="img/celular-5-enviar-duda.webp" alt="Pantalla para escribir una duda"><figcaption><b>"Tengo una duda"</b>Después de su entrada, hasta 3 al día. Llega a Panel &gt; Mensajes y se le llama.</figcaption></figure>
+    <figure><img src="img/celular-6-sin-conexion.webp" alt="Pantalla amarilla Sin conexión: no se registró"><figcaption><b>Sin señal</b>Dice claramente que no se registró. El celular nunca guarda checadas para después.</figcaption></figure>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, sección 2; Panel &gt; Mensajes</span><span>5</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <p class="seccion">Celular del puesto</p>
+  <h2>Preparar un celular nuevo</h2>
+  <div class="cuerpo captura">
+    <img src="img/panel-codigo.webp" alt="Panel, Celulares: código de activación de ocho caracteres en dos grupos, con su hora de vencimiento">
+    <ol class="pasos">
+      <li>Instalar la VPN de la empresa en el celular y dejarla "siempre activa".</li>
+      <li>En el panel: <strong>Celulares &gt; Generar código de activación</strong> y elegir el puesto.</li>
+      <li>En el celular, abrir <code>/celular/</code> en Chrome y escribir el código. Sirve una vez y vence en 15 minutos.</li>
+      <li>"Instalar app" y dar permiso de ubicación (cuando exista el aviso de privacidad).</li>
+      <li>Si se pierde o lo roban: <strong>Revocar</strong> en Celulares y quitar su llave de la VPN.</li>
+    </ol>
+  </div>
+  <div class="nota"><span>README.md, "Preparar un celular"</span><span>6</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <p class="seccion">Panel</p>
+  <h2>Entrar y elegir la empresa</h2>
+  <div class="cuerpo captura">
+    <img src="img/panel-inicio-empresa.webp" alt="Panel con la empresa A&amp;B elegida en el selector de arriba y en la barra lateral">
+    <div>
+      <ol class="pasos">
+        <li>Entrar por la ruta de acceso del servidor con usuario y contraseña.</li>
+        <li>Escribir el código de la app del teléfono. La primera vez se cambia la contraseña temporal y se configura la app.</li>
+        <li>Arriba, en <strong>Empresa</strong>, elegir A&amp;B, Shalom, Zabdi o "Todas las empresas" y oprimir "Cambiar".</li>
+      </ol>
+      <p>La empresa elegida se mantiene al pasar de una sección a otra y se ve bajo el sello. Filtra Inicio, Resúmenes, Empleados, Asistencia, Incidencias y Mensajes.</p>
+    </div>
+  </div>
+  <div class="nota"><span>docs/Guia del sistema.md, 1.1</span><span>7</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <p class="seccion">Panel: día a día</p>
+  <h2>Inicio: qué mirar cada mañana</h2>
+  <div class="cuerpo captura">
+    <img src="img/panel-inicio.webp" alt="Inicio del panel: personal en este momento por estado y atención inmediata">
+    <ul>
+      <li><strong>Personal en este momento:</strong> presentes, en comida, terminaron, por llegar, sin entrada y de vacaciones.</li>
+      <li><strong>Atención inmediata:</strong> mensajes sin atender, quién no ha llegado, jornadas abiertas, quién checó fuera de su puesto y días sin calcular.</li>
+      <li>Cada número lleva a la lista ya filtrada.</li>
+      <li>Más abajo: cambios recientes, faltas y retardos por día, asistencia por zona.</li>
+    </ul>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, sección 6</span><span>8</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <p class="seccion">Panel: día a día</p>
+  <h2>Asistencia: la jornada de todos en un día</h2>
+  <div class="cuerpo captura">
+    <img src="img/panel-asistencia.webp" alt="Asistencia: por persona, su estado, la barra de la jornada, entrada, comida, salida y qué dice el sistema">
+    <ul>
+      <li>Una fila por persona con su barra del día: azul es trabajo, amarillo es comida.</li>
+      <li>"Qué dice el sistema" explica el día en palabras: a tiempo, tarde por cuánto, sin entrada.</li>
+      <li><strong>Ver quién no ha registrado</strong>: sin entrada, con falta o sin salida.</li>
+      <li>Desde cada fila: <strong>Registro manual</strong>, <strong>Marcar falta</strong> o <strong>Quitar falta</strong>, con motivo.</li>
+    </ul>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, sección 6, "Asistencia"</span><span>9</span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <p class="seccion">Panel: día a día</p>
+  <h2>Incidencias y mensajes</h2>
+  <div class="cuerpo captura">
+    <img src="img/panel-incidencias.webp" alt="Incidencias: lista con filtros por fecha, incidencia y revisión">
+    <div>
+      <h3>Incidencias</h3>
+      <ul>
+        <li>Retardos, comidas cortas o largas, salidas faltantes, fuera de puesto.</li>
+        <li>Se marcan <strong>Revisada</strong> con un comentario. Revisar no cambia el registro.</li>
+        <li>Si el día está mal, desde ahí se va a corregir.</li>
+      </ul>
+      <h3 style="margin-top:14px">Mensajes</h3>
+      <ul>
+        <li>Las dudas enviadas desde los celulares, con teléfono para llamar.</li>
+        <li><strong>Marcar atendido</strong> pide qué se resolvió.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, sección 6, "Incidencias" y "Mensajes"</span><span>10</span></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <p class="seccion">Panel: personas</p>
+  <h2>Empleados y el panel de cada persona</h2>
+  <div class="cuerpo captura">
+    <img src="img/panel-empleado.webp" alt="Panel de una persona: datos, resumen del mes y botones de acciones">
+    <ul>
+      <li><strong>Empleados:</strong> lista con filtros, "Dar de alta" e "Importar desde Excel" (plantilla incluida).</li>
+      <li><strong>Panel de la persona:</strong> datos, resumen del mes, calendario, vacaciones e historial de checadas.</li>
+      <li>Acciones: editar datos, corregir fecha de ingreso, cambiar de puesto u horario, dar de baja y registro manual.</li>
+      <li>Cada acción pide confirmación y motivo y queda en "Movimientos".</li>
+    </ul>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, sección 6; Guía 3.4</span><span>11</span></div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <p class="seccion">Panel: personas</p>
+  <h2>Corregir sin borrar</h2>
+  <div class="cuerpo">
+    <table>
+      <thead><tr><th>Situación</th><th>Qué se hace</th><th>Qué queda guardado</th></tr></thead>
+      <tbody>
+        <tr><td>Una checada con hora equivocada</td><td>Ajustar su hora o anularla, con motivo</td><td>La original intacta y la corrección con autor y motivo</td></tr>
+        <tr><td>Alguien olvidó checar</td><td>Registro manual (misma secuencia que el celular)</td><td>Registro marcado como manual</td></tr>
+        <tr><td>Falta justificada o no detectada</td><td>Quitar falta o marcar falta</td><td>Ajuste con fecha y hora; sale en el reporte</td></tr>
+        <tr><td>Vacaciones</td><td>Primer y último día; se pueden cancelar</td><td>La cancelación no borra el registro</td></tr>
+        <tr><td>Cambio de puesto u horario</td><td>Desde una fecha</td><td>Historial; los días anteriores no cambian</td></tr>
+        <tr><td>Fecha de ingreso mal capturada</td><td>Corregir ingreso</td><td>Días agregados como "asistencia por corrección"</td></tr>
+        <tr><td>Baja</td><td>Último día y motivo; se puede deshacer</td><td>Ambas acciones en el historial y la bitácora</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px">Un doble clic o un envío repetido guarda una sola vez. Si otro administrador cambió el mismo día mientras tanto, el sistema pide revisar de nuevo.</p>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, secciones 6 y 9</span><span>12</span></div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <p class="seccion">Panel: consulta</p>
+  <h2>Resúmenes de la semana y del mes</h2>
+  <div class="cuerpo captura">
+    <img src="img/panel-resumenes-graficas.webp" alt="Resúmenes: gráficas de asistencia, faltas y retardos por día y asistencia por zona">
+    <ul>
+      <li>Asistencia, faltas, retardos e incidencias de la semana o del mes.</li>
+      <li>Cada número se compara con los mismos días del periodo anterior.</li>
+      <li>Solo cuentan los días que ya terminaron.</li>
+      <li>Filtros por tipo, zona, ciudad y servicio. La empresa, la del selector de arriba.</li>
+      <li>Para un archivo oficial: Reportes.</li>
+    </ul>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, 7.4</span><span>13</span></div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <p class="seccion">Panel: reportes</p>
+  <h2>Del reporte en pantalla al archivo cifrado</h2>
+  <div class="cuerpo captura">
+    <img src="img/panel-reporte-vista.webp" alt="Reportes: empresa, lugar, periodo y fecha, contraseña del mes y botón Verificar para exportar">
+    <ol class="pasos">
+      <li>Elegir empresa, lugar y periodo (diario, semanal, mensual o anual) y "Ver reporte".</li>
+      <li><strong>Verificar para exportar:</strong> revisar las anomalías y leerlo completo, al menos 60 segundos.</li>
+      <li>Confirmar que el formato es correcto.</li>
+      <li>Descargar en Excel o PDF, cifrado con la <strong>contraseña del mes</strong> ("Mostrar contraseña").</li>
+    </ol>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, sección 7</span><span>14</span></div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <p class="seccion">Panel: configuración</p>
+  <h2>Reglas, horarios, lugares y celulares</h2>
+  <div class="cuerpo captura">
+    <img src="img/panel-reglas.webp" alt="Reglas: valores vigentes, cambios programados e historial de versiones">
+    <ul>
+      <li><strong>Reglas:</strong> tolerancia, días laborales, comida, dudas por día y festivos. Cada cambio es una versión nueva desde una fecha; los días anteriores no se recalculan.</li>
+      <li><strong>Horarios:</strong> entrada y salida. Se desactivan, nunca se borran.</li>
+      <li><strong>Catálogos:</strong> empresas y lugares (zona, ciudad, servicio, puesto con su zona horaria).</li>
+      <li><strong>Celulares:</strong> generar código, suspender, reactivar, revocar.</li>
+    </ul>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, sección 6</span><span>15</span></div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <p class="seccion">Panel: control</p>
+  <h2>Bitácora y administradores</h2>
+  <div class="cuerpo captura">
+    <img src="img/panel-bitacora.webp" alt="Bitácora: lista de acciones de los administradores con filtros por periodo, administrador y tipo">
+    <ul>
+      <li><strong>Bitácora:</strong> qué hizo cada administrador, cuándo y sobre quién. Solo lectura.</li>
+      <li>No guarda motivos ni datos personales: el nombre se busca al mostrarla.</li>
+      <li><strong>Administradores:</strong> estado de cada cuenta, último acceso, segundo factor y códigos de respaldo.</li>
+      <li>Desactivar una cuenta pide motivo y código. Crear cuentas y dar contraseñas temporales se hace en el servidor.</li>
+    </ul>
+  </div>
+  <div class="nota"><span>ESPECIFICACION.md, sección 6; README.md, "Crear un administrador"</span><span>16</span></div>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <p class="seccion">Rutina sugerida</p>
+  <h2>Qué hacer cada día, semana y mes</h2>
+  <div class="cuerpo cols3">
+    <div class="tarjeta">
+      <h3>Cada día</h3>
+      <ul>
+        <li>Inicio: atención inmediata.</li>
+        <li>Mensajes sin atender: llamar.</li>
+        <li>Asistencia: quién no ha registrado; registro manual si olvidó checar.</li>
+      </ul>
+    </div>
+    <div class="tarjeta">
+      <h3>Cada semana</h3>
+      <ul>
+        <li>Incidencias pendientes: revisarlas.</li>
+        <li>Resúmenes de la semana.</li>
+        <li>Celulares: alguno sin checadas recientes.</li>
+      </ul>
+    </div>
+    <div class="tarjeta">
+      <h3>Cada mes</h3>
+      <ul>
+        <li>Reportes del mes por empresa y lugar, verificados y exportados.</li>
+        <li>Guardar los archivos (el sistema no los guarda).</li>
+        <li>Bitácora: revisar accesos y acciones.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="nota"><span>Propuesta; ajustarla con los administradores</span><span>17</span></div>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <p class="seccion">Ayuda rápida</p>
+  <h2>Problemas frecuentes</h2>
+  <div class="cuerpo">
+    <table>
+      <thead><tr><th>Pasa esto</th><th>Qué hacer</th></tr></thead>
+      <tbody>
+        <tr><td>"No encontramos ese nombre"</td><td>Revisar cómo está escrito en Empleados y si la persona está activa. Si no aparece, registro manual mientras se corrige.</td></tr>
+        <tr><td>Alguien olvidó checar</td><td>Asistencia o su panel: Registro manual, con motivo.</td></tr>
+        <tr><td>El celular dice "Sin conexión"</td><td>Revisar señal y que la VPN esté activa. Lo que no se registró, con registro manual.</td></tr>
+        <tr><td>El celular dice "suspendido"</td><td>Panel &gt; Celulares: reactivarlo. Vuelve solo, sin código nuevo.</td></tr>
+        <tr><td>Celular perdido o robado</td><td>Revocarlo en Celulares y quitar su llave de la VPN.</td></tr>
+        <tr><td>Un administrador perdió su teléfono</td><td>Entrar con un código de respaldo, o pedir en el servidor una contraseña temporal nueva (README).</td></tr>
+        <tr><td>Un día dice "No se pudo calcular"</td><td>Falta su horario o las reglas: "Asignar horario" desde Asistencia, o revisar Reglas.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="nota"><span>README.md, "Recuperar el acceso de un administrador"</span><span>18</span></div>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <p class="seccion">Cierre</p>
+  <h2>Dónde está todo lo demás</h2>
+  <div class="cuerpo cols">
+    <ul>
+      <li><code>docs/Guia del sistema.md</code>: para qué sirve cada operación, cómo se hace, qué bloquea y qué registra.</li>
+      <li><code>ESPECIFICACION.md</code>: el comportamiento vigente, completo.</li>
+      <li><code>README.md</code>: preparar celulares, crear y recuperar administradores, incidentes.</li>
+    </ul>
+    <div class="tarjeta marca">
+      <span class="etq">Presentación 2</span>
+      <p><strong>Lo que falta y el despliegue</strong>: avance en porcentaje, pendientes, las tres alternativas para instalar el sistema en el servidor y cómo se trabaja el código.</p>
+      <p><code>docs/presentacion/2 Lo que falta y despliegue.html</code></p>
+    </div>
+  </div>
+  <div class="nota"><span>Corte al 2026-12-21</span><span>19</span></div>
+</section>
+</main>
+<div class="barra" aria-hidden="true"><i id="progreso"></i></div>
+<div class="ayuda">Flechas o clic para avanzar. Ctrl+P para imprimir en PDF.</div>
+<script>
+  (function () {
+    var slides = document.querySelectorAll('.slide');
+    var barra = document.getElementById('progreso');
+    var i = 0;
+    function mostrar(n) {
+      i = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach(function (s, k) { s.classList.toggle('activa', k === i); });
+      barra.style.width = ((i + 1) / slides.length * 100) + '%';
+      history.replaceState(null, '', '#' + (i + 1));
+    }
+    document.addEventListener('keydown', function (e) {
+      if (['ArrowRight', 'PageDown', ' '].indexOf(e.key) >= 0) { e.preventDefault(); mostrar(i + 1); }
+      else if (['ArrowLeft', 'PageUp'].indexOf(e.key) >= 0) { e.preventDefault(); mostrar(i - 1); }
+      else if (e.key === 'Home') { mostrar(0); }
+      else if (e.key === 'End') { mostrar(slides.length - 1); }
+    });
+    document.getElementById('deck').addEventListener('click', function (e) {
+      if (window.getSelection().toString()) return;
+      mostrar(e.clientX < window.innerWidth / 3 ? i - 1 : i + 1);
+    });
+    var inicio = parseInt(location.hash.slice(1), 10);
+    mostrar(isNaN(inicio) ? 0 : inicio - 1);
+  })();
+</script>
+</body>
+</html>

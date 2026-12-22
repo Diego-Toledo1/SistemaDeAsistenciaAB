@@ -1,6 +1,6 @@
 ---
 tipo: pendientes
-actualizado: 2026-12-14
+actualizado: 2026-12-21
 ---
 
 # Pendientes
@@ -121,7 +121,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Al desplegar: poner `DJANGO_PROXIES_CONFIABLES` y comprobar la IP real (la VPN también puede ocultarla).
 - [x] Limpieza periódica de `LimiteIntentos` y de apps del segundo factor sin confirmar (2026-12-10: `manage.py limpiar_seguridad`).
 - [ ] (despliegue) Programar `limpiar_seguridad` una vez al día (tarea programada de Coolify); generar `SEGUNDO_FACTOR_LLAVE` y correr `cifrar_segundo_factor`; ajustes de producción (HTTPS, HSTS, cookies seguras, DEBUG apagado).
-- [ ] Escanear secretos con gitleaks si el usuario autoriza instalarlo (2026-12-10 se hizo un barrido manual del historial: limpio).
+- [x] Escanear secretos con gitleaks (2026-12-21: lo corre la integración continua de GitHub en cada cambio, D-164; no se instaló en la máquina local).
 - [x] (2026-11-30, D-034) Segundo factor para los administradores en el admin de Django (la especificación lo pide). → [[P-015 Fase 2 celular del puesto]]
 - [x] (2026-12-07, respondidas; ver D-114, D-115 y P-019) Preguntas al usuario sobre la 7b y P-019: aviso inmediato (qué acciones y dónde), qué es "quitar falta" en el reporte, cuándo se marca una falta manual, registro de varios guardias a la vez, horario en el alta, y si "nombre completo" exige al menos nombre y dos apellidos. → [[P-019 Quitar falta y falta manual]]
 - [x] (2026-12-07, confirmado) "Quitar falta" hace que el día ya no cuente como falta. → [[P-019 Quitar falta y falta manual]]
@@ -147,7 +147,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] (9c) Abrir a mano una muestra cifrada en Excel y en LibreOffice: que pida la contraseña y abra bien (D-144). → [[P-006 Exportación cifrada Excel y PDF]]
 - [ ] (despliegue) Generar `REPORTES_LLAVE` en el servidor y respaldarla aparte de la base: si se pierde, las contraseñas guardadas no se recuperan. → [[P-006 Exportación cifrada Excel y PDF]]
 - [x] (9c, decidir) Qué hacer si se pierde o se cambia `REPORTES_LLAVE` a mitad de mes (2026-12-10: original y 2 reemplazos por mes, pedidos con la contraseña de entrada del administrador; pasado el límite, con aviso; D-145). → [[P-006 Exportación cifrada Excel y PDF]]
-- [ ] Al final del proyecto (después de toda la lógica): etapa de diseño visual profesional; conservar la distribución (D-142). → [[P-021 Diseño visual profesional al final]]
+- [x] Al final del proyecto (después de toda la lógica): etapa de diseño visual profesional; conservar la distribución (D-142). (2026-12-21: aprobado, D-162) → [[P-021 Diseño visual profesional al final]]
 
 ## Pruebas de navegador: antipatrones a corregir (2026-12-10, reglas del usuario)
 
@@ -160,3 +160,12 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 - [ ] Al final del proyecto: escribir en la guía las secciones de las operaciones que ya existían y tomar la captura del panel completo. → [[P-023 Guía del sistema]]
 - [ ] Revisar con el jefe: una fecha de ingreso anterior al 01/01/2026 (inicio de las reglas registradas) deja esos días "sin calcular". Decidir si se registran reglas desde antes o si se limita la fecha. → [[P-023 Guía del sistema]]
 - [ ] Al arrancar con datos reales: en la importación, la fecha de ingreso de cada persona debe ser la del día en que empieza a usarse el sistema (no su antigüedad en la empresa), o el sistema le contará los días anteriores. Confirmar con el usuario antes de importar. → [[P-022 Importar empleados desde Excel]]
+
+## Traspaso (2026-12-21)
+
+Las preguntas para el nuevo responsable están numeradas en [[Para quien continúe]] (Q-01 a Q-21); ahí se anotan las respuestas.
+
+- [ ] Elegir la alternativa de despliegue: A, B o C (D-163). → [[P-010 Infraestructura y acceso privado]]
+- [ ] Proteger `main` en GitHub, activar alertas de Dependabot y transferir el repositorio a la empresa (`docs/DEVSECOPS.md`, 3). → [[P-024 Traspaso del proyecto]]
+- [ ] Ver la primera corrida de la integración continua en GitHub y corregir lo que marque (D-164). → [[P-024 Traspaso del proyecto]]
+- [ ] Monitoreo: registros del servidor sin datos personales, alerta si el sistema no responde o falla el respaldo. → [[P-024 Traspaso del proyecto]]

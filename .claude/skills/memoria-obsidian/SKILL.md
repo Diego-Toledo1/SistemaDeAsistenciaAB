@@ -30,8 +30,9 @@ Obsidian lee Markdown plano: lee y escribe los archivos directamente con las her
 
 1. Lee `memoria/Estado actual.md` y `memoria/Pendientes.md`.
 2. Lee la última sesión: `ls memoria/Sesiones | sort | tail -1`.
+2b. Lee `memoria/Para quien continúe.md` (traspaso del 2026-12-21): haz las preguntas que sigan sin respuesta, como máximo tres por sesión, y di los recordatorios cuando la tarea toque su tema.
 3. Si la tarea toca un tema concreto, lee su petición (`grep -l "tema" memoria/Peticiones/*.md`) y la sección correspondiente de `ESPECIFICACION.md`. Lee `Contexto.md` si no conoces el proyecto.
-4. Dale al usuario un resumen corto (5 líneas como máximo): dónde nos quedamos, qué sigue, qué está esperando su respuesta. Luego continúa con lo que pidió.
+4. Dale al usuario un resumen corto (5 líneas como máximo): dónde nos quedamos, qué sigue, qué está esperando su respuesta, y las preguntas del paso 2b. Luego continúa con lo que pidió.
 
 No leas todas las peticiones de golpe; carga solo lo que la tarea necesita. Para ver el estado de todas: `grep -H "^estado:" memoria/Peticiones/*.md`.
 

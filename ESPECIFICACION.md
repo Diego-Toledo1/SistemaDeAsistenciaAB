@@ -1,6 +1,6 @@
 # Registro de asistencia para personal de A&B Servicios de Seguridad Privada y Limpieza
 
-Documento vivo de especificación. Estado: **borrador v0.25 (2026-12-21)**. Historial de cambios: `memoria/Decisiones.md`.
+Documento vivo de especificación. Estado: **borrador v0.26 (2026-12-21)**. Historial de cambios: `memoria/Decisiones.md`.
 Marcas: [Decidido], [Pendiente] y [Propuesta] (por confirmar).
 
 > **Importante:** el proyecto está en cambio constante. **Nada es oficial hasta que lo apruebe el jefe de la empresa.** "Decidido" significa acordado para avanzar, no aprobado. El diseño debe permitir cambiar reglas sin rehacer el sistema.
@@ -270,6 +270,8 @@ D-134, D-143, D-144; los detalles marcados como criterio de Claude se pueden cam
 - [Decidido] Proveedor: **Vultr** (lo contrata la empresa; [Propuesta] centro de datos en Ciudad de México).
 - [Propuesta] Ubuntu Server 24.04 LTS + Docker Compose.
 - [Propuesta] **Coolify** (instalado en el mismo VPS) para desplegar y actualizar el sistema, con certificados y respaldos de la base de datos. Su panel solo se abre por la VPN.
+- [Propuesta, D-163] Tres alternativas para el despliegue oficial, por elegir con la empresa: A (Coolify, lo de arriba), B (Docker Compose y scripts en el repositorio, sin Coolify; recomendada por Claude) y C (VPN administrada, Tailscale o NetBird; cambia D-018). Detalle: `docs/DESPLIEGUE.md`, 1.1.
+- [Decidido, D-164] Cada cambio pasa por la integración continua de GitHub (estilo, tipos, pruebas con PostgreSQL, vulnerabilidades conocidas, secretos en el historial e imagen de producción) antes de unirse a `main`. Detalle: `docs/DEVSECOPS.md`.
 - [Decidido] Requisito: **solo los dispositivos de A&B pueden llegar al sistema.** El sistema no debe ser visible para nadie más.
 - [Decidido] VPN **WireGuard**, con el Dell de la oficina conectado para dar acceso desde la oficina.
 - [Decidido] El servidor WireGuard corre **en el VPS**, junto al sistema. El Dell se conecta como un dispositivo más.

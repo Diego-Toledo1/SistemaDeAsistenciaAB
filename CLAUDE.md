@@ -6,6 +6,8 @@ Sistema web de asistencia para guardias y personal de limpieza de A&B Servicios 
 
 Usa la skill **`memoria-obsidian`** al empezar cada sesión: lee `memoria/Estado actual.md`, `memoria/Pendientes.md` y la última nota de `memoria/Sesiones/`. Mantén la memoria al día durante la sesión (peticiones, decisiones, pendientes) y ciérrala al terminar. Esta carpeta también es un vault de Obsidian; no toques `.obsidian/`.
 
+**Traspaso (2026-12-21):** el proyecto cambió de responsable. Al empezar cada sesión lee también `memoria/Para quien continúe.md` y sigue sus instrucciones: haz las preguntas sin respuesta (máximo tres por sesión) y di los recordatorios cuando la tarea toque su tema. El contexto completo está en `docs/TRASPASO.md`, el despliegue en `docs/DESPLIEGUE.md` y la forma de revisar y operar en `docs/DEVSECOPS.md`.
+
 ## Estándares de ingeniería y seguridad
 
 Antes de escribir, modificar o revisar código o infraestructura, usa la skill **`buenas-practicas`** (flujo de trabajo, código seguro, pruebas, dependencias y definición de terminado). Aunque la skill no se haya cargado, estas reglas aplican siempre:

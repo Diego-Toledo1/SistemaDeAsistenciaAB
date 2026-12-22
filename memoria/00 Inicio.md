@@ -11,6 +11,7 @@ Esta carpeta es la **memoria compartida** del proyecto entre tú y Claude. Aquí
 ## Empieza aquí
 
 - [[Estado actual]]: dónde nos quedamos y qué sigue
+- [[Para quien continúe]]: preguntas y recordatorios para el nuevo responsable (traspaso del 2026-12-21)
 - [[Pendientes]]: preguntas abiertas y tareas
 - [[Contexto]]: qué es el proyecto, reglas generales, infraestructura
 - [[Decisiones]]: registro cronológico de decisiones y cambios

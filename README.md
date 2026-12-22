@@ -4,7 +4,7 @@ Sistema de asistencia para guardias y personal de limpieza. Especificación: `ES
 
 Estado (2026-12-21): celular del puesto, panel del administrador y reportes cifrados **completos en desarrollo, sin desplegar**. Solo datos inventados mientras esté en desarrollo (D-052).
 
-**Si vas a continuar el proyecto, empieza por `docs/TRASPASO.md`**, la presentación `docs/presentacion/Guia de traspaso.html` (ábrela en el navegador) y el plan de despliegue `docs/DESPLIEGUE.md`.
+**Si vas a continuar el proyecto, empieza por `docs/TRASPASO.md`.** Después: las presentaciones `docs/presentacion/1 Como usar la app.html` y `docs/presentacion/2 Lo que falta y despliegue.html` (ábrelas en el navegador), el plan de despliegue `docs/DESPLIEGUE.md` y la forma de revisar y operar `docs/DEVSECOPS.md`. Para cambiar algo: `CONTRIBUTING.md`. Preguntas abiertas: `memoria/Para quien continúe.md`.
 
 ## Estructura
 

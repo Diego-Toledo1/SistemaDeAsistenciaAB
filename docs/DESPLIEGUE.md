@@ -30,10 +30,89 @@ Regla: no se toca producción (VPS, Coolify, WireGuard, DNS) sin autorización e
 | Proveedor | Vultr, lo contrata la empresa (propuesta: centro de datos en Ciudad de México) | Decidido, no contratado |
 | Tamaño | 4 vCPU, 8 GB RAM, 80-160 GB SSD | Propuesta |
 | Sistema operativo | Ubuntu Server 24.04 LTS | Propuesta |
-| Despliegue | Coolify en el mismo VPS (despliega, certificados, respaldos); su panel solo por VPN | Propuesta |
+| Despliegue | Coolify en el mismo VPS (despliega, certificados, respaldos); su panel solo por VPN | Propuesta; hay dos alternativas en 1.1 |
 | VPN | WireGuard en el VPS, administrado con wg-easy (un QR por dispositivo) | Decidido (D-018) |
 | Respaldo | Dell de la oficina como destino de respaldos nocturnos, fuera del VPS | Propuesta |
 | Alternativa de VPN | Tailscale o NetBird, de pago por dispositivo | Solo si wg-easy no alcanza |
+
+## 1.1 Tres alternativas para el despliegue oficial
+
+Las tres usan el mismo VPS de Vultr, el mismo código y el Dell de la oficina para los respaldos. Cambian dos cosas: **con qué se despliega** (Coolify o archivos en el repositorio) y **qué VPN se usa** (WireGuard propio o una VPN administrada). La decisión es de la empresa; nada de esto está aprobado.
+
+### A. Plan acordado: Vultr + WireGuard (wg-easy) + Coolify
+
+```
+internet --UDP WireGuard--> VPS [ wg-easy | Coolify (Traefik, HTTPS) | Django | PostgreSQL ]
+```
+
+- **Qué es:** lo que se acordó al principio (P-010, D-016, D-018). Coolify es un panel web que despliega desde GitHub, guarda las variables, renueva el certificado, programa tareas y respaldos.
+- **A favor:** se opera desde un panel web, sin línea de comandos para el día a día (desplegar, ver registros, reiniciar, programar `limpiar_seguridad`, respaldar a un almacenamiento externo).
+- **En contra:**
+  - Coolify es una pieza grande con control total del servidor. Su panel (puerto 8000) y sus servicios de tiempo real (6001 y 6002) deben quedar **solo dentro de la VPN**, y hay que actualizarlo seguido.
+  - Su configuración vive en la base de Coolify, no en git: rehacer el servidor desde cero es manual.
+  - Usa memoria y disco extra en el VPS.
+- **Para quién:** un equipo que prefiere un panel y tiene conocimientos básicos de Linux y Docker.
+
+### B. Sin Coolify: Vultr + WireGuard (wg-easy) + Docker Compose en el repositorio
+
+```
+internet --UDP WireGuard--> VPS [ wg-easy | Caddy o Traefik (HTTPS) | Django (gunicorn) | PostgreSQL ]
+                                 todo definido en compose.prod.yaml + scripts del repositorio
+```
+
+- **Qué es:** el mismo servidor, sin panel. Un `compose.prod.yaml` y unos scripts cortos en el repositorio (desplegar, respaldar, restaurar) más dos tareas de systemd (respaldo nocturno y `limpiar_seguridad`).
+- **A favor:**
+  - Menos piezas y menos superficie de ataque.
+  - **Todo queda en git** (infraestructura como código): se revisa en un pull request, pasa por la integración continua y se puede rehacer en un VPS de prueba idéntico.
+  - Menos consumo de memoria.
+- **En contra:**
+  - Sin panel: desplegar, ver registros y restaurar se hace por SSH, dentro de la VPN.
+  - Hay que escribir y probar los scripts.
+  - Caddy necesita una versión con el módulo de tu proveedor de DNS para el certificado por desafío DNS; Traefik lo trae incluido.
+- **Para quién:** un equipo con alguien cómodo con Linux.
+
+### C. VPN administrada: Vultr + Tailscale (o NetBird) + Docker Compose
+
+```
+internet (ningún puerto abierto) <--salida-- VPS [ Tailscale | Django (gunicorn) | PostgreSQL ]
+celulares con la app de Tailscale ("VPN siempre activa")
+```
+
+- **Qué es:** igual que B, pero la VPN la administra un servicio externo. El VPS no abre **ningún** puerto de entrada: el cliente de Tailscale sale hacia afuera.
+- **A favor:**
+  - Ningún puerto abierto en el VPS.
+  - Altas, bajas y reglas de acceso de los dispositivos desde un panel web.
+  - Tailscale puede emitir el certificado HTTPS para el nombre interno (`*.ts.net`), así que **no hace falta dominio propio**.
+  - No hay que mantener wg-easy.
+- **En contra:**
+  - Depende de un servicio externo y de su precio. El tráfico va cifrado de extremo a extremo, pero la lista de dispositivos vive en su nube.
+  - Se paga cada mes por usuario o dispositivo: con más de 100 celulares hay que revisar el plan vigente.
+  - Los celulares compartidos se registran con llaves de autorización etiquetadas, no con cuentas personales.
+  - Cambia D-018 (servidor WireGuard propio en el VPS): necesita aprobación.
+  - NetBird es una opción abierta que se puede alojar uno mismo, pero entonces vuelve a haber algo que administrar.
+- **Para quién:** una empresa que prefiere pagar por no administrar la VPN ni el dominio.
+
+### Comparación
+
+| | A. Coolify | B. Compose en el repo | C. VPN administrada |
+|---|---|---|---|
+| Puertos abiertos a internet | 1 (UDP de WireGuard) | 1 (UDP de WireGuard) | Ninguno |
+| Panel web para operar | Sí (Coolify y wg-easy) | Solo wg-easy | Sí (el de la VPN) |
+| Infraestructura en git | No | Sí | Sí |
+| Dominio propio | Sí | Sí | No es necesario |
+| Costo además del VPS y el dominio | Ninguno | Ninguno | Plan mensual de la VPN |
+| Piezas que mantener actualizadas | wg-easy, Coolify, Traefik | wg-easy, Caddy o Traefik | Cliente de la VPN |
+| Dificultad de montaje | Media | Media-alta | Baja-media |
+| Cambia una decisión aprobada | No | No (Coolify era propuesta) | Sí (D-018) |
+
+**Recomendación (de Claude, por aprobar):** **B**. Es un solo sistema para 4 administradores: el panel de Coolify aporta poco y agrega la pieza más grande que hay que proteger. Además, con B todo queda en el repositorio y pasa por la integración continua (`docs/DEVSECOPS.md`). Si el equipo que recibe no tiene a nadie que administre Linux, **A** sigue siendo válida. **C**, si la empresa prefiere pagar para no mantener la VPN ni el dominio.
+
+### Igual en las tres
+
+- **Docker se salta el firewall.** Un puerto publicado con `ports:` en Docker queda abierto aunque UFW diga que no. Publica solo en la IP de la VPN (`10.x.x.x:443:443`) o no publiques y usa la red interna de Docker. Comprueba desde fuera de la VPN con un escaneo de puertos.
+- Las piezas de la sección 3 hacen falta en las tres (en A el compose es para Coolify; en B y C es `compose.prod.yaml`).
+- Respaldo nocturno fuera del VPS (Dell por la VPN o almacenamiento de objetos de Vultr) y **una restauración probada** antes de usar datos reales.
+- Antes de producción, un **VPS de prueba** con la misma alternativa, datos inventados y la revisión de seguridad.
 
 ## 2. Lo que el código ya trae para producción
 
@@ -113,8 +192,9 @@ Las llaves las genera la empresa (o quien opere el servidor) en el servidor; nad
 ### Seguridad antes de abrir
 
 - [ ] Revisión de ciberseguridad con las skills de `.claude/skills/` contra un servidor de prueba, nunca contra producción con datos reales.
-- [ ] Escaneo de secretos del historial con gitleaks.
-- [ ] `uv run pip-audit` sin vulnerabilidades conocidas.
+- [ ] Escaneo de secretos del historial con gitleaks (lo corre la integración continua en cada cambio; `docs/DEVSECOPS.md`).
+- [ ] `uv run pip-audit` sin vulnerabilidades conocidas (también en la integración continua).
+- [ ] Escaneo de puertos desde fuera de la VPN: solo responde el puerto de WireGuard (o ninguno en la alternativa C).
 
 ## 6. Operación
 
@@ -122,6 +202,6 @@ Las llaves las genera la empresa (o quien opere el servidor) en el servidor; nad
 - **Administrador sin acceso:** README.md, "Recuperar el acceso de un administrador".
 - **Contraseña temporal usada por otra persona:** README.md, "Incidente".
 - **Perder `REPORTES_LLAVE`:** ESPECIFICACION.md, 7.3 (contraseña nueva del mes, con la contraseña del administrador).
-- **Actualizar:** Coolify reconstruye la imagen; las migraciones corren con el rol dueño antes de reemplazar el contenedor. Mientras convivan dos contenedores, deben tener la misma `REPORTES_LLAVE`.
+- **Actualizar:** solo desde `main` con la integración continua en verde. Coolify (A) o el script de despliegue (B y C) reconstruye la imagen; las migraciones corren con el rol dueño antes de reemplazar el contenedor. Mientras convivan dos contenedores, deben tener la misma `REPORTES_LLAVE`.
 - **Retirar la PWA** algún día: publicar un `sw.js` que borre sus cachés y se dé de baja; borrar el archivo no basta.
 - **Conservación:** registros durante la relación laboral y un año después de la baja (LFT arts. 804 y 805). Qué hacer al vencer el plazo sigue pendiente.
