@@ -165,7 +165,7 @@ Lo que se resuelve se marca `[x]` con la fecha y se deja aquí hasta la siguient
 
 Las preguntas para el nuevo responsable están numeradas en [[Para quien continúe]] (Q-01 a Q-21); ahí se anotan las respuestas.
 
-- [ ] Elegir la alternativa de despliegue: A, B o C (D-163). → [[P-010 Infraestructura y acceso privado]]
+- [ ] Elegir la alternativa de despliegue: A, B o C (D-163). B está solo documentada; construirla (compose de producción, scripts, gunicorn, WhiteNoise) se ofreció el 2026-12-21 y queda a decisión. → [[P-010 Infraestructura y acceso privado]]
 - [ ] Proteger `main` en GitHub: requiere GitHub Pro o transferir a una organización de pago (D-168). Alertas de Dependabot ya activadas. Transferir el repositorio a la empresa (`docs/DEVSECOPS.md`, 3). → [[P-024 Traspaso del proyecto]]
 - [x] Ver la primera corrida de la integración continua en GitHub y corregir lo que marque (2026-12-21: cinco revisiones en verde después de excluir un falso positivo de gitleaks, D-164). → [[P-024 Traspaso del proyecto]]
 - [ ] Quitar la excepción de CVE-2026-137940 (Pillow 13.0.0) en `.github/workflows/ci.yml` cuando salga la versión corregida; Dependabot la propondrá (D-166). → [[P-024 Traspaso del proyecto]]
