@@ -65,7 +65,11 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen
-      - run: uv run pip-audit --strict --progress-spinner off
+      # Excepciones revisadas a mano; cada una con su motivo y quitarla cuando haya arreglo.
+      # CVE-2026-137940 (2026-12-21): Pillow 13.0.0, ImageMath división o módulo con -1 sobre
+      # un TIFF manipulado. Pillow solo llega por reportlab (PDF); el sistema no usa ImageMath
+      # ni recibe imágenes. Sin versión corregida todavía (memoria/Pendientes.md).
+      - run: uv run pip-audit --strict --progress-spinner off --ignore-vuln CVE-2026-137940
 
   secretos:
     name: Secretos en el historial (gitleaks)
