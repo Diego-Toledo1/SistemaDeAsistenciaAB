@@ -1,0 +1,100 @@
+# Revisión automática de cada cambio (DevSecOps). Ver docs/DEVSECOPS.md.
+# Corre en cada push a main y en cada pull request. No despliega nada ni usa
+# secretos del repositorio: las contraseñas del .env de las pruebas se generan
+# al momento y se tiran al terminar.
+name: Revision
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: revision-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  estilo-y-tipos:
+    name: Estilo y tipos (ruff, mypy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen
+      # Solo el código del sistema; .claude/skills/ trae scripts de terceros.
+      - run: uv run ruff check src tests manage.py
+      - run: uv run ruff format --check src tests manage.py
+      - run: uv run mypy src tests
+
+  pruebas:
+    name: Pruebas (pytest con PostgreSQL 17)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Generar un .env desechable
+        run: |
+          aleatorio() { openssl rand -hex 24; }
+          sed -e "s/^DJANGO_SECRET_KEY=.*/DJANGO_SECRET_KEY=$(aleatorio)/" \
+              -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(aleatorio)/" \
+              -e "s/^DB_OWNER_PASSWORD=.*/DB_OWNER_PASSWORD=$(aleatorio)/" \
+              -e "s/^DB_APP_PASSWORD=.*/DB_APP_PASSWORD=$(aleatorio)/" \
+              .env.example > .env
+          if grep -q "^[^#].*cambia-esto" .env; then echo "Quedó un valor sin cambiar en .env"; exit 1; fi
+      - run: docker compose build manage
+      - run: docker compose run --rm -T manage -m pytest -q -p no:cacheprovider
+      - if: always()
+        run: docker compose down -v
+
+  dependencias:
+    name: Vulnerabilidades conocidas (pip-audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen
+      - run: uv run pip-audit --strict --progress-spinner off
+
+  secretos:
+    name: Secretos en el historial (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VERSION: "8.30.1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Descargar gitleaks y comprobar su suma
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}"
+          archivo="gitleaks_${VERSION}_linux_x64.tar.gz"
+          curl -fsSLO "$base/$archivo"
+          curl -fsSLO "$base/gitleaks_${VERSION}_checksums.txt"
+          grep " ${archivo}\$" "gitleaks_${VERSION}_checksums.txt" | sha256sum -c -
+          tar -xzf "$archivo" gitleaks
+      - name: Revisar todo el historial
+        run: ./gitleaks git --redact --no-banner -v .
+
+  imagen:
+    name: Imagen de producción (docker build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --target prod -t asistencia:revision .
