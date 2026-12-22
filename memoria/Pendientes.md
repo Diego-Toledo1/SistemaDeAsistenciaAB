@@ -167,5 +167,5 @@ Las preguntas para el nuevo responsable están numeradas en [[Para quien contin�
 
 - [ ] Elegir la alternativa de despliegue: A, B o C (D-163). → [[P-010 Infraestructura y acceso privado]]
 - [ ] Proteger `main` en GitHub, activar alertas de Dependabot y transferir el repositorio a la empresa (`docs/DEVSECOPS.md`, 3). → [[P-024 Traspaso del proyecto]]
-- [ ] Ver la primera corrida de la integración continua en GitHub y corregir lo que marque (D-164). → [[P-024 Traspaso del proyecto]]
+- [x] Ver la primera corrida de la integración continua en GitHub y corregir lo que marque (2026-12-21: cinco revisiones en verde después de excluir un falso positivo de gitleaks, D-164). → [[P-024 Traspaso del proyecto]]
 - [ ] Monitoreo: registros del servidor sin datos personales, alerta si el sistema no responde o falla el respaldo. → [[P-024 Traspaso del proyecto]]

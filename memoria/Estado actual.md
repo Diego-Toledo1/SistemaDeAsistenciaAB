@@ -20,7 +20,7 @@ fase: Funciones completas en desarrollo, sin desplegar; traspaso a un nuevo resp
 
 ## Próximo paso
 1. Nuevo responsable: leer `docs/TRASPASO.md` y responder las preguntas de [[Para quien continúe]] (el asistente las hace, tres por sesión).
-2. Revisar la primera corrida de la integración continua en GitHub (pestaña Actions) y corregir lo que marque.
+2. Revisar las propuestas de Dependabot que lleguen (pull requests) con la integración continua en verde. La primera corrida de la integración continua (2026-12-21) quedó en verde.
 3. Con la empresa: turnos de noche y de 24 horas, reglas pendientes y la alternativa de despliegue.
 4. Piezas de producción (`DESPLIEGUE.md`, sección 3), VPS de prueba, revisión de seguridad, piloto en un puesto.
 
