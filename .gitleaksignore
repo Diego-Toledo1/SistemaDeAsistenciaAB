@@ -1,0 +1,4 @@
+# Hallazgos de gitleaks revisados a mano. Cada línea, con su motivo (docs/DEVSECOPS.md, 2).
+# 2026-12-21: token de ejemplo ("invalid...", 18 caracteres) en un ejemplo de curl contra
+# target.example.com, dentro de una skill de terceros. No es una credencial.
+01e4bdd09c0d1259c3880da11791683c65d9b4bf:.claude/skills/testing-for-broken-access-control/SKILL.md:curl-auth-header:238
