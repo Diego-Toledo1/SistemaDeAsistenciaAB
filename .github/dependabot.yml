@@ -1,11 +1,17 @@
 # Propuestas automáticas de actualización (docs/DEVSECOPS.md, sección 2).
 # Cada propuesta pasa por la integración continua antes de unirse.
+# Sin versiones mayores (pedido del usuario, 2026-12-21): un cambio mayor
+# (por ejemplo Django 5 -> 6) se planea y se prueba aparte. Las vulnerabilidades
+# las sigue detectando pip-audit en la integración continua.
 version: 2
 updates:
   - package-ecosystem: uv
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     open-pull-requests-limit: 5
     groups:
       menores:
@@ -14,7 +20,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

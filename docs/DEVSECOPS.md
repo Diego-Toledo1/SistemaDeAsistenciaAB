@@ -32,7 +32,7 @@ Archivo: `.github/workflows/ci.yml`. Corre en GitHub en cada push a `main`, en c
 
 Las pruebas de navegador (Playwright, `tests/navegador/correr.sh`) **no** están en la integración continua: necesitan Chromium y tardan varios minutos. Córrelas en local antes de unir cualquier cambio de pantallas.
 
-Las acciones de GitHub están fijadas por su hash, no por etiqueta, para que nadie pueda cambiar lo que corre. Dependabot propone las actualizaciones.
+Las acciones de GitHub están fijadas por su hash, no por etiqueta, para que nadie pueda cambiar lo que corre. Dependabot propone cada semana las actualizaciones menores y de corrección; **las versiones mayores no las propone** (`.github/dependabot.yml`): un cambio mayor, como Django 5 a 6, se planea y se prueba aparte. Una vulnerabilidad la sigue detectando `pip-audit` aunque su arreglo sea una versión mayor.
 
 **Si una revisión falla:** se corrige la causa. No se desactiva la revisión, no se borra la prueba y no se ignora una vulnerabilidad sin escribir por qué en `memoria/Decisiones.md`.
 
