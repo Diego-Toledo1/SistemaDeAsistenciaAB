@@ -140,7 +140,7 @@ Base de datos con tres cuentas: superusuario del contenedor (solo inicializa), *
 | `CONTRIBUTING.md`, `SECURITY.md` | Cómo hacer un cambio; cómo avisar de un problema de seguridad. |
 | `.github/` | Integración continua (`workflows/ci.yml`), Dependabot y plantilla de pull request. |
 | `memoria/Para quien continúe.md` | Preguntas abiertas y recordatorios para el nuevo responsable. |
-| `memoria/` | Historial del proyecto: `Decisiones.md` (D-001 a D-167, por qué es así cada regla), `Peticiones/` (cada requisito con su historial de cambios), `Pendientes.md`, `Sesiones/`. Es un vault de Obsidian, pero son Markdown normales. |
+| `memoria/` | Historial del proyecto: `Decisiones.md` (D-001 a D-168, por qué es así cada regla), `Peticiones/` (cada requisito con su historial de cambios), `Pendientes.md`, `Sesiones/`. Es un vault de Obsidian, pero son Markdown normales. |
 | `diseno/` | Diseño aprobado de las pantallas del empleado. |
 | `CLAUDE.md`, `AGENTS.md` y `.claude/skills/` | Instrucciones para asistentes de IA (Claude Code y otros) y skills de Claude Code (buenas prácticas, memoria, revisión de seguridad). |
 

@@ -85,7 +85,7 @@ La carpeta [`memoria/`](memoria) guarda cómo y por qué se decidió cada cosa. 
 | [`memoria/Para quien continúe.md`](memoria/Para%20quien%20contin%C3%BAe.md) | **21 preguntas abiertas** y recordatorios para el nuevo responsable |
 | [`memoria/Estado actual.md`](memoria/Estado%20actual.md) | Dónde se quedó el trabajo y qué sigue |
 | [`memoria/Pendientes.md`](memoria/Pendientes.md) | Lista fechada de lo abierto |
-| [`memoria/Decisiones.md`](memoria/Decisiones.md) | Decisiones D-001 a D-167, con su motivo. Busca una: `grep -n "D-161" memoria/Decisiones.md` |
+| [`memoria/Decisiones.md`](memoria/Decisiones.md) | Decisiones D-001 a D-168, con su motivo. Busca una: `grep -n "D-161" memoria/Decisiones.md` |
 | [`memoria/Peticiones/`](memoria/Peticiones) | Cada requisito con el historial de cómo cambió |
 | [`memoria/Sesiones/`](memoria/Sesiones) | Bitácora de cada sesión de trabajo |
 | [`memoria/Contexto.md`](memoria/Contexto.md) | Personas, principios, infraestructura |
@@ -154,7 +154,7 @@ El sistema guarda datos personales y registros laborales con valor legal (LFT ar
 - No se ha hecho una revisión de seguridad contra un servidor de prueba.
 - No hay monitoreo ni alertas.
 - El cifrado de Excel usa una librería marcada como experimental.
-- `main` aún no está protegida en GitHub.
+- `main` aún no está protegida en GitHub: el plan gratuito no lo permite en repositorios privados (hace falta GitHub Pro o una organización de pago).
 
 Más detalle: [`SECURITY.md`](SECURITY.md) y [`docs/DEVSECOPS.md`](docs/DEVSECOPS.md#5-controles-de-seguridad-del-sistema-resumen).
 

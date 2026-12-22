@@ -40,9 +40,11 @@ Las acciones de GitHub están fijadas por su hash, no por etiqueta, para que nad
 
 Esto se configura en Settings del repositorio y **no está hecho** (lo hace la persona dueña del repositorio):
 
-- [ ] Proteger `main`: cambios solo por pull request, con las cinco revisiones en verde y la aprobación de otra persona. En repositorios privados, GitHub lo pide en un plan de pago.
-- [ ] Activar Dependabot alerts y Dependabot security updates (Settings > Code security).
-- [ ] Activar secret scanning y push protection, si el plan lo incluye.
+- [ ] Proteger `main`: cambios solo por pull request, con las cinco revisiones en verde y la aprobación de otra persona. **No disponible en el plan actual** (2026-12-21: GitHub responde "Upgrade to GitHub Pro or make this repository public"). Se activa con GitHub Pro o al transferir el repositorio a una organización de pago de la empresa. **No** hacerlo público.
+- [x] Dependabot alerts y Dependabot security updates (activados el 2026-12-21; 0 alertas abiertas).
+- [x] Acciones de GitHub limitadas a las de GitHub y `astral-sh/setup-uv`, y obligadas a ir fijadas por hash (2026-12-21).
+- [x] Borrar la rama al unir un pull request (2026-12-21).
+- [ ] Secret scanning y push protection de GitHub: no disponibles en el plan actual. Mientras tanto, gitleaks en la integración continua revisa todo el historial.
 - [ ] Transferir el repositorio a una cuenta u organización de la empresa, o dar acceso al equipo nuevo. Hoy está en la cuenta personal de quien lo empezó.
 - [ ] Revisar quién tiene acceso al repositorio cada trimestre.
 
@@ -72,6 +74,26 @@ Detalle en `README.md`, `ESPECIFICACION.md` (secciones 7.2 y 10) y `.claude/skil
 - **Navegador:** CSP estricta sin recursos externos, cookies `Secure` + `HttpOnly` + `SameSite=Strict`, HSTS.
 - **Reportes:** cifrados con AES-256 en memoria; nunca se escribe el archivo sin cifrar.
 - **Riesgos que quedan:** no se ha hecho una revisión de seguridad contra un servidor de prueba; el cifrado de Excel usa una librería marcada como experimental (`msoffcrypto-tool`); no hay monitoreo ni alertas.
+
+## 5.1 Evaluación del 2026-12-21
+
+Revisión de escritorio y de configuración, **no** una prueba de penetración contra un servidor.
+
+| Revisión | Resultado |
+|---|---|
+| `manage.py check --deploy` con la configuración de producción | 1 aviso: `SECURE_HSTS_PRELOAD`. Aceptado: la precarga es para dominios públicos; este es interno, detrás de la VPN. |
+| Configuración (`config/settings/base.py`) | `DEBUG` apagado por omisión, HTTPS obligatorio, HSTS de un año, cookies `Secure` + `HttpOnly` + `SameSite=Strict`, sesión de 8 h, `X-Frame-Options: DENY`, `nosniff`. |
+| SQL crudo | Solo `pg_advisory_xact_lock(%s)` con parámetros (5 lugares) y triggers en migraciones. Sin concatenación. |
+| Salida sin escapar (`|safe`, `mark_safe`, `autoescape off`) | Ninguna. |
+| `eval`, `exec`, `pickle`, `subprocess`, `os.system` | Ninguno. |
+| `csrf_exempt` | Uno: importar Excel. Revisa CSRF dentro (`csrf_protect`) después de poner el manejador de subida, patrón documentado de Django; con pruebas que fuerzan CSRF. |
+| Acceso al panel | Todas las vistas llevan `@solo_administradores`; pruebas de acceso anónimo, sin segundo factor y entre administradores. |
+| Dependencias | `pip-audit` limpio salvo una excepción revisada (CVE-2026-137940 de Pillow, no alcanzable; D-166). Django actualizado a 5.2.20. |
+| Secretos en el historial | `gitleaks` limpio (un falso positivo excluido con su motivo). |
+| Imagen de producción | Usuario sin privilegios, sin dependencias de desarrollo. Falta el servidor WSGI. |
+| GitHub | Ver sección 3. `main` sin proteger por el plan. |
+
+**Pendiente para dar el sistema por revisado:** prueba de penetración contra un VPS de prueba (skills de `.claude/skills/`), escaneo de puertos desde fuera de la VPN, cabeceras reales detrás del proxy, y revisar el registro de consultas del proxy (D-092) y de PostgreSQL (D-103).
 
 ## 6. Mantenimiento
 
